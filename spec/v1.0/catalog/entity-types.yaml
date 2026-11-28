@@ -178,11 +178,6 @@ entities:
     phileas_strategies_field: stateFilterStrategies
     description: U.S. state names.
 
-  - name: STATE_ABBREVIATION
-    phileas_field: stateAbbreviation
-    phileas_strategies_field: stateAbbreviationFilterStrategies
-    description: U.S. state abbreviations.
-
   - name: STREET_ADDRESS
     phileas_field: streetAddress
     phileas_strategies_field: streetAddressFilterStrategies
@@ -255,3 +250,20 @@ removed:
       promised redaction that two of three runtimes silently did not deliver.
       Use DETECT PHEYE with an appropriate label (for example
       LABELS ('physician name')) instead.
+
+  - name: STATE_ABBREVIATION
+    removed_in: "1.6.0"
+    rfc: 93
+    rationale: |
+      Java Phileas matched each two-letter code case-insensitively as a whole
+      word, so ordinary English words ("or", "in", "me", "hi", "ok", "oh",
+      "de", "pa", "la", "al", "co", "id", "ma") were reported as states, and
+      the leftover check's using = 'broad', which runs every built-in the
+      policy does not enable, reported almost every line of English text.
+      Matching uppercase only, as phileas-dotnet does, still reports "IN",
+      "OR", and "ME" in headings and form labels, and requiring address
+      context duplicates the address filters. A state is not
+      an identifier on its own: HIPAA Safe Harbor removes geographic
+      subdivisions smaller than a state (45 CFR 164.514(b)(2)(i)(B)), and the
+      identifying parts of an address are STREET_ADDRESS, CITY, and ZIP_CODE.
+      Use STATE for full state names, or a custom identifier for codes.

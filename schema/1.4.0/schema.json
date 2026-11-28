@@ -1,0 +1,2652 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.philterd.ai/schemas/redaction-policy/1.4.0/schema.json",
+  "version": "1.4.0",
+  "title": "Phileas Redaction Policy",
+  "description": "Schema for a Phileas redaction policy JSON file. A policy defines which types of sensitive information to detect and how to redact or transform each type.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "metadata": {
+      "description": "Optional descriptive information about the policy. Ignored during redaction.",
+      "$ref": "#/$defs/metadata"
+    },
+    "config": {
+      "description": "Global configuration settings for the policy.",
+      "$ref": "#/$defs/config"
+    },
+    "crypto": {
+      "description": "AES encryption settings used by the CRYPTO_REPLACE strategy.",
+      "$ref": "#/$defs/crypto"
+    },
+    "fpe": {
+      "description": "Format-preserving encryption settings used by the FPE_ENCRYPT_REPLACE strategy.",
+      "$ref": "#/$defs/fpe"
+    },
+    "identifiers": {
+      "description": "Defines which types of sensitive information to detect and how to handle each type.",
+      "$ref": "#/$defs/identifiers"
+    },
+    "ignored": {
+      "description": "Lists of terms to ignore globally during filtering.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ignored"
+      }
+    },
+    "ignoredPatterns": {
+      "description": "Regex patterns to ignore globally during filtering.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ignoredPattern"
+      }
+    },
+    "graphical": {
+      "description": "Graphical redaction settings for image and PDF redaction.",
+      "$ref": "#/$defs/graphical"
+    },
+    "tabular": {
+      "description": "Column rules for tabular documents (CSV and Excel .xlsx): redact a whole column, leave it unchanged, or scan it with only some filters.",
+      "$ref": "#/$defs/tabular"
+    },
+    "generators": {
+      "description": "Named, reusable replacement generators referenced by the MAP_REPLACE strategy's generator property.",
+      "$ref": "#/$defs/generators"
+    }
+  },
+  "$defs": {
+    "metadata": {
+      "description": "Descriptive information about the policy, carried with the policy itself so it survives export, import, and sharing. Nothing here affects detection or redaction; an engine reads and writes it unchanged. Additional properties are allowed so the object can grow (author, timestamps, labels) without a breaking schema change.",
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "description": {
+          "description": "Human-readable description of what the policy does.",
+          "type": "string"
+        }
+      }
+    },
+    "validatorName": {
+      "description": "Name of a built-in checksum or structural validator the identifier filter may apply to its matches. The set is the source-of-truth catalog spec/v1.0/catalog/validators.yaml; this enum is kept in sync with it. Most national and financial identifiers reduce to the shared algorithms (luhn, mod11, mod97, mod23-letter); the remainder are specific named validators.",
+      "type": "string",
+      "enum": [
+        "luhn",
+        "mod11",
+        "mod97",
+        "mod23-letter",
+        "aba",
+        "verhoeff",
+        "damm",
+        "es-cif",
+        "de-steuerid",
+        "de-personalausweis",
+        "bic-structural"
+      ]
+    },
+    "config": {
+      "description": "Global configuration settings for the policy.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "splitting": {
+          "description": "Controls whether and how input text is split into smaller chunks before filtering.",
+          "$ref": "#/$defs/splitting"
+        },
+        "pdf": {
+          "description": "Settings for PDF redaction rendering.",
+          "$ref": "#/$defs/pdf"
+        },
+        "postFilters": {
+          "description": "Post-processing filters applied after redaction.",
+          "$ref": "#/$defs/postFilters"
+        },
+        "analysis": {
+          "description": "Settings for analysis features.",
+          "$ref": "#/$defs/analysis"
+        },
+        "review": {
+          "description": "Settings for selecting filter requests for human review.",
+          "$ref": "#/$defs/review"
+        },
+        "email": {
+          "description": "Settings for redacting email messages beyond their text: headers removed outright, attachments, and inline images.",
+          "$ref": "#/$defs/email"
+        },
+        "word": {
+          "description": "Settings for Word (.docx) and Rich Text (.rtf) documents beyond their body text: headers and footers, comments, tracked changes, hidden text, charts, embedded objects, and document properties.",
+          "$ref": "#/$defs/word"
+        },
+        "excel": {
+          "description": "Settings for Excel (.xlsx) workbooks beyond their cell text: print headers and footers, charts, formula and pivot caches, embedded objects, and document properties.",
+          "$ref": "#/$defs/excel"
+        },
+        "csv": {
+          "description": "Settings for reading CSV documents: delimiter, quote character, and encoding.",
+          "$ref": "#/$defs/csv"
+        }
+      }
+    },
+    "splitting": {
+      "description": "Controls whether and how input text is split into smaller chunks before filtering.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "Enable text splitting.",
+          "type": "boolean",
+          "default": false
+        },
+        "threshold": {
+          "description": "Character count threshold above which text is split.",
+          "type": "integer",
+          "default": 10000
+        },
+        "method": {
+          "description": "Method used to split text.",
+          "type": "string",
+          "default": "newline"
+        },
+        "overlap": {
+          "description": "Number of characters each chunk shares with the end of the previous chunk when text is split. An entity that straddles a chunk boundary is still seen whole within the overlap window; spans detected in the overlap are de-duplicated and mapped back to their absolute document offsets. Default 0 (no overlap; chunks are contiguous).",
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        }
+      }
+    },
+    "pdf": {
+      "description": "Settings for PDF redaction rendering.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "redactionColor": {
+          "description": "Policy-wide color of the redaction box drawn over redacted text in PDFs, used for any span whose strategy does not set its own color. Accepts a named color (black, white, red, orange, yellow, green, blue, gray) or a 6-digit hex string matching ^#[0-9A-Fa-f]{6}$; an unrecognized or malformed value renders as black.",
+          "type": "string",
+          "default": "black"
+        },
+        "showReplacement": {
+          "description": "Whether to render replacement text inside the redaction box.",
+          "type": "boolean",
+          "default": false
+        },
+        "replacementFont": {
+          "description": "Font used for replacement text in PDFs.",
+          "type": "string",
+          "default": "helvetica"
+        },
+        "replacementMaxFontSize": {
+          "description": "Maximum font size for replacement text in PDFs.",
+          "type": "number",
+          "default": 12
+        },
+        "replacementFontColor": {
+          "description": "Color of the replacement text in PDFs.",
+          "type": "string"
+        },
+        "scale": {
+          "description": "Scale factor for PDF rendering.",
+          "type": "number",
+          "default": 0.25
+        },
+        "dpi": {
+          "description": "DPI for PDF rendering.",
+          "type": "integer",
+          "default": 150
+        },
+        "compressionQuality": {
+          "description": "JPEG compression quality for PDF output (0.0 to 1.0).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 1.0
+        },
+        "preserveUnredactedPages": {
+          "description": "Whether to preserve pages that contain no redactions in their original form.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "postFilters": {
+      "description": "Post-processing filters applied after redaction.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "removeTrailingPeriods": {
+          "description": "Remove trailing periods from redacted output.",
+          "type": "boolean",
+          "default": true
+        },
+        "removeTrailingSpaces": {
+          "description": "Remove trailing spaces from redacted output.",
+          "type": "boolean",
+          "default": true
+        },
+        "removeTrailingNewLines": {
+          "description": "Remove trailing newlines from redacted output.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "analysis": {
+      "description": "Settings for analysis features.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "identification": {
+          "description": "Enable identification analysis.",
+          "type": "boolean",
+          "default": true
+        },
+        "spanDisambiguation": {
+          "description": "Enable span disambiguation: the context-vector step that resolves which type an ambiguously-typed span is (for example SSN vs. phone number). Default true (current behavior). When false, this policy skips the disambiguation step. Subject to the global feature also being enabled: a policy can turn disambiguation off but not force it on when it is disabled globally.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "review": {
+      "description": "Settings for selecting filter requests for human review: a random sample of requests, and a leftover check of the redacted output.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "samplingRate": {
+          "description": "Probability, from 0.0 to 1.0, that a filter request is selected for human spot review, independent of what was detected. Selection is per request and stateless: a request is selected when a value drawn uniformly from [0, 1) is below the rate, drawn once per request even when the input is split into chunks. No count is kept per policy or shared between nodes, so the achieved rate converges on the configured one but is not exact for small volumes. Selection never changes the redacted output; the runtime reports it with the filter result (reviewSampled). Default 0.0 (no sampling).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0
+        },
+        "leftoverCheck": {
+          "description": "A second detection pass over the redacted output that reports anything still detectable. The check never changes the redacted output. Findings exclude the values the redaction itself inserted (stand-ins from strategies such as RANDOM_REPLACE look like PII on purpose) and values on the policy's top-level ignore lists (ignored, ignoredPatterns). The policy's filters run in the check with their per-filter ignore lists (ignored, ignoredPatterns, ignoredFiles) stripped, and strategy conditions do not suppress a finding. Findings are what a scan of the reassembled output would give, even when the input is split into chunks. The runtime reports the check with the filter result: whether it was performed (and, when not, why, such as an output with no readable text, which is not reported as zero findings), the number of findings, and each finding's type, position in the output, and confidence. Findings do not carry the matched text in the result.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "description": "When the check runs. off: never. onRequest: only when the caller asks for it through the runtime's API for that call. always: on every request; a caller cannot turn it off for a single call.",
+              "type": "string",
+              "enum": ["off", "onRequest", "always"],
+              "default": "off"
+            },
+            "using": {
+              "description": "What the check detects with. broad: every filter the policy defines (including custom identifiers, dictionaries, and PhEye filters) as configured, plus every other built-in identifier at its defaults except the firstName and surname dictionaries, which match common words and run only as the policy defines them, so it finds kinds of information the policy did not cover; always a superset of samePolicy. samePolicy: only the policy's own filters, which confirms the policy took effect.",
+              "type": "string",
+              "enum": ["broad", "samePolicy"],
+              "default": "broad"
+            }
+          }
+        }
+      }
+    },
+    "email": {
+      "description": "Settings for redacting email messages (.eml, and Outlook .msg written out as .eml) beyond their text. Subject, From, To, Cc, Thread-Topic (Outlook's copy of the subject), Keywords, Comments, and every text body part (plain text, and HTML as markup) are always redacted by the policy's identifiers. Header names match case-insensitively. Removing a header removes the field entirely; removed headers are not scanned, and kept headers outside the redacted set are kept as they are. A message nested inside another (message/rfc822) is processed the same way, recursively. A signed message is redacted and its signature part dropped; an encrypted message is refused. The runtime reports, with the filter result, every attachment or inline image kept without being inspected, every attachment it removed because it could not redact it, and every dropped signature. In runtimes without email support this block has no effect.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "headers": {
+          "description": "Header fields removed outright.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "removeTechnical": {
+              "description": "Removes the technical headers: Received, Return-Path, Message-ID, User-Agent, X-Mailer, X-MimeOLE, DKIM-Signature, Authentication-Results, Received-SPF, Autocrypt, and every header beginning X- or ARC-.",
+              "type": "boolean",
+              "default": true
+            },
+            "removeIdentity": {
+              "description": "Removes the identity headers: Bcc, Reply-To, Sender, Delivered-To, Disposition-Notification-To, Return-Receipt-To, and every header beginning Resent-.",
+              "type": "boolean",
+              "default": true
+            },
+            "removeDate": {
+              "description": "Removes the Date header, whatever its format, without relying on a date identifier.",
+              "type": "boolean",
+              "default": false
+            },
+            "removeSubject": {
+              "description": "Removes the Subject and Thread-Topic headers instead of redacting them, for releases where even a redacted subject should not ship.",
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "attachments": {
+          "description": "What happens to attachments. remove (the default) deletes them, including their filenames, and reports them. redact redacts each attachment the runtime supports as a document (for example PDF, Word, Excel) with the same policy, and removes and reports any attachment it cannot redact. keep returns them as they are, uninspected and unredacted, and reports them. A filename can name a person, so the filename of an attachment that is removed or redacted, and of a forwarded message, is redacted by the policy's identifiers: a redacted attachment or forwarded message keeps its redacted filename, and the report names a removed or redacted attachment by it. An attachment kept uninspected keeps its filename and is reported by it.",
+          "type": "string",
+          "enum": ["keep", "remove", "redact"],
+          "default": "remove"
+        },
+        "inlineImages": {
+          "description": "What happens to images embedded in the body and referenced by cid:. remove (the default) deletes them, neutralizes the references, and reports them. keep returns them as they are, uninspected and unredacted, and reports them. Independent of attachments.",
+          "type": "string",
+          "enum": ["keep", "remove"],
+          "default": "remove"
+        }
+      }
+    },
+    "word": {
+      "description": "Settings for the parts of a Word (.docx) or Rich Text (.rtf) document outside its body text. Body text, footnotes, and endnotes are always redacted by the policy's identifiers. Author names and the authorship properties (dc:creator, cp:lastModifiedBy, Company, Manager, comment and revision authors, word/people.xml) are always cleared, and no setting keeps them. For .rtf, each setting applies where the format has the corresponding part; charts and highlight have no RTF counterpart and are ignored for it. In runtimes without Word or RTF support this block has no effect.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "headersFooters": {
+          "description": "redact redacts the text of running headers and footers. keep leaves them unscanned. Images and page numbers in them are left as they are.",
+          "type": "string",
+          "enum": ["redact", "keep"],
+          "default": "redact"
+        },
+        "comments": {
+          "description": "remove deletes every comment, with its author. redact keeps comments and redacts their text.",
+          "type": "string",
+          "enum": ["remove", "redact"],
+          "default": "remove"
+        },
+        "trackedChanges": {
+          "description": "accept accepts every insertion and deletion and removes the revision history, so deleted text is gone. redact keeps the revisions and redacts their text, including deleted text.",
+          "type": "string",
+          "enum": ["accept", "redact"],
+          "default": "accept"
+        },
+        "hiddenText": {
+          "description": "remove deletes text marked hidden. redact keeps it and redacts it like visible text.",
+          "type": "string",
+          "enum": ["remove", "redact"],
+          "default": "remove"
+        },
+        "charts": {
+          "description": "redact redacts chart titles, labels, and cached data values. keep leaves them as they are.",
+          "type": "string",
+          "enum": ["redact", "keep"],
+          "default": "redact"
+        },
+        "uninspectableObjects": {
+          "description": "What happens to embedded objects the runtime cannot read (legacy OLE objects, other programs' files). remove deletes them. keep leaves them and reports them as uninspected. Embedded Word and Excel documents are always redacted in place.",
+          "type": "string",
+          "enum": ["remove", "keep"],
+          "default": "remove"
+        },
+        "removeDocumentProperties": {
+          "description": "Clears the document properties beyond the always-cleared authorship fields: title, subject, keywords, categories, the comments field, and custom properties. false clears only the authorship fields; it never keeps authorship.",
+          "type": "boolean",
+          "default": true
+        },
+        "highlight": {
+          "description": "Wraps each replacement in a highlight so a reviewer can find it.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "excel": {
+      "description": "Settings for the parts of an Excel (.xlsx) workbook outside its cell text. Cell text and comments (legacy notes and threaded comments) are always redacted by the policy's identifiers. Author names and the authorship properties (dc:creator, cp:lastModifiedBy, Company, Manager, comment authors, persons) are always cleared, and no setting keeps them. In runtimes without Excel support this block has no effect.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "printHeadersFooters": {
+          "description": "redact redacts print headers and footers. keep leaves them unscanned.",
+          "type": "string",
+          "enum": ["redact", "keep"],
+          "default": "redact"
+        },
+        "charts": {
+          "description": "redact redacts chart titles, labels, and cached data values. keep leaves them as they are.",
+          "type": "string",
+          "enum": ["redact", "keep"],
+          "default": "redact"
+        },
+        "formulaCaches": {
+          "description": "redact turns a formula whose cached result holds a detected value into a static redacted value, clears the remaining cached results, and sets the workbook to recalculate on open. keep leaves cached results as they are, so a cached copy of a redacted value may remain.",
+          "type": "string",
+          "enum": ["redact", "keep"],
+          "default": "redact"
+        },
+        "pivotCaches": {
+          "description": "redact redacts the pivot cache's copy of the source data and sets it to refresh on open. keep leaves it as it is.",
+          "type": "string",
+          "enum": ["redact", "keep"],
+          "default": "redact"
+        },
+        "uninspectableObjects": {
+          "description": "What happens to embedded objects the runtime cannot read (legacy OLE objects, other programs' files). remove deletes them. keep leaves them and reports them as uninspected. Embedded Word and Excel documents are always redacted in place.",
+          "type": "string",
+          "enum": ["remove", "keep"],
+          "default": "remove"
+        },
+        "removeDocumentProperties": {
+          "description": "Clears the document properties beyond the always-cleared authorship fields: title, subject, keywords, categories, the comments field, and custom properties. false clears only the authorship fields; it never keeps authorship.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "csv": {
+      "description": "Settings for reading CSV documents. No effect on .xlsx. Column rules for CSV are in the top-level tabular section. In runtimes without CSV support this block has no effect.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "delimiter": {
+          "description": "The field delimiter: one character, not a line break. Must differ from quote.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1,
+          "not": { "enum": ["\r", "\n"] },
+          "default": ","
+        },
+        "quote": {
+          "description": "The quote character around fields that contain the delimiter, a quote, or a line break: one character, not a line break. Must differ from delimiter.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1,
+          "not": { "enum": ["\r", "\n"] },
+          "default": "\""
+        },
+        "encoding": {
+          "description": "The character encoding the document is read in, by its IANA name (for example UTF-8, ISO-8859-1).",
+          "type": "string",
+          "minLength": 1,
+          "default": "UTF-8"
+        }
+      }
+    },
+    "crypto": {
+      "description": "AES-GCM encryption settings used by the CRYPTO_REPLACE strategy. A fresh random nonce is generated per value, so no initialization vector is configured. Values may be prefixed with 'env:' to read from environment variables.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "description": "AES encryption key. Prefix with 'env:' to read from an environment variable (e.g. 'env:CRYPTO_KEY').",
+          "type": "string"
+        }
+      },
+      "required": ["key"]
+    },
+    "fpe": {
+      "description": "Format-preserving encryption settings used by the FPE_ENCRYPT_REPLACE strategy. Values may be prefixed with 'env:' to read from environment variables.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "description": "FPE encryption key. Prefix with 'env:' to read from an environment variable.",
+          "type": "string"
+        },
+        "tweak": {
+          "description": "FPE tweak value. Prefix with 'env:' to read from an environment variable.",
+          "type": "string"
+        }
+      },
+      "required": ["key", "tweak"]
+    },
+    "ignored": {
+      "description": "A named list of terms to ignore during filtering.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "Name of this ignore list.",
+          "type": "string"
+        },
+        "terms": {
+          "description": "Terms to ignore.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "files": {
+          "description": "Paths to files containing terms to ignore (one term per line).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "caseSensitive": {
+          "description": "Whether term matching is case-sensitive.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "ignoredPattern": {
+      "description": "A named regex pattern whose matches are ignored during filtering.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "Name of this ignored pattern.",
+          "type": "string"
+        },
+        "pattern": {
+          "description": "Java-compatible regular expression. Matches are excluded from filtering.",
+          "type": "string"
+        }
+      }
+    },
+    "graphical": {
+      "description": "Graphical redaction settings for image and PDF redaction.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "boundingBoxes": {
+          "description": "Fixed bounding boxes to redact in images or PDFs.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/boundingBox"
+          }
+        }
+      }
+    },
+    "boundingBox": {
+      "description": "A rectangular region to redact in an image or PDF page.",
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/abstractFilterProperties"
+        }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "color": {
+          "description": "Fill color for the redaction box. Accepts a named color (black, white, red, orange, yellow, green, blue, gray) or a 6-digit hex string matching ^#[0-9A-Fa-f]{6}$; an unrecognized or malformed value renders as black.",
+          "type": "string"
+        },
+        "x": {
+          "description": "X coordinate of the top-left corner.",
+          "type": "number"
+        },
+        "y": {
+          "description": "Y coordinate of the top-left corner.",
+          "type": "number"
+        },
+        "w": {
+          "description": "Width of the bounding box.",
+          "type": "number"
+        },
+        "h": {
+          "description": "Height of the bounding box.",
+          "type": "number"
+        },
+        "page": {
+          "description": "Page number (1-based) for PDF redaction.",
+          "type": "integer",
+          "default": 1,
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "tabular": {
+      "description": "Column rules for tabular documents: CSV and Excel (.xlsx). Each column is handled by its own rule, all in one pass over the cells: a column with a rule follows it, and a column without one follows its sheet's unlistedColumns, by default scanned with every filter in identifiers. Header rows are never redacted. With an empty identifiers and the default unlistedColumns, only columns with a rule are changed. A runtime that does not support tabular rules must reject a policy that sets this section rather than ignore it, since ignoring it would leave columns unredacted without warning. Per-request options that pick columns (for example an interactive column picker) override the policy's rules for that request.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sheets"],
+      "properties": {
+        "sheets": {
+          "description": "Sheet entries: at most one per worksheet name, and at most one without a worksheet. An .xlsx worksheet follows the entry that names it, or else the entry without a worksheet, if there is one. A CSV is one unnamed sheet, so only the entry without a worksheet applies to it.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/tabularSheet"
+          }
+        }
+      }
+    },
+    "tabularSheet": {
+      "description": "Column rules for one worksheet, or for every worksheet without an entry of its own and for a CSV document.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "worksheet": {
+          "description": "Worksheet name, matched case-insensitively, as Excel compares sheet names. When absent, the entry applies to every worksheet without an entry of its own and to a CSV document. No effect on CSV: an entry that names a worksheet never applies to a CSV.",
+          "type": "string",
+          "minLength": 1
+        },
+        "headerRows": {
+          "description": "Number of leading header rows. Header rows are never redacted. A column rule's header is matched against the last header row. 0 means the sheet has no header row, and columns can only be picked by index.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 1
+        },
+        "unlistedColumns": {
+          "description": "What happens to columns without a rule. identifiers scans them with every filter in identifiers. ignore leaves them unchanged. redact replaces every data cell whole with unlistedStrategies, with no detection, so only columns with a rule (for example ignore) survive unchanged.",
+          "type": "string",
+          "enum": ["identifiers", "ignore", "redact"],
+          "default": "identifiers"
+        },
+        "unlistedStrategies": {
+          "description": "The strategies that replace the data cells of columns without a rule when unlistedColumns is redact. Allowed only then. Defaults to a single REDACT strategy.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/columnStrategy"
+          }
+        },
+        "columns": {
+          "description": "Column rules. At most one rule per header and per index. A header rule and an index rule can pick the same column, which cannot be checked when the policy is compiled, since the column a header names depends on the document. The column then follows the more protective rule: redact, then filter, then ignore. Two filter rules scan the column with the filters of both, and of two redact rules the one listed first applies.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tabularColumn"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["unlistedStrategies"] },
+          "then": {
+            "required": ["unlistedColumns"],
+            "properties": { "unlistedColumns": { "const": "redact" } }
+          }
+        },
+        {
+          "if": {
+            "required": ["headerRows"],
+            "properties": { "headerRows": { "const": 0 } }
+          },
+          "then": {
+            "properties": {
+              "columns": { "items": { "not": { "required": ["header"] } } }
+            }
+          }
+        }
+      ]
+    },
+    "tabularColumn": {
+      "description": "A rule for one column, picked by exactly one of header or index.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action"],
+      "properties": {
+        "header": {
+          "description": "Matched against the displayed text of the column's cell in the last header row, trimmed: a formula by its result, rich text as plain text, and a merged cell by its top-left value. When several columns share the header, the rule applies to every one of them. A header that matches no column is reported as a warning, not an error, since one policy may cover files whose columns differ.",
+          "type": "string",
+          "minLength": 1
+        },
+        "index": {
+          "description": "The column's position, counting from 1.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "action": {
+          "description": "redact replaces every data cell whole with strategies, with no detection, whatever identifiers contains; malformed and partial values are replaced too. ignore leaves the data cells unchanged. filter scans each data cell with only the filters named in filters and replaces only what they find, so detection is probabilistic, as it is for identifiers.",
+          "type": "string",
+          "enum": ["redact", "ignore", "filter"]
+        },
+        "strategies": {
+          "description": "The strategies a redact rule replaces each data cell with. Required for redact and not allowed otherwise. The %t placeholder in redactionFormat expands to full-column.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/columnStrategy"
+          }
+        },
+        "filters": {
+          "description": "The filters a filter rule scans each data cell with, by their key in identifiers (for example pheyes, emailAddress). Each must be defined in identifiers, and a key that holds several filters, such as pheyes (every DETECT PHEYE filter), uses all of them. Required for filter and not allowed otherwise.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "oneOf": [
+        { "required": ["header"] },
+        { "required": ["index"] }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": ["action"],
+            "properties": { "action": { "const": "redact" } }
+          },
+          "then": { "required": ["strategies"] },
+          "else": { "not": { "required": ["strategies"] } }
+        },
+        {
+          "if": {
+            "required": ["action"],
+            "properties": { "action": { "const": "filter" } }
+          },
+          "then": { "required": ["filters"] },
+          "else": { "not": { "required": ["filters"] } }
+        }
+      ]
+    },
+    "columnStrategy": {
+      "description": "A strategy that replaces a whole cell: a filter strategy without a condition, since a whole-column rule replaces every cell. Consistent pseudonymization (replacementScope), CRYPTO_REPLACE, and FPE_ENCRYPT_REPLACE work as they do for a filter.",
+      "allOf": [
+        { "$ref": "#/$defs/baseFilterStrategy" },
+        { "not": { "required": ["condition"] } }
+      ]
+    },
+    "identifiers": {
+      "description": "Defines which types of sensitive information to detect and how to handle each type.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "age": {
+          "description": "Detects age values (e.g. '35 years old', 'age 42').",
+          "$ref": "#/$defs/filterAge"
+        },
+        "bankRoutingNumber": {
+          "description": "Detects bank routing numbers.",
+          "$ref": "#/$defs/filterBankRoutingNumber"
+        },
+        "bitcoinAddress": {
+          "description": "Detects Bitcoin wallet addresses.",
+          "$ref": "#/$defs/filterBitcoinAddress"
+        },
+        "canadaSin": {
+          "description": "Detects Canadian Social Insurance Numbers (nine digits, Luhn-validated, format NNN-NNN-NNN).",
+          "$ref": "#/$defs/filterCanadaSin"
+        },
+        "city": {
+          "description": "Detects city names using dictionary matching.",
+          "$ref": "#/$defs/filterCity"
+        },
+        "county": {
+          "description": "Detects county names using dictionary matching.",
+          "$ref": "#/$defs/filterCounty"
+        },
+        "creditCard": {
+          "description": "Detects credit card numbers.",
+          "$ref": "#/$defs/filterCreditCard"
+        },
+        "currency": {
+          "description": "Detects currency values (e.g. '$100.00', '50 EUR').",
+          "$ref": "#/$defs/filterCurrency"
+        },
+        "date": {
+          "description": "Detects date values in various formats.",
+          "$ref": "#/$defs/filterDate"
+        },
+        "deaNumber": {
+          "description": "Detects DEA registration numbers (two letters, or a letter and 9, followed by seven digits, validated by the check digit, format AB1234563).",
+          "$ref": "#/$defs/filterDeaNumber"
+        },
+        "deviceIdentifier": {
+          "description": "Detects medical device identifiers and serial numbers (HIPAA Safe Harbor identifier (M)): GS1 and HIBCC UDIs by their check digit or character, with no cue word, and serial numbers that follow a cue word such as 'S/N' within windowSize tokens. patterns replaces the default serial number pattern; the UDI checks always apply.",
+          "$ref": "#/$defs/filterDeviceIdentifier"
+        },
+        "dictionaries": {
+          "description": "Custom dictionary filters. Each entry defines a set of terms to detect.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/filterCustomDictionary"
+          }
+        },
+        "driversLicense": {
+          "description": "Detects driver's license numbers.",
+          "$ref": "#/$defs/filterDriversLicense"
+        },
+        "ein": {
+          "description": "Detects U.S. Employer Identification Numbers (federal tax ID, format NN-NNNNNNN).",
+          "$ref": "#/$defs/filterEin"
+        },
+        "emailAddress": {
+          "description": "Detects email addresses.",
+          "$ref": "#/$defs/filterEmailAddress"
+        },
+        "firstName": {
+          "description": "Detects first names using dictionary matching.",
+          "$ref": "#/$defs/filterFirstName"
+        },
+        "healthPlanMemberId": {
+          "description": "Detects health plan beneficiary and member IDs (HIPAA Safe Harbor identifier (I)) that follow a cue word such as 'Member ID' within windowSize tokens.",
+          "$ref": "#/$defs/filterHealthPlanMemberId"
+        },
+        "hospital": {
+          "description": "Detects hospital names using dictionary matching.",
+          "$ref": "#/$defs/filterHospital"
+        },
+        "ibanCode": {
+          "description": "Detects International Bank Account Numbers (IBAN).",
+          "$ref": "#/$defs/filterIbanCode"
+        },
+        "identifiers": {
+          "description": "Custom regex-based identifier filters. Each entry defines a pattern to detect.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/filterIdentifier"
+          }
+        },
+        "ipAddress": {
+          "description": "Detects IPv4 and IPv6 addresses.",
+          "$ref": "#/$defs/filterIpAddress"
+        },
+        "itin": {
+          "description": "Detects U.S. Individual Taxpayer Identification Numbers (SSN-shaped, beginning with 9, format 9XX-XX-XXXX).",
+          "$ref": "#/$defs/filterItin"
+        },
+        "macAddress": {
+          "description": "Detects MAC addresses.",
+          "$ref": "#/$defs/filterMacAddress"
+        },
+        "mbi": {
+          "description": "Detects Medicare Beneficiary Identifiers (eleven characters in the format CMS publishes, such as 1EG4-TE5-MK73).",
+          "$ref": "#/$defs/filterMbi"
+        },
+        "medicalCondition": {
+          "description": "Detects medical conditions using PhEye AI-based detection.",
+          "$ref": "#/$defs/filterMedicalCondition"
+        },
+        "medicalRecordNumber": {
+          "description": "Detects medical record numbers (HIPAA Safe Harbor identifier (H)) that follow a cue word such as 'MRN' within windowSize tokens.",
+          "$ref": "#/$defs/filterMedicalRecordNumber"
+        },
+        "npi": {
+          "description": "Detects National Provider Identifiers (ten digits beginning with 1 or 2, validated by the NPI check digit, format 1234567893).",
+          "$ref": "#/$defs/filterNpi"
+        },
+        "passportNumber": {
+          "description": "Detects passport numbers.",
+          "$ref": "#/$defs/filterPassportNumber"
+        },
+        "person": {
+          "description": "Deprecated. Use 'pheyes' instead.",
+          "deprecated": true,
+          "$ref": "#/$defs/filterPhEye"
+        },
+        "pheyes": {
+          "description": "PhEye AI-based entity detection filters.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/filterPhEye"
+          }
+        },
+        "phoneNumber": {
+          "description": "Detects phone numbers.",
+          "$ref": "#/$defs/filterPhoneNumber"
+        },
+        "phoneNumberExtension": {
+          "description": "Detects phone number extensions (e.g. 'ext. 1234').",
+          "$ref": "#/$defs/filterPhoneNumberExtension"
+        },
+        "sections": {
+          "description": "Section-based filters. Each entry defines a start/end pattern pair to redact.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/filterSection"
+          }
+        },
+        "ssn": {
+          "description": "Detects U.S. Social Security Numbers.",
+          "$ref": "#/$defs/filterSsn"
+        },
+        "state": {
+          "description": "Detects U.S. state names using dictionary matching.",
+          "$ref": "#/$defs/filterState"
+        },
+        "streetAddress": {
+          "description": "Detects street addresses.",
+          "$ref": "#/$defs/filterStreetAddress"
+        },
+        "surname": {
+          "description": "Detects surnames/last names using dictionary matching.",
+          "$ref": "#/$defs/filterSurname"
+        },
+        "trackingNumber": {
+          "description": "Detects shipping tracking numbers (UPS, FedEx, USPS).",
+          "$ref": "#/$defs/filterTrackingNumber"
+        },
+        "url": {
+          "description": "Detects URLs.",
+          "$ref": "#/$defs/filterUrl"
+        },
+        "vin": {
+          "description": "Detects Vehicle Identification Numbers (VINs).",
+          "$ref": "#/$defs/filterVin"
+        },
+        "zipCode": {
+          "description": "Detects U.S. ZIP codes (5-digit and ZIP+4 formats).",
+          "$ref": "#/$defs/filterZipCode"
+        }
+      }
+    },
+    "abstractFilterProperties": {
+      "description": "Common properties inherited by all filters.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "Whether this filter is active.",
+          "type": "boolean",
+          "default": true
+        },
+        "ignored": {
+          "description": "Specific values to ignore for this filter.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "ignoredFiles": {
+          "description": "Paths to files containing values to ignore for this filter.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "ignoredPatterns": {
+          "description": "Regex patterns whose matches are ignored by this filter.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ignoredPattern"
+          }
+        },
+        "windowSize": {
+          "description": "Context window size (number of surrounding tokens to consider).",
+          "type": "integer"
+        },
+        "priority": {
+          "description": "Priority of this filter relative to others. Higher values take precedence.",
+          "type": "integer"
+        },
+        "id": {
+          "description": "Optional identifier for this filter, assigned by the policy author or generated, so the filter can be referenced in logs and diagnostics without printing content that may be PII. Opaque to redaction behavior: it never changes how a document is filtered. Must not itself contain PII.",
+          "type": "string"
+        }
+      }
+    },
+    "cueWordFilterProperties": {
+      "description": "Options shared by filters whose values only count next to a cue word, such as a member ID after 'Member ID'. A value matches only when a cue word appears within windowSize tokens before it. Cue words match case-insensitively as whole words, a multi-word cue word as a phrase, and may be followed by punctuation such as ':' or '#'. The cue word itself is not part of the match.",
+      "type": "object",
+      "properties": {
+        "patterns": {
+          "description": "Java-compatible regular expressions for the value. When set, they replace the filter's default pattern instead of adding to it. Each pattern gets the same load-time check and match timeout as the identifier filter's pattern.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "cueWords": {
+          "description": "Cue words for this filter. They are added to the filter's default cue words unless defaultCueWords is false.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "defaultCueWords": {
+          "description": "Whether the filter's default cue words are used along with cueWords. false is only allowed with at least one entry in cueWords, since otherwise no value could follow a cue word.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "if": {
+        "properties": {
+          "defaultCueWords": { "const": false }
+        },
+        "required": ["defaultCueWords"]
+      },
+      "then": {
+        "required": ["cueWords"],
+        "properties": {
+          "cueWords": { "minItems": 1 }
+        }
+      }
+    },
+    "baseFilterStrategy": {
+      "description": "Common properties for all filter strategies.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Optional identifier for this strategy instance, assigned by the policy author or generated, so the strategy and its condition can be referenced in logs and diagnostics without printing content that may be PII. Opaque to redaction behavior: it never changes how a document is filtered. Must not itself contain PII.",
+          "type": "string"
+        },
+        "strategy": {
+          "description": "The redaction/replacement strategy to apply.",
+          "type": "string",
+          "enum": [
+            "REDACT",
+            "RANDOM_REPLACE",
+            "STATIC_REPLACE",
+            "CRYPTO_REPLACE",
+            "FPE_ENCRYPT_REPLACE",
+            "HASH_SHA256_REPLACE",
+            "LAST_4",
+            "MASK",
+            "TRUNCATE",
+            "ABBREVIATE",
+            "MAP_REPLACE"
+          ],
+          "default": "REDACT"
+        },
+        "redactionFormat": {
+          "description": "Format string for REDACT strategy. Supports placeholders: %t (filter type), %v (original value), %l (label).",
+          "type": "string",
+          "default": "{{{REDACTED-%t}}}"
+        },
+        "replacementScope": {
+          "description": "Scope for consistent replacements. DOCUMENT: same token always gets same replacement within a document. CONTEXT: same token gets same replacement within a context.",
+          "type": "string",
+          "enum": ["DOCUMENT", "CONTEXT"],
+          "default": "DOCUMENT"
+        },
+        "staticReplacement": {
+          "description": "Replacement text for STATIC_REPLACE strategy.",
+          "type": "string"
+        },
+        "maskCharacter": {
+          "description": "Character used for MASK strategy.",
+          "type": "string",
+          "default": "*",
+          "maxLength": 1
+        },
+        "maskLength": {
+          "description": "Length of the mask. SAME preserves the original length. Can also be a number for fixed-length masking.",
+          "type": ["string", "integer"],
+          "default": "SAME"
+        },
+        "truncateLeaveCharacters": {
+          "description": "Number of characters to leave visible when using TRUNCATE strategy. At most length - 1 characters are kept, so a value no longer than this setting still has at least one character replaced: with the default, ABCD becomes ABC* and AB becomes A*.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 4
+        },
+        "truncateCharacter": {
+          "description": "Character used to replace truncated portions.",
+          "type": "string",
+          "default": "*",
+          "maxLength": 1
+        },
+        "truncateDirection": {
+          "description": "Which end of the value to truncate.",
+          "type": "string",
+          "enum": ["LEADING", "TRAILING"],
+          "default": "LEADING"
+        },
+        "condition": {
+          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Supports fields: token, context, confidence, population. Operators: startswith, ==, !=, >, <, >=, <=, is, is not. Multiple conditions joined with and. Example: 'confidence > 0.9', 'confidence > 0.5 and confidence < 0.9', 'token startswith \"5\"', 'population < 4500', 'token is birthdate'.",
+          "type": "string"
+        },
+        "salt": {
+          "description": "Whether to add a random salt to hashed values (HASH_SHA256_REPLACE).",
+          "type": "boolean",
+          "default": false
+        },
+        "anonymizationMethod": {
+          "description": "Method used for RANDOM_REPLACE anonymization.",
+          "type": "string",
+          "enum": ["REALISTIC", "FROM_LIST", "UUID"],
+          "default": "REALISTIC"
+        },
+        "anonymizationCandidates": {
+          "description": "Custom candidate values for FROM_LIST anonymization method.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mappings": {
+          "description": "MAP_REPLACE lookup table mapping a detected value to its replacement. Inline entries take precedence over any loaded from mappingFiles.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "mappingFiles": {
+          "description": "MAP_REPLACE: local file paths (TSV, one tab-delimited key/value pair per row) merged into the lookup table at policy-load time. Inline mappings override entries loaded from files.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "caseSensitive": {
+          "description": "MAP_REPLACE: whether lookup-table keys are matched case-sensitively.",
+          "type": "boolean",
+          "default": false
+        },
+        "generator": {
+          "description": "MAP_REPLACE: name of a generator declared in the top-level generators block, invoked to produce a replacement for a detected value absent from the lookup table.",
+          "type": "string"
+        },
+        "fallbackStrategy": {
+          "description": "MAP_REPLACE: terminal strategy applied when a detected value is absent from the lookup table and no generator is set, or when the generator fails, times out, or returns invalid output. A detected value is never left in the clear.",
+          "type": "string",
+          "enum": [
+            "REDACT",
+            "RANDOM_REPLACE",
+            "STATIC_REPLACE",
+            "CRYPTO_REPLACE",
+            "FPE_ENCRYPT_REPLACE",
+            "HASH_SHA256_REPLACE",
+            "LAST_4",
+            "MASK",
+            "TRUNCATE",
+            "ABBREVIATE"
+          ],
+          "default": "REDACT"
+        },
+        "color": {
+          "description": "Optional color of the bar drawn over a span redacted by this strategy when rendering a PDF or image. Overrides the policy-wide config.pdf.redactionColor for spans this strategy redacts; when unset, the policy-wide color (default black) applies. Accepts a named color (black, white, red, orange, yellow, green, blue, gray) or a 6-digit hex string matching ^#[0-9A-Fa-f]{6}$ (e.g. '#ff8800'); an unrecognized or malformed value renders as black. Has no effect on text redaction.",
+          "type": "string"
+        }
+      }
+    },
+    "dateFilterStrategy": {
+      "description": "A filter strategy for date values. Supports all base strategies plus date-specific strategies: TRUNCATE_TO_YEAR, SHIFT, and RELATIVE.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Optional identifier for this strategy instance, assigned by the policy author or generated, so the strategy and its condition can be referenced in logs and diagnostics without printing content that may be PII. Opaque to redaction behavior: it never changes how a document is filtered. Must not itself contain PII.",
+          "type": "string"
+        },
+        "strategy": {
+          "description": "The redaction/replacement strategy to apply. Date filters support additional strategies: TRUNCATE_TO_YEAR, SHIFT, and RELATIVE.",
+          "type": "string",
+          "enum": [
+            "REDACT",
+            "RANDOM_REPLACE",
+            "STATIC_REPLACE",
+            "CRYPTO_REPLACE",
+            "FPE_ENCRYPT_REPLACE",
+            "HASH_SHA256_REPLACE",
+            "LAST_4",
+            "MASK",
+            "TRUNCATE",
+            "TRUNCATE_TO_YEAR",
+            "SHIFT",
+            "RELATIVE"
+          ],
+          "default": "REDACT"
+        },
+        "redactionFormat": {
+          "description": "Format string for REDACT strategy. Supports placeholders: %t (filter type), %v (original value), %l (label).",
+          "type": "string",
+          "default": "{{{REDACTED-%t}}}"
+        },
+        "replacementScope": {
+          "description": "Scope for consistent replacements.",
+          "type": "string",
+          "enum": ["DOCUMENT", "CONTEXT"],
+          "default": "DOCUMENT"
+        },
+        "staticReplacement": {
+          "description": "Replacement text for STATIC_REPLACE strategy.",
+          "type": "string"
+        },
+        "maskCharacter": {
+          "description": "Character used for MASK strategy.",
+          "type": "string",
+          "default": "*",
+          "maxLength": 1
+        },
+        "maskLength": {
+          "description": "Length of the mask. SAME preserves the original length.",
+          "type": ["string", "integer"],
+          "default": "SAME"
+        },
+        "truncateLeaveCharacters": {
+          "description": "Number of characters to leave visible when using TRUNCATE strategy. At most length - 1 characters are kept, so a value no longer than this setting still has at least one character replaced: with the default, ABCD becomes ABC* and AB becomes A*.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 4
+        },
+        "truncateCharacter": {
+          "description": "Character used to replace truncated portions.",
+          "type": "string",
+          "default": "*",
+          "maxLength": 1
+        },
+        "truncateDirection": {
+          "description": "Which end of the value to truncate.",
+          "type": "string",
+          "enum": ["LEADING", "TRAILING"],
+          "default": "LEADING"
+        },
+        "condition": {
+          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Date filters support: 'token is birthdate', 'token is deathdate', 'token is birthdate or deathdate'.",
+          "type": "string"
+        },
+        "salt": {
+          "description": "Whether to add a random salt to hashed values.",
+          "type": "boolean",
+          "default": false
+        },
+        "anonymizationMethod": {
+          "description": "Method used for RANDOM_REPLACE anonymization.",
+          "type": "string",
+          "enum": ["REALISTIC", "FROM_LIST", "UUID"],
+          "default": "REALISTIC"
+        },
+        "anonymizationCandidates": {
+          "description": "Custom candidate values for FROM_LIST anonymization method.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "shiftRandom": {
+          "description": "Whether to shift dates by a random amount (SHIFT strategy).",
+          "type": "boolean",
+          "default": false
+        },
+        "shiftDays": {
+          "description": "Number of days to shift dates (SHIFT strategy).",
+          "type": "integer",
+          "default": 0
+        },
+        "shiftMonths": {
+          "description": "Number of months to shift dates (SHIFT strategy).",
+          "type": "integer",
+          "default": 0
+        },
+        "shiftYears": {
+          "description": "Number of years to shift dates (SHIFT strategy).",
+          "type": "integer",
+          "default": 0
+        },
+        "futureDates": {
+          "description": "Whether shifted dates may land in the future (SHIFT strategy).",
+          "type": "boolean",
+          "default": false
+        },
+        "color": {
+          "description": "Optional color of the bar drawn over a span redacted by this strategy when rendering a PDF or image. Overrides the policy-wide config.pdf.redactionColor for spans this strategy redacts; when unset, the policy-wide color (default black) applies. Accepts a named color (black, white, red, orange, yellow, green, blue, gray) or a 6-digit hex string matching ^#[0-9A-Fa-f]{6}$ (e.g. '#ff8800'); an unrecognized or malformed value renders as black. Has no effect on text redaction.",
+          "type": "string"
+        }
+      }
+    },
+    "generators": {
+      "description": "Map of generator name to its definition. A MAP_REPLACE strategy references a generator by name to produce a replacement for a detected value absent from its lookup table.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/generator"
+      }
+    },
+    "generator": {
+      "description": "A named replacement generator. Targets a local model endpoint inside the deployment boundary so detected values are not sent to a third party.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "Generator backend. 'ollama' calls a local Ollama-compatible generate endpoint.",
+          "type": "string",
+          "enum": ["ollama"]
+        },
+        "endpoint": {
+          "description": "Base URL of the local generator endpoint (e.g. 'http://localhost:11434'). Must resolve inside the deployment boundary.",
+          "type": "string"
+        },
+        "model": {
+          "description": "Model name the endpoint should use (e.g. 'llama3.1').",
+          "type": "string"
+        },
+        "prompt": {
+          "description": "Prompt template. The placeholder {{token}} is replaced with the detected value and {{label}} with its entity label. The model must return only the replacement value.",
+          "type": "string"
+        },
+        "timeoutMs": {
+          "description": "Maximum time in milliseconds to wait for the generator before falling back to the strategy's fallbackStrategy. Required so a generator can never block the pipeline indefinitely.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["type", "timeoutMs"],
+      "allOf": [
+        {
+          "if": {
+            "properties": { "type": { "const": "ollama" } },
+            "required": ["type"]
+          },
+          "then": {
+            "required": ["endpoint", "model", "prompt"]
+          }
+        }
+      ]
+    },
+    "filterAge": {
+      "description": "Detects age values (e.g. '35 years old', 'age 42').",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "ageFilterStrategies": {
+          "description": "Strategies for handling detected age values. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterBankRoutingNumber": {
+      "description": "Detects bank routing numbers.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "bankRoutingNumberFilterStrategies": {
+          "description": "Strategies for handling detected bank routing numbers. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterBitcoinAddress": {
+      "description": "Detects Bitcoin wallet addresses.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "bitcoinFilterStrategies": {
+          "description": "Strategies for handling detected Bitcoin addresses. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterCanadaSin": {
+      "description": "Detects Canadian Social Insurance Numbers (nine digits, Luhn-validated, format NNN-NNN-NNN).",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "canadaSinFilterStrategies": {
+          "description": "Strategies for handling detected SINs. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "onlyValidPrefixes": {
+          "description": "Do not detect SINs beginning with 0 or 8, which are not issued to individuals (8 is used for business numbers, which also pass the Luhn check). Default false (match any Luhn-valid nine-digit value).",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterCity": {
+      "description": "Detects city names using dictionary matching.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "cityFilterStrategies": {
+          "description": "Strategies for handling detected city names. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "fuzzy": {
+          "description": "Enable fuzzy matching for approximate matches.",
+          "type": "boolean",
+          "default": false
+        },
+        "sensitivity": {
+          "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
+          "$ref": "#/$defs/sensitivityLevel",
+          "default": "medium"
+        },
+        "capitalized": {
+          "description": "Only match capitalized variants of city names.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterCounty": {
+      "description": "Detects county names using dictionary matching.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "countyFilterStrategies": {
+          "description": "Strategies for handling detected county names. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "fuzzy": {
+          "description": "Enable fuzzy matching for approximate matches.",
+          "type": "boolean",
+          "default": false
+        },
+        "sensitivity": {
+          "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
+          "$ref": "#/$defs/sensitivityLevel",
+          "default": "medium"
+        },
+        "capitalized": {
+          "description": "Only match capitalized variants of county names.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterCreditCard": {
+      "description": "Detects credit card numbers.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "creditCardFilterStrategies": {
+          "description": "Strategies for handling detected credit card numbers. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "onlyValidCreditCardNumbers": {
+          "description": "Only detect numbers that pass Luhn checksum validation.",
+          "type": "boolean",
+          "default": true
+        },
+        "ignoreWhenInUnixTimestamp": {
+          "description": "Ignore sequences that appear to be Unix timestamps.",
+          "type": "boolean",
+          "default": false
+        },
+        "onlyWordBoundaries": {
+          "description": "Only detect numbers at word boundaries.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterCurrency": {
+      "description": "Detects currency values (e.g. '$100.00', '50 EUR').",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "currencyFilterStrategies": {
+          "description": "Strategies for handling detected currency values. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterCustomDictionary": {
+      "description": "Detects terms from a user-defined dictionary.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "customFilterStrategies": {
+          "description": "Strategies for handling detected custom dictionary terms. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "classification": {
+          "description": "Classification label assigned to matches from this dictionary.",
+          "type": "string"
+        },
+        "terms": {
+          "description": "Terms to detect.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "files": {
+          "description": "Paths to files containing terms to detect (one term per line).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fuzzy": {
+          "description": "Enable fuzzy matching for approximate matches.",
+          "type": "boolean",
+          "default": false
+        },
+        "sensitivity": {
+          "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
+          "$ref": "#/$defs/sensitivityLevel",
+          "default": "off"
+        },
+        "capitalized": {
+          "description": "Only match capitalized variants of terms.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterDate": {
+      "description": "Detects date values in various formats.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "dateFilterStrategies": {
+          "description": "Strategies for handling detected dates. Supports date-specific strategies: TRUNCATE_TO_YEAR, SHIFT, RELATIVE. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dateFilterStrategy"
+          }
+        },
+        "onlyValidDates": {
+          "description": "Only detect strings that parse as valid calendar dates.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterDeaNumber": {
+      "description": "Detects DEA registration numbers (two letters, or a letter and 9, followed by seven digits, validated by the check digit, format AB1234563).",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "deaNumberFilterStrategies": {
+          "description": "Strategies for handling detected DEA numbers. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterDeviceIdentifier": {
+      "description": "Detects medical device identifiers and serial numbers (HIPAA Safe Harbor identifier (M)): GS1 and HIBCC UDIs by their check digit or character, with no cue word, and serial numbers that follow a cue word such as 'S/N' within windowSize tokens. patterns replaces the default serial number pattern; the UDI checks always apply.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" },
+        { "$ref": "#/$defs/cueWordFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "patterns": true,
+        "cueWords": true,
+        "defaultCueWords": true,
+        "deviceIdentifierFilterStrategies": {
+          "description": "Strategies for handling detected device identifiers and serial numbers. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterDriversLicense": {
+      "description": "Detects driver's license numbers.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "driversLicenseFilterStrategies": {
+          "description": "Strategies for handling detected driver's license numbers. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterEin": {
+      "description": "Detects U.S. Employer Identification Numbers (federal tax ID, format NN-NNNNNNN).",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "einFilterStrategies": {
+          "description": "Strategies for handling detected EINs. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "onlyValidPrefixes": {
+          "description": "Only detect EINs whose two-digit prefix is one the IRS currently issues. Reduces false positives on format-valid but non-issued numbers; a prefix added after this build is recognized only once the engine's prefix list is updated. Default false (match any EIN-formatted value).",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterEmailAddress": {
+      "description": "Detects email addresses.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "emailAddressFilterStrategies": {
+          "description": "Strategies for handling detected email addresses. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "onlyStrictMatches": {
+          "description": "Use strict email validation rules.",
+          "type": "boolean",
+          "default": true
+        },
+        "onlyValidTLDs": {
+          "description": "Only detect emails with recognized top-level domains.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterFirstName": {
+      "description": "Detects first names using dictionary matching.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "firstNameFilterStrategies": {
+          "description": "Strategies for handling detected first names. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "fuzzy": {
+          "description": "Enable fuzzy matching for approximate matches.",
+          "type": "boolean",
+          "default": false
+        },
+        "sensitivity": {
+          "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
+          "$ref": "#/$defs/sensitivityLevel",
+          "default": "medium"
+        },
+        "capitalized": {
+          "description": "Only match capitalized variants of first names.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterHealthPlanMemberId": {
+      "description": "Detects health plan beneficiary and member IDs (HIPAA Safe Harbor identifier (I)) that follow a cue word such as 'Member ID' within windowSize tokens.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" },
+        { "$ref": "#/$defs/cueWordFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "patterns": true,
+        "cueWords": true,
+        "defaultCueWords": true,
+        "healthPlanMemberIdFilterStrategies": {
+          "description": "Strategies for handling detected health plan member IDs. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterHospital": {
+      "description": "Detects hospital names using dictionary matching.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "hospitalFilterStrategies": {
+          "description": "Strategies for handling detected hospital names. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "fuzzy": {
+          "description": "Enable fuzzy matching for approximate matches.",
+          "type": "boolean",
+          "default": false
+        },
+        "sensitivity": {
+          "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
+          "$ref": "#/$defs/sensitivityLevel",
+          "default": "medium"
+        },
+        "capitalized": {
+          "description": "Only match capitalized variants of hospital names.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterIbanCode": {
+      "description": "Detects International Bank Account Numbers (IBAN).",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "ibanCodeFilterStrategies": {
+          "description": "Strategies for handling detected IBAN codes. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "onlyValidIBANCodes": {
+          "description": "Only detect codes that pass IBAN checksum validation.",
+          "type": "boolean",
+          "default": true
+        },
+        "allowSpaces": {
+          "description": "Allow spaces within IBAN codes.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterIdentifier": {
+      "description": "Detects custom identifiers using a user-defined regex pattern.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "identifierFilterStrategies": {
+          "description": "Strategies for handling detected custom identifiers. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "pattern": {
+          "description": "Java-compatible regular expression to match identifiers.",
+          "type": "string",
+          "default": "\\b[A-Z0-9_-]{6,}\\b"
+        },
+        "groupNumber": {
+          "description": "Regex capture group number to extract as the identifier (0 = entire match).",
+          "type": "integer",
+          "default": 0,
+          "minimum": 0
+        },
+        "caseSensitive": {
+          "description": "Whether regex matching is case-sensitive.",
+          "type": "boolean",
+          "default": true
+        },
+        "classification": {
+          "description": "Classification label assigned to matches from this identifier.",
+          "type": "string",
+          "default": "custom-identifier"
+        },
+        "validator": {
+          "description": "Optional post-match validation. A regex match is kept only if the named built-in validator passes, so a generic identifier can reject format-valid but checksum-invalid values (for example a SIN that fails the Luhn check). Names a validator from the catalog (spec/v1.0/catalog/validators.yaml); no executable code is carried in the policy. An unknown name is a policy error, never silently ignored.",
+          "oneOf": [
+            { "$ref": "#/$defs/validatorName" },
+            {
+              "type": "object",
+              "properties": {
+                "name": { "$ref": "#/$defs/validatorName" },
+                "params": {
+                  "description": "Validator-specific parameters, for example mod11 weights and variant, mod23-letter prefix substitutions, or mod97 letter substitutions. The accepted keys per validator are documented in the catalog.",
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "required": ["name"],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterIpAddress": {
+      "description": "Detects IPv4 and IPv6 addresses.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "ipAddressFilterStrategies": {
+          "description": "Strategies for handling detected IP addresses. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterItin": {
+      "description": "Detects U.S. Individual Taxpayer Identification Numbers (SSN-shaped, beginning with 9, format 9XX-XX-XXXX).",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "itinFilterStrategies": {
+          "description": "Strategies for handling detected ITINs. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "onlyValidRanges": {
+          "description": "Only detect ITINs whose fourth and fifth digits fall in the ranges the IRS issues (50-65, 70-88, 90-92, 94-99). Excludes ATINs (fourth and fifth digits 93), which are otherwise detected as ITINs. Default false (match any 9XX-XX-XXXX value).",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterMacAddress": {
+      "description": "Detects MAC addresses.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "macAddressFilterStrategies": {
+          "description": "Strategies for handling detected MAC addresses. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterMbi": {
+      "description": "Detects Medicare Beneficiary Identifiers (eleven characters in the format CMS publishes, such as 1EG4-TE5-MK73).",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "mbiFilterStrategies": {
+          "description": "Strategies for handling detected MBIs. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterMedicalCondition": {
+      "description": "Detects medical conditions using PhEye AI-based detection.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "medicalConditionFilterStrategies": {
+          "description": "Strategies for handling detected medical conditions. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "phEyeConfiguration": {
+          "description": "Configuration for a PhEye filter (remote service or local GLiNER model).",
+          "$ref": "#/$defs/phEyeConfiguration"
+        },
+        "removePunctuation": {
+          "description": "Remove punctuation from text before sending to the AI model.",
+          "type": "boolean",
+          "default": false
+        },
+        "thresholds": {
+          "description": "Confidence thresholds per label. Detections below the threshold are discarded.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterMedicalRecordNumber": {
+      "description": "Detects medical record numbers (HIPAA Safe Harbor identifier (H)) that follow a cue word such as 'MRN' within windowSize tokens.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" },
+        { "$ref": "#/$defs/cueWordFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "patterns": true,
+        "cueWords": true,
+        "defaultCueWords": true,
+        "medicalRecordNumberFilterStrategies": {
+          "description": "Strategies for handling detected medical record numbers. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterNpi": {
+      "description": "Detects National Provider Identifiers (ten digits beginning with 1 or 2, validated by the NPI check digit, format 1234567893).",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "npiFilterStrategies": {
+          "description": "Strategies for handling detected NPIs. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterPassportNumber": {
+      "description": "Detects passport numbers.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "passportNumberFilterStrategies": {
+          "description": "Strategies for handling detected passport numbers. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterPhEye": {
+      "description": "PhEye AI-based entity detection filter. Uses a remote AI model to detect entities.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "phEyeFilterStrategies": {
+          "description": "Strategies for handling entities detected by PhEye. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "phEyeConfiguration": {
+          "description": "Configuration for connecting to a PhEye AI service.",
+          "$ref": "#/$defs/phEyeConfiguration"
+        },
+        "removePunctuation": {
+          "description": "Remove punctuation from text before sending to the AI model.",
+          "type": "boolean",
+          "default": false
+        },
+        "thresholds": {
+          "description": "Confidence thresholds per label. Detections below the threshold are discarded.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "phEyeConfiguration": {
+      "description": "Configuration for connecting to a PhEye AI service.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "endpoint": {
+          "description": "URL of the PhEye service endpoint.",
+          "type": "string",
+          "format": "uri"
+        },
+        "bearerToken": {
+          "description": "Bearer token for authenticating with the PhEye service.",
+          "type": "string"
+        },
+        "timeout": {
+          "description": "Request timeout in seconds.",
+          "type": "integer",
+          "default": 600
+        },
+        "maxIdleConnections": {
+          "description": "Maximum number of idle HTTP connections to maintain.",
+          "type": "integer",
+          "default": 30
+        },
+        "labels": {
+          "description": "Entity labels to detect (e.g. 'PER', 'LOC', 'ORG'). For a local GLiNER model these are the detection prompt.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "modelPath": {
+          "description": "Filesystem path to a local GLiNER model directory (the ONNX model, the SentencePiece tokenizer, and the GLiNER config). When set, entities are detected with on-device inference instead of via the endpoint.",
+          "type": "string"
+        },
+        "threshold": {
+          "description": "Minimum span confidence for the local model to return a detection. Defaults to 0.5.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        }
+      }
+    },
+    "filterPhoneNumber": {
+      "description": "Detects phone numbers.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "phoneNumberFilterStrategies": {
+          "description": "Strategies for handling detected phone numbers. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "region": {
+          "description": "Default region(s), ISO 3166-1 alpha-2 (for example \"US\", \"GB\", \"FR\"), used to interpret phone numbers written without an international \"+\" country code. A string sets a single region; an array enables detection for each listed region (each is scanned and the results are merged). Numbers with a \"+\" prefix are detected regardless of this value. Default \"US\".",
+          "type": ["string", "array"],
+          "items": {
+            "type": "string"
+          },
+          "default": "US"
+        },
+        "leniency": {
+          "description": "How strictly a candidate must match to be detected, using libphonenumber's leniency levels. \"POSSIBLE\" accepts numbers whose length is possible for the region. \"VALID\" also requires the number to be valid under the region's numbering plan, which drops candidates such as short numeric identifiers or years. \"STRICT_GROUPING\" also requires the digits to be grouped as in one of the number's formats, and \"EXACT_GROUPING\" requires them to be grouped exactly as in one of those formats. Validity follows numbering-plan rules only; it does not establish that a number is assigned or in service. Values are case-sensitive. Default \"POSSIBLE\".",
+          "type": "string",
+          "enum": ["POSSIBLE", "VALID", "STRICT_GROUPING", "EXACT_GROUPING"],
+          "default": "POSSIBLE"
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterPhoneNumberExtension": {
+      "description": "Detects phone number extensions (e.g. 'ext. 1234').",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "phoneNumberExtensionFilterStrategies": {
+          "description": "Strategies for handling detected phone number extensions. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterSection": {
+      "description": "Detects and redacts sections of text bounded by start and end regex patterns.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "sectionFilterStrategies": {
+          "description": "Strategies for handling detected sections. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "startPattern": {
+          "description": "Java-compatible regex that marks the beginning of a section to redact.",
+          "type": "string"
+        },
+        "endPattern": {
+          "description": "Java-compatible regex that marks the end of a section to redact.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterSsn": {
+      "description": "Detects U.S. Social Security Numbers.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "ssnFilterStrategies": {
+          "description": "Strategies for handling detected SSNs. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterState": {
+      "description": "Detects U.S. state names using dictionary matching.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "stateFilterStrategies": {
+          "description": "Strategies for handling detected state names. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "fuzzy": {
+          "description": "Enable fuzzy matching for approximate matches.",
+          "type": "boolean",
+          "default": false
+        },
+        "sensitivity": {
+          "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
+          "$ref": "#/$defs/sensitivityLevel",
+          "default": "medium"
+        },
+        "capitalized": {
+          "description": "Only match capitalized variants of state names.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterStreetAddress": {
+      "description": "Detects street addresses.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "streetAddressFilterStrategies": {
+          "description": "Strategies for handling detected street addresses. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterSurname": {
+      "description": "Detects surnames/last names using dictionary matching.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "surnameFilterStrategies": {
+          "description": "Strategies for handling detected surnames. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "fuzzy": {
+          "description": "Enable fuzzy matching for approximate matches.",
+          "type": "boolean",
+          "default": false
+        },
+        "sensitivity": {
+          "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
+          "$ref": "#/$defs/sensitivityLevel",
+          "default": "medium"
+        },
+        "capitalized": {
+          "description": "Only match capitalized variants of surnames.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterTrackingNumber": {
+      "description": "Detects shipping tracking numbers (UPS, FedEx, USPS).",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "trackingNumberFilterStrategies": {
+          "description": "Strategies for handling detected tracking numbers. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "ups": {
+          "description": "Detect UPS tracking numbers.",
+          "type": "boolean",
+          "default": true
+        },
+        "fedex": {
+          "description": "Detect FedEx tracking numbers.",
+          "type": "boolean",
+          "default": true
+        },
+        "usps": {
+          "description": "Detect USPS tracking numbers.",
+          "type": "boolean",
+          "default": true
+        },
+        "allowSpaces": {
+          "description": "Allow spaces within tracking numbers.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterUrl": {
+      "description": "Detects URLs.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "urlFilterStrategies": {
+          "description": "Strategies for handling detected URLs. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "requireHttpWwwPrefix": {
+          "description": "Only detect URLs that start with http://, https://, or www.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterVin": {
+      "description": "Detects Vehicle Identification Numbers (VINs).",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "vinFilterStrategies": {
+          "description": "Strategies for handling detected VINs. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterZipCode": {
+      "description": "Detects U.S. ZIP codes (5-digit and ZIP+4 formats).",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "zipCodeFilterStrategies": {
+          "description": "Strategies for handling detected ZIP codes. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "zipCodeFilterStrategy": {
+          "description": "Deprecated. Use 'zipCodeFilterStrategies' instead.",
+          "deprecated": true,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "requireDelimiter": {
+          "description": "Require a delimiter (hyphen) between the 5-digit and 4-digit parts of ZIP+4 codes.",
+          "type": "boolean",
+          "default": false
+        },
+        "validate": {
+          "description": "Validate that detected ZIP codes are real U.S. ZIP codes.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "sensitivityLevel": {
+      "description": "Controls how strictly fuzzy matching is applied. Higher sensitivity means more matches.",
+      "type": "string",
+      "enum": ["auto", "off", "low", "medium", "high"]
+    }
+  }
+}

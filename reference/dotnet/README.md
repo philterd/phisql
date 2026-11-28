@@ -78,7 +78,7 @@ the library, exactly as the Java (`PolicySchema.getSchema()`) and Python
 (`PolicySchema.get_schema()`) references expose it:
 
 ```csharp
-PolicySchema.GetSupportedSchemaVersion(); // "1.3.0"
+PolicySchema.GetSupportedSchemaVersion(); // "1.4.0"
 PolicySchema.GetSchema();                  // the schema as a JSON string
 PolicySchema.GetSchemaJson();              // the schema as a JsonNode
 ```

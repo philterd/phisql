@@ -6,6 +6,12 @@ As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): ad
 
 ## [Unreleased]
 
+Removal of the `STATE_ABBREVIATION` entity type ([#93](https://github.com/philterd/phisql/issues/93)). **This breaks existing input**: a `.phisql` file using `REDACT STATE_ABBREVIATION ...` no longer compiles, and a Phileas JSON policy containing `identifiers.stateAbbreviation` no longer validates against the new schema `1.4.0`. Read the migration note below before upgrading.
+
+### Removed
+
+- **`STATE_ABBREVIATION` entity type** ([#93](https://github.com/philterd/phisql/issues/93)). Removed from the catalog (`spec/v1.0/catalog/entity-types.yaml`, where it is now listed under `removed:`), and `stateAbbreviation` / `filterStateAbbreviation` (with `stateAbbreviationFilterStrategies`) are absent from the new schema `1.4.0`. Phileas for Java matched each two-letter code case-insensitively as a whole word, so ordinary English words such as "or", "in", "me", "hi", "ok", "de", "co", and "id" were reported as states. With the leftover check's `using = 'broad'`, which runs every built-in the policy does not enable, nearly every line of English text was reported, so `broad` could not be used as a gate. Phileas for .NET matches uppercase only, which still reports "IN", "OR", and "ME" in all-caps headings, titles, and form labels. A state on its own is not an identifier the toolkit needs to find: HIPAA Safe Harbor removes geographic subdivisions *smaller* than a state (45 CFR 164.514(b)(2)(i)(B)), and the identifying parts of an address (`STREET_ADDRESS`, `CITY`, `ZIP_CODE`) have their own entity types. `STATE` (full state names) remains. The accept case `accept/entities/state-abbreviation` is replaced by `reject/semantic/state-abbreviation-removed`, which pins the compile-time rejection.
+
 ### Added
 
 - **`NPI`, `DEA_NUMBER`, and `MBI` entity types.** First-class identifiers for three U.S. healthcare identifiers: the National Provider Identifier, the DEA registration number, and the Medicare Beneficiary Identifier. Adds `npi`, `deaNumber`, and `mbi` identifiers and `filterNpi`, `filterDeaNumber`, and `filterMbi` definitions to schema `1.3.0` (edited in place, additive and backward-compatible) and `NPI`, `DEA_NUMBER`, and `MBI` rows to the entity-types catalog, so `REDACT NPI WITH ...` compiles to an `npi` filter with an `npiFilterStrategies` array, and likewise for the other two. None of the three has options, so no grammar change was required.
@@ -27,6 +33,7 @@ As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): ad
 
 ### Changed
 
+- **Schema version advances to `1.4.0`.** `schema/1.4.0/schema.json` is schema `1.3.0`, including every addition listed above, without `identifiers.stateAbbreviation` and `$defs.filterStateAbbreviation`. Schema `1.3.0` stays published and unchanged by this removal, so a policy written against it keeps validating against it; any `1.3.0` policy that does not use `stateAbbreviation` also validates against `1.4.0`. The three references target `1.4.0` (`redaction.policy.schema.version`, `SUPPORTED_SCHEMA_VERSION`, `PolicySchema.SupportedSchemaVersion`), and `validate_spec.py` and `compliance/run.py` validate against it.
 - **`truncateLeaveCharacters` declares its default and what happens to a short value** ([#63](https://github.com/philterd/phisql/issues/63)). In `baseFilterStrategy` and `dateFilterStrategy` of schema `1.3.0` (edited in place), it now declares `"default": 4`, the value Phileas uses when the field is absent, and its description says that at most `length - 1` characters are kept, so a value no longer than the setting still has at least one character replaced: with the default, `ABCD` becomes `ABC*` and `AB` becomes `A*`. Phileas for Java (philterd/phileas#418) and .NET follow this rule; Phileas for Python does not yet, and philterd/phileas-python#123 brings it there. Existing policies validate and behave as before.
 - **A `parse-only` conformance case passes on exit 0 or exit 3** (#71). The Java, Python, and .NET references now reject a script made only of discovery statements with a compile error instead of compiling it to `{"identifiers": {}}`, a policy Philter refuses to save. A `parse-only` case still fails on a parse error (exit 2), so the suite keeps checking that the discovery verbs parse without requiring an implementation to compile them. The discovery examples `15` to `19` in `spec/v1.0/examples/` now say they need the discovery compiler.
 
@@ -36,6 +43,12 @@ As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): ad
 
 ### Notes
 
+- **Breaking change in a minor version.** Under the versioning policy in [`CONTRIBUTING.md`](CONTRIBUTING.md) a removal is a major bump; this removal ships on the `1.x` line by maintainer decision, as the `PHYSICIAN_NAME` removal did in `1.3.0`. Unlike most removals, losing this filter reduces over-redaction rather than leaking data: a policy that enabled it redacted ordinary words, and the information it targeted is not an identifier on its own.
+- **The runtimes treat a leftover `stateAbbreviation` key differently.** Once each bundles schema `1.4.0`:
+  - **Java** deserializes policies with Gson, which ignores unknown keys, and validates against the schema only when asked to (`PolicySchema.validate`). A policy still naming `stateAbbreviation` loads and stops redacting state codes rather than erroring. That is the intended outcome here, unlike for most removals.
+  - **.NET** validates a policy against its bundled schema before loading it (`PolicySerializer.DeserializeFromJson`, `validate = true` by default), so such a policy is rejected with a `PolicyValidationException` until the key is removed.
+  - **Python** never had a state abbreviation filter. It keeps `identifiers` as a plain dictionary and ignores a key it has no filter for, so nothing changes there.
+- **Downstream.** philterd/phileas removes `StateAbbreviationFilter`, the `StateAbbreviation` policy class and `Identifiers` field, the `FilterType` entry, the data generator, and the filter from the `broad` leftover check (`LeftoverChecker`) once it targets schema `1.4.0`; philterd/phileas-dotnet removes its `StateAbbreviationFilter`, strategy, policy class, anonymization service, and `FilterType` entry. philterd/phileas-python needs no change. Phinder's default policy, Philter Scope's policy suggestions, Philter's policy documentation, the Redaction Policy Editor's bundled schema, and the schemas published on philterd.ai are updated in their own repositories.
 - Detection is a Phileas runtime behavior (philterd/phileas#456). The contract is:
   - **NPI.** Ten digits beginning with 1 or 2, the digits CMS issues NPIs with. Every match must pass the NPI check digit: the Luhn check digit of the number with the `80840` prefix (CMS, "Requirements for National Provider Identifier (NPI) and NPI Check Digit"). `1234567893` is an NPI; `1234567897`, which passes the plain Luhn check, is not.
   - **DEA number.** Two letters, or a letter and `9` for a registrant identified by a business name, followed by seven digits. The last digit of the sum of the first, third, and fifth digits plus twice the sum of the second, fourth, and sixth digits must equal the seventh digit (`AB1234563`).
@@ -91,6 +104,20 @@ As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): ad
   - **Processing.** Each column is handled by its own rule, all in one pass over the cells. A `redact` rule never runs detection, and `%t` in its `redactionFormat` expands to `full-column`. With an empty `identifiers` and the default `unlistedColumns`, only columns with a rule are changed.
   - **Overrides.** Per-request options that pick columns (`OoxmlRedactionOptions.worksheet` and `fullyRedactedColumns`, and interactive column pickers) override the policy's rules for that request.
   - **Unsupported runtimes.** A runtime that does not implement `tabular` must reject a policy that sets it rather than ignore it, since ignoring it would leave columns unredacted without warning. A runtime that validates policies against the schema from before this change rejects such a policy already; one that loads policies without schema validation must reject `tabular` explicitly.
+
+### Migration
+
+Delete each `REDACT STATE_ABBREVIATION ...` statement, and remove `identifiers.stateAbbreviation` from Phileas JSON policies. To redact full state names, use `STATE`:
+
+```sql
+REDACT STATE WITH REDACT;
+```
+
+If two-letter state codes really must be redacted, define a custom identifier with a pattern suited to the documents. For example, this one redacts an uppercase code only where it sits between a comma and a ZIP code, as in `Denver, CO 80202`:
+
+```sql
+DEFINE IDENTIFIER 'state-code' MATCHING ',\s+([A-Z]{2})\s+\d{5}\b' GROUP 1 CASE SENSITIVE WITH REDACT;
+```
 
 ## [1.5.0] - 2026-10-21
 
