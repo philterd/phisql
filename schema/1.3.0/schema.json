@@ -280,7 +280,7 @@
       }
     },
     "email": {
-      "description": "Settings for redacting email messages (.eml, and Outlook .msg written out as .eml) beyond their text. Subject, From, To, Cc, and every text body part (plain text, and HTML as markup) are always redacted by the policy's identifiers. Header names match case-insensitively. Removing a header removes the field entirely; removed headers are not scanned, and kept headers outside the redacted set are kept as they are. A message nested inside another (message/rfc822) is processed the same way, recursively. A signed message is redacted and its signature part dropped; an encrypted message is refused. The runtime reports, with the filter result, every attachment or inline image kept without being inspected, every attachment it removed because it could not redact it, and every dropped signature. In runtimes without email support this block has no effect.",
+      "description": "Settings for redacting email messages (.eml, and Outlook .msg written out as .eml) beyond their text. Subject, From, To, Cc, Thread-Topic (Outlook's copy of the subject), Keywords, Comments, and every text body part (plain text, and HTML as markup) are always redacted by the policy's identifiers. Header names match case-insensitively. Removing a header removes the field entirely; removed headers are not scanned, and kept headers outside the redacted set are kept as they are. A message nested inside another (message/rfc822) is processed the same way, recursively. A signed message is redacted and its signature part dropped; an encrypted message is refused. The runtime reports, with the filter result, every attachment or inline image kept without being inspected, every attachment it removed because it could not redact it, and every dropped signature. In runtimes without email support this block has no effect.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -295,7 +295,7 @@
               "default": true
             },
             "removeIdentity": {
-              "description": "Removes the identity headers: Bcc, Reply-To, Sender, and every header beginning Resent-.",
+              "description": "Removes the identity headers: Bcc, Reply-To, Sender, Delivered-To, Disposition-Notification-To, Return-Receipt-To, and every header beginning Resent-.",
               "type": "boolean",
               "default": true
             },
@@ -305,14 +305,14 @@
               "default": false
             },
             "removeSubject": {
-              "description": "Removes the Subject header instead of redacting it, for releases where even a redacted subject should not ship.",
+              "description": "Removes the Subject and Thread-Topic headers instead of redacting them, for releases where even a redacted subject should not ship.",
               "type": "boolean",
               "default": false
             }
           }
         },
         "attachments": {
-          "description": "What happens to attachments. remove (the default) deletes them, including their filenames, and reports them. redact redacts each attachment the runtime supports as a document (for example PDF, Word, Excel) with the same policy, and removes and reports any attachment it cannot redact. keep returns them as they are, uninspected and unredacted, and reports them.",
+          "description": "What happens to attachments. remove (the default) deletes them, including their filenames, and reports them. redact redacts each attachment the runtime supports as a document (for example PDF, Word, Excel) with the same policy, and removes and reports any attachment it cannot redact. keep returns them as they are, uninspected and unredacted, and reports them. A filename can name a person, so the filename of an attachment that is removed or redacted, and of a forwarded message, is redacted by the policy's identifiers: a redacted attachment or forwarded message keeps its redacted filename, and the report names a removed or redacted attachment by it. An attachment kept uninspected keeps its filename and is reported by it.",
           "type": "string",
           "enum": ["keep", "remove", "redact"],
           "default": "remove"
