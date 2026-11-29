@@ -93,7 +93,7 @@ import ai.philterd.phisql.CompileResult;
 Compiler compiler = new Compiler();
 CompileResult result = compiler.compile(
     "POLICY hipaa_safe_harbor;\n" +
-    "DEIDENTIFY SSN AS REDACT, DATE AS TRUNCATE, EMAIL_ADDRESS AS MASK;"
+    "DEIDENTIFY SSN AS REDACT, DATE AS TRUNCATE_TO_YEAR, EMAIL_ADDRESS AS MASK;"
 );
 
 System.out.println(result.policyName());   // "hipaa_safe_harbor"

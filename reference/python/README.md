@@ -96,7 +96,7 @@ from phisql import Compiler
 
 result = Compiler().compile(
     "POLICY hipaa_safe_harbor;\n"
-    "DEIDENTIFY SSN AS REDACT, DATE AS TRUNCATE, EMAIL_ADDRESS AS MASK;"
+    "DEIDENTIFY SSN AS REDACT, DATE AS TRUNCATE_TO_YEAR, EMAIL_ADDRESS AS MASK;"
 )
 
 print(result.policy_name())     # "hipaa_safe_harbor"
