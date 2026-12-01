@@ -706,6 +706,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#zero_leading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ZERO_LEADING
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#safe_harbor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SAFE_HARBOR
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#abbreviate" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2667,6 +2689,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/zip-safe-harbor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    zip-safe-harbor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2834,6 +2884,28 @@
     <span class="md-ellipsis">
       
         RELATIVE
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#zero_leading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ZERO_LEADING
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#safe_harbor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SAFE_HARBOR
       
     </span>
   </a>
@@ -3050,6 +3122,14 @@
 <h2 id="relative">RELATIVE<a class="headerlink" href="#relative" title="Permanent link">&para;</a></h2>
 <p>Replace a detected date with a date expressed relative to the current date. DATE entities only.</p>
 <p>Compiles to Phileas strategy <code>RELATIVE</code>.</p>
+<p><em>No arguments.</em></p>
+<h2 id="zero_leading">ZERO_LEADING<a class="headerlink" href="#zero_leading" title="Permanent link">&para;</a></h2>
+<p>Replace the first three digits of a detected ZIP code with 000 and keep the last two, dropping a ZIP+4 extension (90210 becomes 00010). ZIP_CODE entities only.</p>
+<p>Compiles to Phileas strategy <code>ZERO_LEADING</code>.</p>
+<p><em>No arguments.</em></p>
+<h2 id="safe_harbor">SAFE_HARBOR<a class="headerlink" href="#safe_harbor" title="Permanent link">&para;</a></h2>
+<p>Apply the HIPAA Safe Harbor rule for ZIP codes (45 CFR 164.514(b)(2)(i)(B)): replace a detected ZIP code with its first three digits (90210 becomes 902) when the U.S. Census population of all ZIP codes sharing them is greater than 20,000, and with 000 otherwise. ZIP_CODE entities only.</p>
+<p>Compiles to Phileas strategy <code>SAFE_HARBOR</code>.</p>
 <p><em>No arguments.</em></p>
 <h2 id="abbreviate">ABBREVIATE<a class="headerlink" href="#abbreviate" title="Permanent link">&para;</a></h2>
 <p>Reduce the detected value to its initials.</p>
