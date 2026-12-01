@@ -55,13 +55,15 @@ The reference implementation versions and the schema version are independent. An
 
 | Schema version | Java jar (`ai.philterd:phisql`) | Python package (`phisql`) | .NET package (`Philterd.PhiSql`) |
 |---|---|---|---|
-| 1.0.0 | 1.0.0 | 1.0.0 | 1.0.0 |
-| 1.1.0 | 1.1.0 | 1.1.0 | 1.1.0 |
+| 1.0.0 | 1.0.0 | not published | not published |
+| 1.1.0 | 1.1.0 | not published | 1.1.0, 1.1.1 |
 | 1.2.0 | 1.3.0 | 1.2.0 | 1.2.0 |
 | 1.3.0 (as tagged at spec `1.3.0`) | 1.4.0 | 1.3.0 | 1.3.0 |
 | 1.3.0 (as amended in spec `1.4.0`: adds `itin` and `canadaSin`) | 1.5.0 | 1.4.0 | 1.4.0 |
 | 1.3.0 (as amended in spec `1.5.0`: adds `phoneNumber.leniency`) | 1.6.0 | 1.5.0 | 1.5.0 |
 | 1.4.0 (spec `1.6.0`) | 1.7.0 | 1.6.0 | 1.6.0 |
+
+The Python package was first published at 1.2.0 and the .NET package at 1.1.0. .NET 1.1.1 adds a .NET 8 target.
 
 Schema `1.3.0` was extended in place in spec `1.4.0` and again in spec `1.5.0`, each time as an additive change. The later implementations accept every policy the earlier ones do, plus the two new entity types (spec `1.4.0`) and the phone number filter's `leniency` option (spec `1.5.0`).
 
