@@ -4,9 +4,17 @@ All notable changes to the PhiSQL specification are documented here: the languag
 
 As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): additive, backward-compatible changes bump the minor version, and changes that break existing PhiSQL or Phileas JSON require a new major version.
 
-## [Unreleased]
+## [1.6.0] - 2026-12-01
 
-Removal of the `STATE_ABBREVIATION` ([#93](https://github.com/philterd/phisql/issues/93)) and `MEDICAL_CONDITION` ([#41](https://github.com/philterd/phisql/issues/41)) entity types. **This breaks existing input**: a `.phisql` file using `REDACT STATE_ABBREVIATION ...` or `REDACT MEDICAL_CONDITION ...` no longer compiles, and a Phileas JSON policy containing `identifiers.stateAbbreviation` or `identifiers.medicalCondition` no longer validates against the new schema `1.4.0`. Read the migration note below before upgrading.
+A new redaction policy schema, `1.4.0`, with healthcare identifiers (`NPI`, `DEA_NUMBER`, `MBI`, `HEALTH_PLAN_MEMBER_ID`, `DEVICE_IDENTIFIER`, `MEDICAL_RECORD_NUMBER`), review sampling and the leftover check, email, Word, RTF, and Excel options, column rules for CSV and `.xlsx`, and the ZIP code strategies `ZERO_LEADING` and `SAFE_HARBOR`.
+
+**This release breaks existing input**, by maintainer decision on the `1.x` line:
+
+- The `STATE_ABBREVIATION` ([#93](https://github.com/philterd/phisql/issues/93)) and `MEDICAL_CONDITION` ([#41](https://github.com/philterd/phisql/issues/41)) entity types are removed. A `.phisql` file using either no longer compiles, and a Phileas JSON policy containing `identifiers.stateAbbreviation` or `identifiers.medicalCondition` no longer validates against schema `1.4.0`.
+- `config.splitting.method` accepts only `newline`, `width`, `characters`, and `character`, in lowercase ([#70](https://github.com/philterd/phisql/issues/70)).
+- `ZERO_LEADING` and `SAFE_HARBOR` are reserved keywords ([#40](https://github.com/philterd/phisql/issues/40)), so a policy named `safe_harbor` or `zero_leading` no longer parses.
+
+Schema `1.3.0` stays published, so a policy written against it keeps validating against it. Read the migration note below before upgrading.
 
 ### Removed
 

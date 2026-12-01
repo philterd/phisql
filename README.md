@@ -32,6 +32,7 @@ All are driven by the catalog YAML under `spec/v1.0/catalog/`; none keeps a copy
 
 | Version | Status | Tag |
 |---|---|---|
+| 1.6.0 | Stable | [`1.6.0`](https://github.com/philterd/phisql/releases/tag/1.6.0) |
 | 1.5.0 | Stable | [`1.5.0`](https://github.com/philterd/phisql/releases/tag/1.5.0) |
 | 1.4.0 | Stable | [`1.4.0`](https://github.com/philterd/phisql/releases/tag/1.4.0) |
 | 1.3.0 | Stable | [`1.3.0`](https://github.com/philterd/phisql/releases/tag/1.3.0) |
@@ -60,8 +61,11 @@ The reference implementation versions and the schema version are independent. An
 | 1.3.0 (as tagged at spec `1.3.0`) | 1.4.0 | 1.3.0 | 1.3.0 |
 | 1.3.0 (as amended in spec `1.4.0`: adds `itin` and `canadaSin`) | 1.5.0 | 1.4.0 | 1.4.0 |
 | 1.3.0 (as amended in spec `1.5.0`: adds `phoneNumber.leniency`) | 1.6.0 | 1.5.0 | 1.5.0 |
+| 1.4.0 (spec `1.6.0`) | 1.7.0 | 1.6.0 | 1.6.0 |
 
 Schema `1.3.0` was extended in place in spec `1.4.0` and again in spec `1.5.0`, each time as an additive change. The later implementations accept every policy the earlier ones do, plus the two new entity types (spec `1.4.0`) and the phone number filter's `leniency` option (spec `1.5.0`).
+
+Schema `1.4.0` (spec `1.6.0`) is a new version, not an amendment: it drops `stateAbbreviation` and `medicalCondition` and limits `config.splitting.method`, so a policy valid against `1.3.0` may not validate against it. See the [release notes](RELEASE_NOTES.md) for the migration.
 
 Released versions of the Java jar are on Maven Central. The latest development build is published as a `-SNAPSHOT` to the [Maven Central snapshot repository](https://central.sonatype.com/repository/maven-snapshots/) on every push to `main`. To consume it, add that repository to your build and depend on the `-SNAPSHOT` version, as shown in the [Java reference README](reference/java/README.md#snapshots) (snapshots are mutable and periodically pruned, so pin a release version for anything you need to reproduce).
 

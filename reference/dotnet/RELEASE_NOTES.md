@@ -4,7 +4,9 @@ All notable changes to the PhiSQL .NET reference implementation (the `Philterd.P
 
 The implementation version is independent of the PhiSQL policy schema version it implements (exposed through the `PolicySchema` API). The .NET reference implementation was introduced alongside the PhiSQL 1.1.0 cycle, so its release history starts at 1.1.0 (there is no 1.0.0 .NET release). Specification-level changes (grammar, schema, catalog, examples) are recorded in the repository [release notes](../../RELEASE_NOTES.md). The current development version is `1.6.0-preview`.
 
-## Unreleased
+## 1.6.0 - 2026-12-01
+
+Implements PhiSQL 1.6.0. Targets policy schema 1.4.0, a new schema version that removes `stateAbbreviation` and `medicalCondition`, limits `config.splitting.method` to the implemented methods, and adds the ZIP code strategies, so some input valid under earlier versions is now rejected. See the repository [release notes](../../RELEASE_NOTES.md) for the migration.
 
 ### Added
 
