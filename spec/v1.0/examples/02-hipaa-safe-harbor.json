@@ -7,7 +7,7 @@
       "hospitalFilterStrategies": [{ "strategy": "RANDOM_REPLACE" }]
     },
     "date": {
-      "dateFilterStrategies": [{ "strategy": "TRUNCATE" }]
+      "dateFilterStrategies": [{ "strategy": "TRUNCATE_TO_YEAR" }]
     },
     "age": {
       "ageFilterStrategies": [{ "strategy": "REDACT" }]

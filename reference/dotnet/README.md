@@ -57,7 +57,7 @@ using Philterd.PhiSql;
 
 CompileResult result = new Compiler().Compile(
     "POLICY hipaa_safe_harbor;\n" +
-    "DEIDENTIFY SSN AS REDACT, DATE AS TRUNCATE, EMAIL_ADDRESS AS MASK;");
+    "DEIDENTIFY SSN AS REDACT, DATE AS TRUNCATE_TO_YEAR, EMAIL_ADDRESS AS MASK;");
 
 Console.WriteLine(result.PolicyName);      // "hipaa_safe_harbor"
 Console.WriteLine(result.ToJsonString());  // Phileas JSON policy
