@@ -40,6 +40,7 @@ Removal of the `STATE_ABBREVIATION` entity type ([#93](https://github.com/philte
 ### Fixed
 
 - **`id` on a bounding box** ([#44](https://github.com/philterd/phisql/issues/44)). `boundingBox` now references `abstractFilterProperties` like every other filter definition instead of inlining a copy of it, so it accepts the optional `id` that the copy had been missing since schema `1.2.0`. Its other shared properties are unchanged. Schema `1.3.0` is edited in place, additive and backward-compatible. Adds the `spec/v1.3.0/examples/graphical-box-id` example pair and the `accept/configure/graphical-box-id` conformance case.
+- **The `02-hipaa-safe-harbor` example used `TRUNCATE` on dates** (pull request #95). `TRUNCATE` keeps the first four characters, so `03/15/2024` became `03/1` and the month stayed readable. The example and the `hipaa_safe_harbor` snippets in the Java, Python, and .NET READMEs now use `TRUNCATE_TO_YEAR`. The example still keeps the year of a date that indicates an age over 89, which Safe Harbor also requires removing.
 
 ### Notes
 
