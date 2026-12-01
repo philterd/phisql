@@ -29,13 +29,13 @@ Every push to `main` publishes a `-SNAPSHOT` build to the Maven Central snapshot
 </repositories>
 ```
 
-Then depend on the development version in [`pom.xml`](pom.xml) (currently `1.7.0-SNAPSHOT`):
+Then depend on the development version in [`pom.xml`](pom.xml) (currently `1.8.0-SNAPSHOT`):
 
 ```xml
 <dependency>
     <groupId>ai.philterd</groupId>
     <artifactId>phisql</artifactId>
-    <version>1.7.0-SNAPSHOT</version>
+    <version>1.8.0-SNAPSHOT</version>
 </dependency>
 ```
 
@@ -50,7 +50,7 @@ repositories {
 }
 
 dependencies {
-    implementation("ai.philterd:phisql:1.7.0-SNAPSHOT")
+    implementation("ai.philterd:phisql:1.8.0-SNAPSHOT")
 }
 ```
 

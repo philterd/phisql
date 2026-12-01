@@ -6,6 +6,8 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 1.2.0 is the initial release.
 
+## Unreleased
+
 ## 1.6.0 - 2026-12-01
 
 Implements PhiSQL 1.6.0. Targets policy schema 1.4.0, a new schema version that removes `stateAbbreviation` and `medicalCondition`, limits `config.splitting.method` to the implemented methods, and adds the ZIP code strategies, so some input valid under earlier versions is now rejected. See the repository [release notes](../../RELEASE_NOTES.md) for the migration.

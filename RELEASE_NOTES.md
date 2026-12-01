@@ -4,6 +4,8 @@ All notable changes to the PhiSQL specification are documented here: the languag
 
 As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): additive, backward-compatible changes bump the minor version, and changes that break existing PhiSQL or Phileas JSON require a new major version.
 
+## [Unreleased]
+
 ## [1.6.0] - 2026-12-01
 
 A new redaction policy schema, `1.4.0`, with healthcare identifiers (`NPI`, `DEA_NUMBER`, `MBI`, `HEALTH_PLAN_MEMBER_ID`, `DEVICE_IDENTIFIER`, `MEDICAL_RECORD_NUMBER`), review sampling and the leftover check, email, Word, RTF, and Excel options, column rules for CSV and `.xlsx`, and the ZIP code strategies `ZERO_LEADING` and `SAFE_HARBOR`.
