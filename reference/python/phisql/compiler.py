@@ -163,9 +163,13 @@ class Compiler:
                 "compiled to a redaction policy yet.")
 
         policy_name = _resolve_policy_name(expected_name, declared_name)
-        self._enforce_date_only_strategies(policy_json)
         date_only = self._catalog.date_only_strategy_enums()
-        _validate_tabular(policy_json, self._catalog.strategy_enums() - date_only, date_only)
+        zip_code_only = self._catalog.zip_code_only_strategy_enums()
+        self._enforce_entity_only_strategies(policy_json, date_only, "DATE", "date", "date-only")
+        self._enforce_entity_only_strategies(policy_json, zip_code_only, "ZIP_CODE", "zipCode", "ZIP code-only")
+        # Strategy enum -> kind, for the strategies a whole-column rule cannot use.
+        restricted = {**{e: "date-only" for e in date_only}, **{e: "ZIP code-only" for e in zip_code_only}}
+        _validate_tabular(policy_json, self._catalog.strategy_enums() - set(restricted), restricted)
 
         # DESCRIPTION travels in the policy itself, so it survives export and sharing.
         # It stays on CompileResult as well for callers that write it elsewhere.
@@ -176,18 +180,20 @@ class Compiler:
         warnings.extend(_condition_warnings(document))
         return CompileResult(policy_name, description, policy_json, warnings)
 
-    def _enforce_date_only_strategies(self, policy_json: dict) -> None:
+    def _enforce_entity_only_strategies(self, policy_json: dict, restricted: set, entity: str,
+                                        default_field: str, kind: str) -> None:
         """Date-only strategies (SHIFT, TRUNCATE_TO_YEAR, RELATIVE) may target only
-        the DATE entity. The catalog marks them ``dateFilterStrategy``; reject them
-        on any other target (another entity, a custom identifier, a dictionary, a
-        section, or PhEye), which the Phileas runtime would not apply meaningfully."""
-        date_only = self._catalog.date_only_strategy_enums()
-        if not date_only:
+        the DATE entity, and ZIP code-only strategies (ZERO_LEADING, SAFE_HARBOR) only
+        the ZIP_CODE entity. The catalog marks them ``dateFilterStrategy`` and
+        ``zipCodeFilterStrategy``; reject them on any other target (another entity, a
+        custom identifier, a dictionary, a section, or PhEye), which the Phileas
+        runtime would not apply meaningfully."""
+        if not restricted:
             return
-        date_entity = self._catalog.get_entity("DATE")
-        date_field = date_entity.phileas_field if date_entity else "date"
+        allowed_entity = self._catalog.get_entity(entity)
+        allowed_field = allowed_entity.phileas_field if allowed_entity else default_field
         for key, value in (policy_json.get("identifiers") or {}).items():
-            if key == date_field:
+            if key == allowed_field:
                 continue
             filters = value if isinstance(value, list) else [value]
             for filt in filters:
@@ -198,10 +204,10 @@ class Compiler:
                         continue
                     for strat in fval:
                         enum = strat.get("strategy") if isinstance(strat, dict) else None
-                        if enum in date_only:
+                        if enum in restricted:
                             target = self._catalog.entity_name_for_field(key) or key
                             raise CompileException(
-                                f"{enum} is a date-only strategy and cannot be applied to {target}"
+                                f"{enum} is a {kind} strategy and cannot be applied to {target}"
                             )
 
     # --- CONFIGURE -----------------------------------------------------------
@@ -831,7 +837,7 @@ def _is_whole_number(value, minimum: int) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= minimum
 
 
-def _validate_tabular(policy_json: dict, column_strategies: set, date_only: set) -> None:
+def _validate_tabular(policy_json: dict, column_strategies: set, restricted: dict) -> None:
     """Checks the tabular sheets here rather than leaving it to schema validation,
     so a mistake in a column rule fails at compile time instead of leaving a column
     unredacted. Runs after every statement, once identifiers is complete."""
@@ -873,13 +879,13 @@ def _validate_tabular(policy_json: dict, column_strategies: set, date_only: set)
             if unlisted != "redact":
                 raise CompileException("unlistedStrategies applies only when unlistedColumns is 'redact'")
             _validate_column_strategies("unlistedStrategies", sheet["unlistedStrategies"],
-                                        column_strategies, date_only)
+                                        column_strategies, restricted)
         columns = sheet.get("columns", [])
         if not isinstance(columns, list):
             raise CompileException(f"tabular sheet columns must be a list of column rules: {json.dumps(columns)}")
         selected = set()
         for column in columns:
-            _validate_column(column, header_rows, identifiers, column_strategies, date_only)
+            _validate_column(column, header_rows, identifiers, column_strategies, restricted)
             if "header" in column:
                 selector = f"header '{column['header'].strip()}'"
             else:
@@ -890,7 +896,7 @@ def _validate_tabular(policy_json: dict, column_strategies: set, date_only: set)
 
 
 def _validate_column(column, header_rows: int, identifiers: dict,
-                     column_strategies: set, date_only: set) -> None:
+                     column_strategies: set, restricted: dict) -> None:
     if not isinstance(column, dict):
         raise CompileException(f"A tabular column rule must be a setting list: {json.dumps(column)}")
     for key in column:
@@ -918,7 +924,7 @@ def _validate_column(column, header_rows: int, identifiers: dict,
     if action == "redact":
         if "strategies" not in column:
             raise CompileException("A redact column rule needs strategies")
-        _validate_column_strategies("column strategies", column["strategies"], column_strategies, date_only)
+        _validate_column_strategies("column strategies", column["strategies"], column_strategies, restricted)
     elif "strategies" in column:
         raise CompileException("strategies apply only to a redact column rule")
     if action == "filter":
@@ -937,7 +943,7 @@ def _validate_column(column, header_rows: int, identifiers: dict,
         raise CompileException("filters apply only to a filter column rule")
 
 
-def _validate_column_strategies(where: str, strategies, column_strategies: set, date_only: set) -> None:
+def _validate_column_strategies(where: str, strategies, column_strategies: set, restricted: dict) -> None:
     if (not isinstance(strategies, list) or not strategies
             or not all(isinstance(s, dict) for s in strategies)):
         raise CompileException(f"{where} must be a non-empty list of strategies: {json.dumps(strategies)}")
@@ -947,7 +953,7 @@ def _validate_column_strategies(where: str, strategies, column_strategies: set, 
                 f"{where} cannot have a condition: a whole-column strategy replaces every cell"
             )
         name = strategy.get("strategy", "REDACT")
-        if isinstance(name, str) and name in date_only:
-            raise CompileException(f"{name} is a date-only strategy and cannot be applied to a column")
+        if isinstance(name, str) and name in restricted:
+            raise CompileException(f"{name} is a {restricted[name]} strategy and cannot be applied to a column")
         if not isinstance(name, str) or name not in column_strategies:
             raise CompileException(f"Unknown strategy in {where}: {json.dumps(name)}")

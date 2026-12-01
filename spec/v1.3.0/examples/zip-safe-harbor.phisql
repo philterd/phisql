@@ -1,0 +1,12 @@
+-- ZIP code strategies. SAFE_HARBOR applies the HIPAA Safe Harbor rule for ZIP
+-- codes (45 CFR 164.514(b)(2)(i)(B)): it replaces a ZIP code with its first
+-- three digits (90210 becomes 902) when the U.S. Census population of all ZIP
+-- codes sharing them is greater than 20,000, and with 000 otherwise.
+-- ZERO_LEADING, the other ZIP code strategy, replaces the first three digits
+-- with 000 and keeps the last two (90210 becomes 00010). Both apply only to
+-- ZIP_CODE. Added to schema 1.4.0 as zipCodeFilterStrategy.
+-- Compiles to zip-safe-harbor.json.
+
+POLICY zip_safe_harbor;
+
+REDACT ZIP_CODE WITH SAFE_HARBOR;

@@ -151,11 +151,17 @@ public sealed class Compiler
         }
 
         string? policyName = ResolvePolicyName(expectedName, declaredName);
-        EnforceDateOnlyStrategies(policyJson);
         IReadOnlySet<string> dateOnly = _catalog.DateOnlyStrategyEnums();
+        IReadOnlySet<string> zipCodeOnly = _catalog.ZipCodeOnlyStrategyEnums();
+        EnforceEntityOnlyStrategies(policyJson, dateOnly, "DATE", "date", "date-only");
+        EnforceEntityOnlyStrategies(policyJson, zipCodeOnly, "ZIP_CODE", "zipCode", "ZIP code-only");
+        // Strategy enum -> kind, for the strategies a whole-column rule cannot use.
+        var restricted = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string e in dateOnly) restricted[e] = "date-only";
+        foreach (string e in zipCodeOnly) restricted[e] = "ZIP code-only";
         var columnStrategies = new HashSet<string>(_catalog.StrategyEnums());
-        columnStrategies.ExceptWith(dateOnly);
-        ValidateTabular(policyJson, columnStrategies, dateOnly);
+        columnStrategies.ExceptWith(restricted.Keys);
+        ValidateTabular(policyJson, columnStrategies, restricted);
 
         // DESCRIPTION travels in the policy itself, so it survives export and sharing.
         // It stays on CompileResult as well for callers that write it elsewhere.
@@ -171,20 +177,22 @@ public sealed class Compiler
 
     /// <summary>
     /// Date-only strategies (SHIFT, TRUNCATE_TO_YEAR, RELATIVE) may target only the
-    /// DATE entity. The catalog marks them dateFilterStrategy; reject them on any
-    /// other target (another entity, a custom identifier, a dictionary, a section,
-    /// or PhEye), which the Phileas runtime would not apply meaningfully.
+    /// DATE entity, and ZIP code-only strategies (ZERO_LEADING, SAFE_HARBOR) only the
+    /// ZIP_CODE entity. The catalog marks them dateFilterStrategy and
+    /// zipCodeFilterStrategy; reject them on any other target (another entity, a
+    /// custom identifier, a dictionary, a section, or PhEye), which the Phileas
+    /// runtime would not apply meaningfully.
     /// </summary>
-    private void EnforceDateOnlyStrategies(JsonObject policyJson)
+    private void EnforceEntityOnlyStrategies(JsonObject policyJson, IReadOnlySet<string> restricted,
+        string entity, string defaultField, string kind)
     {
-        IReadOnlySet<string> dateOnly = _catalog.DateOnlyStrategyEnums();
-        if (dateOnly.Count == 0) return;
-        string dateField = _catalog.GetEntity("DATE")?.PhileasField ?? "date";
+        if (restricted.Count == 0) return;
+        string allowedField = _catalog.GetEntity(entity)?.PhileasField ?? defaultField;
 
         if (policyJson["identifiers"] is not JsonObject identifiers) return;
         foreach (KeyValuePair<string, JsonNode?> kv in identifiers)
         {
-            if (kv.Key == dateField || kv.Value is null) continue;
+            if (kv.Key == allowedField || kv.Value is null) continue;
             IEnumerable<JsonNode> filters = kv.Value is JsonArray arr
                 ? arr.OfType<JsonNode>()
                 : new JsonNode[] { kv.Value! };
@@ -199,11 +207,11 @@ public sealed class Compiler
                     foreach (JsonNode? strat in strategies)
                     {
                         string? enumVal = (strat as JsonObject)?["strategy"]?.GetValue<string>();
-                        if (enumVal is not null && dateOnly.Contains(enumVal))
+                        if (enumVal is not null && restricted.Contains(enumVal))
                         {
                             string target = _catalog.EntityNameForField(kv.Key) ?? kv.Key;
                             throw new CompileException(
-                                $"{enumVal} is a date-only strategy and cannot be applied to {target}");
+                                $"{enumVal} is a {kind} strategy and cannot be applied to {target}");
                         }
                     }
                 }
@@ -376,7 +384,7 @@ public sealed class Compiler
     // so a mistake in a column rule fails at compile time instead of leaving a
     // column unredacted. Runs after every statement, once identifiers is complete.
     private static void ValidateTabular(
-        JsonObject policyJson, IReadOnlySet<string> columnStrategies, IReadOnlySet<string> dateOnly)
+        JsonObject policyJson, IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted)
     {
         if (policyJson["tabular"] is not JsonObject tabular) return;
         JsonObject identifiers = policyJson["identifiers"] as JsonObject ?? new JsonObject();
@@ -423,7 +431,7 @@ public sealed class Compiler
             {
                 if (unlisted != "redact")
                     throw new CompileException("unlistedStrategies applies only when unlistedColumns is 'redact'");
-                ValidateColumnStrategies("unlistedStrategies", unlistedStrategies, columnStrategies, dateOnly);
+                ValidateColumnStrategies("unlistedStrategies", unlistedStrategies, columnStrategies, restricted);
             }
             if (!sheet.TryGetPropertyValue("columns", out JsonNode? columnsNode)) continue;
             if (columnsNode is not JsonArray columns)
@@ -432,7 +440,7 @@ public sealed class Compiler
             var selected = new HashSet<string>();
             foreach (JsonNode? column in columns)
             {
-                long index = ValidateColumn(column, headerRows, identifiers, columnStrategies, dateOnly);
+                long index = ValidateColumn(column, headerRows, identifiers, columnStrategies, restricted);
                 string selector = column!["header"] is { } header
                     ? "header '" + AsString(header)!.Trim() + "'"
                     : "index " + index;
@@ -444,7 +452,7 @@ public sealed class Compiler
 
     // Returns the column's index, or 0 when it is picked by header.
     private static long ValidateColumn(JsonNode? node, long headerRows, JsonObject identifiers,
-        IReadOnlySet<string> columnStrategies, IReadOnlySet<string> dateOnly)
+        IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted)
     {
         if (node is not JsonObject column)
             throw new CompileException("A tabular column rule must be a setting list: " + Json(node));
@@ -479,7 +487,7 @@ public sealed class Compiler
         {
             if (!column.TryGetPropertyValue("strategies", out JsonNode? strategies))
                 throw new CompileException("A redact column rule needs strategies");
-            ValidateColumnStrategies("column strategies", strategies, columnStrategies, dateOnly);
+            ValidateColumnStrategies("column strategies", strategies, columnStrategies, restricted);
         }
         else if (column.ContainsKey("strategies"))
         {
@@ -507,7 +515,7 @@ public sealed class Compiler
     }
 
     private static void ValidateColumnStrategies(string where, JsonNode? node,
-        IReadOnlySet<string> columnStrategies, IReadOnlySet<string> dateOnly)
+        IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted)
     {
         if (node is not JsonArray { Count: > 0 } strategies || !strategies.All(s => s is JsonObject))
             throw new CompileException(where + " must be a non-empty list of strategies: " + Json(node));
@@ -519,8 +527,8 @@ public sealed class Compiler
                     where + " cannot have a condition: a whole-column strategy replaces every cell");
             if (!strategy.TryGetPropertyValue("strategy", out JsonNode? nameNode)) continue; // the schema default, REDACT
             string? name = AsString(nameNode);
-            if (name is not null && dateOnly.Contains(name))
-                throw new CompileException(name + " is a date-only strategy and cannot be applied to a column");
+            if (name is not null && restricted.TryGetValue(name, out string? kind))
+                throw new CompileException(name + " is a " + kind + " strategy and cannot be applied to a column");
             if (name is null || !columnStrategies.Contains(name))
                 throw new CompileException("Unknown strategy in " + where + ": " + Json(nameNode));
         }

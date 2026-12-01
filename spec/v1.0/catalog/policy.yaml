@@ -589,7 +589,7 @@ tabular:
         filter's strategy list, so CRYPTO_REPLACE, FPE_ENCRYPT_REPLACE, and
         consistent pseudonymization (replacementScope) work unchanged. A
         condition is not allowed, since a whole-column rule replaces every
-        cell, and date-only strategies are not allowed.
+        cell, and date-only and ZIP code-only strategies are not allowed.
     filters:
       effect: |
         Required for filter, not allowed otherwise. Keys of identifiers, as
@@ -632,4 +632,4 @@ tabular:
     - A missing or unknown action.
     - A redact rule without strategies, or strategies on another action.
     - A filter rule without filters, a filters name not defined in identifiers, or filters on another action.
-    - A strategy with a condition, a date-only strategy, or an unknown strategy.
+    - A strategy with a condition, a date-only or ZIP code-only strategy, or an unknown strategy.

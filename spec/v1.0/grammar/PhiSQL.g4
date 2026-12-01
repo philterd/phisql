@@ -279,6 +279,8 @@ strategyName
     | RELATIVE
     | ABBREVIATE
     | MAP_REPLACE
+    | ZERO_LEADING
+    | SAFE_HARBOR
     ;
 
 strategyArgs
@@ -425,6 +427,8 @@ SHIFT           : 'SHIFT' ;
 RELATIVE        : 'RELATIVE' ;
 ABBREVIATE      : 'ABBREVIATE' ;
 MAP_REPLACE     : 'MAP_REPLACE' ;
+ZERO_LEADING    : 'ZERO_LEADING' ;
+SAFE_HARBOR     : 'SAFE_HARBOR' ;
 
 // Boolean literals (must precede ID)
 BOOLEAN_LITERAL : 'TRUE' | 'FALSE' ;

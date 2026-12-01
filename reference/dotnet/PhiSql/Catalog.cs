@@ -54,12 +54,16 @@ public sealed class Catalog
 
     private readonly IReadOnlyDictionary<string, EntityType> _entitiesByName;
     private readonly IReadOnlyDictionary<string, Strategy> _strategiesByName;
+    // Phileas enums of the strategies the catalog marks zipCodeFilterStrategy.
+    private readonly IReadOnlySet<string> _zipCodeOnlyEnums;
 
     private Catalog(IReadOnlyDictionary<string, EntityType> entities,
-                    IReadOnlyDictionary<string, Strategy> strategies)
+                    IReadOnlyDictionary<string, Strategy> strategies,
+                    IReadOnlySet<string> zipCodeOnlyEnums)
     {
         _entitiesByName = entities;
         _strategiesByName = strategies;
+        _zipCodeOnlyEnums = zipCodeOnlyEnums;
     }
 
     /// <summary>Loads the v1.0 catalog from the YAML embedded in this assembly.</summary>
@@ -80,6 +84,7 @@ public sealed class Catalog
         }
 
         var strategies = new Dictionary<string, Strategy>(StringComparer.Ordinal);
+        var zipCodeOnly = new HashSet<string>(StringComparer.Ordinal);
         var strategiesFile = deserializer.Deserialize<StrategiesFile>(Resources.StrategiesYaml());
         foreach (StrategyEntry s in strategiesFile.Strategies ?? new())
         {
@@ -92,9 +97,11 @@ public sealed class Catalog
             var strategy = new Strategy(s.Name!, s.PhileasEnum!, args,
                 s.PhileasStrategyDef == "dateFilterStrategy");
             strategies[strategy.Name.ToUpperInvariant()] = strategy;
+            if (s.PhileasStrategyDef == "zipCodeFilterStrategy")
+                zipCodeOnly.Add(strategy.PhileasEnum);
         }
 
-        return new Catalog(entities, strategies);
+        return new Catalog(entities, strategies, zipCodeOnly);
     }
 
     /// <summary>Returns the entity type with the given (case-insensitive) name, or null.</summary>
@@ -118,6 +125,9 @@ public sealed class Catalog
     /// <summary>The Phileas strategy enums classified date-only (dateFilterStrategy).</summary>
     public IReadOnlySet<string> DateOnlyStrategyEnums() =>
         _strategiesByName.Values.Where(s => s.DateOnly).Select(s => s.PhileasEnum).ToHashSet();
+
+    /// <summary>The Phileas strategy enums classified ZIP code-only (zipCodeFilterStrategy).</summary>
+    public IReadOnlySet<string> ZipCodeOnlyStrategyEnums() => _zipCodeOnlyEnums;
 
     /// <summary>The PhiSQL entity name for a Phileas identifier field, or null.</summary>
     public string? EntityNameForField(string field) =>

@@ -54,6 +54,25 @@ public class CompileErrorTests
     }
 
     [Fact]
+    public void RejectsZipCodeOnlyStrategyOnOtherEntity()
+    {
+        var ex = Assert.Throws<CompileException>(
+            () => new Compiler().Compile("REDACT SSN WITH SAFE_HARBOR;"));
+        Assert.Contains("SAFE_HARBOR", ex.Message);
+        Assert.Contains("ZIP code-only", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("ZERO_LEADING")]
+    [InlineData("SAFE_HARBOR")]
+    public void AllowsZipCodeOnlyStrategiesOnZipCode(string name)
+    {
+        JsonNode strategy = new Compiler().Compile($"REDACT ZIP_CODE WITH {name};")
+            .PolicyJson["identifiers"]!["zipCode"]!["zipCodeFilterStrategies"]![0]!;
+        Assert.Equal(name, strategy["strategy"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void RejectsStaticReplaceWithoutValue()
     {
         // The catalog marks STATIC_REPLACE's `value` required; omitting it is a

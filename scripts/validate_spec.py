@@ -115,7 +115,7 @@ TOPLEVEL_DEFERRED: dict[str, str] = {}
 # reachable as a nested value inside a PhEye filter's OPTIONS.
 FIELD_PASSTHROUGH_CONTAINERS = {
     "filterCustomDictionary", "filterSection", "filterIdentifier", "filterPhEye",
-    "baseFilterStrategy", "dateFilterStrategy",
+    "baseFilterStrategy", "dateFilterStrategy", "zipCodeFilterStrategy",
     "splitting", "pdf", "postFilters", "analysis", "review", "email", "word", "excel", "csv", "boundingBox",
     "tabular", "tabularSheet", "tabularColumn", "columnStrategy",
     "ignored", "ignoredPattern", "phEyeConfiguration",
@@ -243,7 +243,8 @@ def check_catalog_references_phileas_schema(schema: dict) -> list[str]:
 
     # Strategies. Each strategy is validated against its declared Phileas
     # strategy $def (baseFilterStrategy by default; date-only strategies such as
-    # SHIFT declare dateFilterStrategy, which extends the base strategy).
+    # SHIFT declare dateFilterStrategy, and ZIP code-only strategies such as
+    # SAFE_HARBOR declare zipCodeFilterStrategy, each extending the base strategy).
     strategies = load_yaml(SPEC_DIR / "catalog" / "strategies.yaml")["strategies"]
     for entry in strategies:
         def_name = entry.get("phileas_strategy_def", "baseFilterStrategy")

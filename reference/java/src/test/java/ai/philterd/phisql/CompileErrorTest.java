@@ -93,6 +93,27 @@ class CompileErrorTest {
     }
 
     @Test
+    void rejectsZipCodeOnlyStrategyOnOtherEntity() {
+        Compiler.CompileException ex = assertThrows(
+                Compiler.CompileException.class,
+                () -> new Compiler().compile("REDACT SSN WITH SAFE_HARBOR;")
+        );
+        assertTrue(ex.getMessage().contains("SAFE_HARBOR") && ex.getMessage().contains("ZIP code-only"),
+                "Expected a ZIP code-only strategy error: " + ex.getMessage());
+    }
+
+    @Test
+    void allowsZipCodeOnlyStrategiesOnZipCode() {
+        for (String name : new String[] {"ZERO_LEADING", "SAFE_HARBOR"}) {
+            JsonNode strategy = json(new Compiler().compile("REDACT ZIP_CODE WITH " + name + ";"))
+                    .path("identifiers").path("zipCode")
+                    .path("zipCodeFilterStrategies").path(0);
+            assertTrue(strategy.path("strategy").asString().equals(name),
+                    "ZIP_CODE + " + name + " should compile: " + strategy);
+        }
+    }
+
+    @Test
     void rejectsStaticReplaceWithoutValue() {
         // The catalog marks STATIC_REPLACE's `value` required; omitting it is a
         // semantic error rather than a malformed strategy.

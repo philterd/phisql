@@ -1,0 +1,2 @@
+REDACT EMAIL_ADDRESS WITH REDACT;
+CONFIGURE TABULAR SHEET (columns = [(header = 'ZIP', action = 'redact', strategies = [(strategy = 'SAFE_HARBOR')])]);

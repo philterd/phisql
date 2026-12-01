@@ -172,7 +172,9 @@ strategy name    = "MASK"
                  | "SHIFT"
                  | "RELATIVE"
                  | "ABBREVIATE"
-                 | "MAP_REPLACE" ;
+                 | "MAP_REPLACE"
+                 | "ZERO_LEADING"
+                 | "SAFE_HARBOR" ;
 
 strategy args    = named arg , { "," , named arg } ;
 

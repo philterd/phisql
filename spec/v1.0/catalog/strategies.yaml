@@ -15,7 +15,9 @@
 #     phileas_strategy_def : optional. The Phileas schema $def this strategy and
 #                   its args are validated against. Defaults to baseFilterStrategy.
 #                   Date-only strategies (SHIFT, TRUNCATE_TO_YEAR) set this to
-#                   dateFilterStrategy, which extends the base strategy.
+#                   dateFilterStrategy, which extends the base strategy. ZIP
+#                   code-only strategies (ZERO_LEADING, SAFE_HARBOR) set it to
+#                   zipCodeFilterStrategy, the base strategy plus those two.
 #     args        : list of allowed named arguments.
 #       name       : PhiSQL argument name (case-insensitive).
 #       phileas_field : the property name on the strategy object.
@@ -129,6 +131,24 @@ strategies:
     description: >-
       Replace a detected date with a date expressed relative to the current
       date. DATE entities only.
+
+  - name: ZERO_LEADING
+    phileas_enum: ZERO_LEADING
+    phileas_strategy_def: zipCodeFilterStrategy
+    description: >-
+      Replace the first three digits of a detected ZIP code with 000 and keep
+      the last two, dropping a ZIP+4 extension (90210 becomes 00010). ZIP_CODE
+      entities only.
+
+  - name: SAFE_HARBOR
+    phileas_enum: SAFE_HARBOR
+    phileas_strategy_def: zipCodeFilterStrategy
+    description: >-
+      Apply the HIPAA Safe Harbor rule for ZIP codes (45 CFR
+      164.514(b)(2)(i)(B)): replace a detected ZIP code with its first three
+      digits (90210 becomes 902) when the U.S. Census population of all ZIP
+      codes sharing them is greater than 20,000, and with 000 otherwise.
+      ZIP_CODE entities only.
 
   - name: ABBREVIATE
     phileas_enum: ABBREVIATE

@@ -51,6 +51,9 @@ class Strategy:
     #: True when the catalog marks this strategy date-only
     #: (``phileas_strategy_def: dateFilterStrategy``); it may target only DATE.
     date_only: bool = False
+    #: True when the catalog marks this strategy ZIP code-only
+    #: (``phileas_strategy_def: zipCodeFilterStrategy``); it may target only ZIP_CODE.
+    zip_code_only: bool = False
 
     def find_arg(self, arg_name: Optional[str]) -> Optional[StrategyArg]:
         """Returns the strategy argument with the given name, or None."""
@@ -123,6 +126,7 @@ class Catalog:
                 phileas_enum=item["phileas_enum"],
                 args=tuple(args),
                 date_only=item.get("phileas_strategy_def") == "dateFilterStrategy",
+                zip_code_only=item.get("phileas_strategy_def") == "zipCodeFilterStrategy",
             )
             strategies[strategy.name.upper()] = strategy
 
@@ -147,6 +151,10 @@ class Catalog:
     def date_only_strategy_enums(self) -> set:
         """The Phileas strategy enums classified date-only (dateFilterStrategy)."""
         return {s.phileas_enum for s in self._strategies_by_name.values() if s.date_only}
+
+    def zip_code_only_strategy_enums(self) -> set:
+        """The Phileas strategy enums classified ZIP code-only (zipCodeFilterStrategy)."""
+        return {s.phileas_enum for s in self._strategies_by_name.values() if s.zip_code_only}
 
     def entity_name_for_field(self, field: str) -> Optional[str]:
         """The PhiSQL entity name for a Phileas identifier field, or None."""

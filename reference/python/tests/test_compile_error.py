@@ -70,6 +70,29 @@ def test_allows_date_only_strategy_on_date():
     assert strategy["strategy"] == "SHIFT"
 
 
+@pytest.mark.parametrize(
+    "source,strategy",
+    [
+        ("REDACT SSN WITH SAFE_HARBOR;", "SAFE_HARBOR"),
+        ("DEFINE IDENTIFIER 'X' MATCHING '\\d+' WITH ZERO_LEADING;", "ZERO_LEADING"),
+    ],
+)
+def test_rejects_zip_code_only_strategy_on_other_target(source, strategy):
+    with pytest.raises(CompileException) as exc:
+        Compiler().compile("POLICY t;\n" + source)
+    message = str(exc.value)
+    assert strategy in message and "ZIP code-only" in message
+
+
+@pytest.mark.parametrize("strategy", ["ZERO_LEADING", "SAFE_HARBOR"])
+def test_allows_zip_code_only_strategy_on_zip_code(strategy):
+    compiled = (
+        Compiler().compile(f"REDACT ZIP_CODE WITH {strategy};")
+        .policy_json()["identifiers"]["zipCode"]["zipCodeFilterStrategies"][0]
+    )
+    assert compiled["strategy"] == strategy
+
+
 def test_rejects_static_replace_without_value():
     # The catalog marks STATIC_REPLACE's `value` required; omitting it is a
     # semantic error rather than a malformed strategy.

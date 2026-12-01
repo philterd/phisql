@@ -148,11 +148,17 @@ public final class Compiler {
         }
 
         String policyName = resolvePolicyName(expectedName, declaredName);
-        enforceDateOnlyStrategies(policyJson);
         Set<String> dateOnly = catalog.dateOnlyStrategyEnums();
+        Set<String> zipCodeOnly = catalog.zipCodeOnlyStrategyEnums();
+        enforceEntityOnlyStrategies(policyJson, dateOnly, "DATE", "date", "date-only");
+        enforceEntityOnlyStrategies(policyJson, zipCodeOnly, "ZIP_CODE", "zipCode", "ZIP code-only");
+        // Strategy enum -> kind, for the strategies a whole-column rule cannot use.
+        Map<String, String> restricted = new java.util.HashMap<>();
+        dateOnly.forEach(e -> restricted.put(e, "date-only"));
+        zipCodeOnly.forEach(e -> restricted.put(e, "ZIP code-only"));
         Set<String> columnStrategies = new HashSet<>(catalog.strategyEnums());
-        columnStrategies.removeAll(dateOnly);
-        validateTabular(policyJson, columnStrategies, dateOnly);
+        columnStrategies.removeAll(restricted.keySet());
+        validateTabular(policyJson, columnStrategies, restricted);
 
         // DESCRIPTION travels in the policy itself, so it survives export and sharing.
         // It stays on CompileResult as well for callers that write it elsewhere.
@@ -170,21 +176,23 @@ public final class Compiler {
 
     /**
      * Date-only strategies (SHIFT, TRUNCATE_TO_YEAR, RELATIVE) may target only the
-     * DATE entity. The catalog marks them dateFilterStrategy; reject them on any
-     * other target (another entity, a custom identifier, a dictionary, a section,
-     * or PhEye), which the Phileas runtime would not apply meaningfully.
+     * DATE entity, and ZIP code-only strategies (ZERO_LEADING, SAFE_HARBOR) only the
+     * ZIP_CODE entity. The catalog marks them dateFilterStrategy and
+     * zipCodeFilterStrategy; reject them on any other target (another entity, a
+     * custom identifier, a dictionary, a section, or PhEye), which the Phileas
+     * runtime would not apply meaningfully.
      */
-    private void enforceDateOnlyStrategies(ObjectNode policyJson) {
-        java.util.Set<String> dateOnly = catalog.dateOnlyStrategyEnums();
-        if (dateOnly.isEmpty()) return;
-        Catalog.EntityType dateEntity = catalog.getEntity("DATE");
-        String dateField = dateEntity != null ? dateEntity.phileasField() : "date";
+    private void enforceEntityOnlyStrategies(ObjectNode policyJson, java.util.Set<String> restricted,
+                                             String entity, String defaultField, String kind) {
+        if (restricted.isEmpty()) return;
+        Catalog.EntityType allowedEntity = catalog.getEntity(entity);
+        String allowedField = allowedEntity != null ? allowedEntity.phileasField() : defaultField;
 
         JsonNode identifiers = policyJson.get("identifiers");
         if (identifiers == null) return;
         for (java.util.Map.Entry<String, JsonNode> entry : identifiers.properties()) {
             String key = entry.getKey();
-            if (key.equals(dateField)) continue;
+            if (key.equals(allowedField)) continue;
 
             java.util.List<JsonNode> filters = new java.util.ArrayList<>();
             if (entry.getValue().isArray()) entry.getValue().forEach(filters::add);
@@ -196,11 +204,11 @@ public final class Compiler {
                     if (!(fe.getKey().endsWith("FilterStrategies") && fe.getValue().isArray())) continue;
                     for (JsonNode strat : fe.getValue()) {
                         String enumVal = strat.path("strategy").asString(null);
-                        if (enumVal != null && dateOnly.contains(enumVal)) {
+                        if (enumVal != null && restricted.contains(enumVal)) {
                             String target = catalog.entityNameForField(key);
                             if (target == null) target = key;
                             throw new CompileException(
-                                    enumVal + " is a date-only strategy and cannot be applied to " + target);
+                                    enumVal + " is a " + kind + " strategy and cannot be applied to " + target);
                         }
                     }
                 }
@@ -377,7 +385,8 @@ public final class Compiler {
      * of leaving a column unredacted. Runs after every statement, once
      * {@code identifiers} is complete.
      */
-    private static void validateTabular(ObjectNode policyJson, Set<String> columnStrategies, Set<String> dateOnly) {
+    private static void validateTabular(ObjectNode policyJson, Set<String> columnStrategies,
+                                        Map<String, String> restricted) {
         JsonNode tabular = policyJson.get("tabular");
         if (tabular == null) return;
         JsonNode identifiers = policyJson.path("identifiers");
@@ -422,7 +431,7 @@ public final class Compiler {
                     throw new CompileException("unlistedStrategies applies only when unlistedColumns is 'redact'");
                 }
                 validateColumnStrategies("unlistedStrategies", sheet.get("unlistedStrategies"),
-                        columnStrategies, dateOnly);
+                        columnStrategies, restricted);
             }
             if (!sheet.has("columns")) continue;
             JsonNode columns = sheet.get("columns");
@@ -431,7 +440,7 @@ public final class Compiler {
             }
             Set<String> selected = new HashSet<>();
             for (JsonNode column : columns) {
-                validateColumn(column, headerRows, identifiers, columnStrategies, dateOnly);
+                validateColumn(column, headerRows, identifiers, columnStrategies, restricted);
                 String selector = column.has("header")
                         ? "header '" + column.get("header").asString().strip() + "'"
                         : "index " + column.get("index").asLong();
@@ -443,7 +452,7 @@ public final class Compiler {
     }
 
     private static void validateColumn(JsonNode column, long headerRows, JsonNode identifiers,
-                                       Set<String> columnStrategies, Set<String> dateOnly) {
+                                       Set<String> columnStrategies, Map<String, String> restricted) {
         if (!column.isObject()) {
             throw new CompileException("A tabular column rule must be a setting list: " + column);
         }
@@ -481,7 +490,7 @@ public final class Compiler {
             if (!column.has("strategies")) {
                 throw new CompileException("A redact column rule needs strategies");
             }
-            validateColumnStrategies("column strategies", column.get("strategies"), columnStrategies, dateOnly);
+            validateColumnStrategies("column strategies", column.get("strategies"), columnStrategies, restricted);
         } else if (column.has("strategies")) {
             throw new CompileException("strategies apply only to a redact column rule");
         }
@@ -515,7 +524,7 @@ public final class Compiler {
     }
 
     private static void validateColumnStrategies(String where, JsonNode strategies,
-                                                 Set<String> columnStrategies, Set<String> dateOnly) {
+                                                 Set<String> columnStrategies, Map<String, String> restricted) {
         boolean valid = strategies.isArray() && !strategies.isEmpty();
         if (valid) {
             for (JsonNode s : strategies) {
@@ -535,9 +544,9 @@ public final class Compiler {
             }
             JsonNode name = strategy.get("strategy");
             if (name == null) continue;  // the schema default, REDACT
-            if (name.isString() && dateOnly.contains(name.asString())) {
-                throw new CompileException(
-                        name.asString() + " is a date-only strategy and cannot be applied to a column");
+            if (name.isString() && restricted.containsKey(name.asString())) {
+                throw new CompileException(name.asString() + " is a " + restricted.get(name.asString())
+                        + " strategy and cannot be applied to a column");
             }
             if (!name.isString() || !columnStrategies.contains(name.asString())) {
                 throw new CompileException("Unknown strategy in " + where + ": " + name);

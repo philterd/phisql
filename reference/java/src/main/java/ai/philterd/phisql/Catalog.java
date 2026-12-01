@@ -45,11 +45,15 @@ public final class Catalog {
 
     private final Map<String, EntityType> entitiesByName;
     private final Map<String, Strategy> strategiesByName;
+    /** Phileas enums of the strategies the catalog marks zipCodeFilterStrategy. */
+    private final java.util.Set<String> zipCodeOnlyEnums;
 
     private Catalog(Map<String, EntityType> entitiesByName,
-                    Map<String, Strategy> strategiesByName) {
+                    Map<String, Strategy> strategiesByName,
+                    java.util.Set<String> zipCodeOnlyEnums) {
         this.entitiesByName = entitiesByName;
         this.strategiesByName = strategiesByName;
+        this.zipCodeOnlyEnums = zipCodeOnlyEnums;
     }
 
     /** Loads the v1.0 catalog from JAR resources. */
@@ -88,6 +92,7 @@ public final class Catalog {
         }
 
         Map<String, Strategy> strategies = new LinkedHashMap<>();
+        java.util.Set<String> zipCodeOnly = new java.util.HashSet<>();
         try (InputStream in = open(prefix + "strategies.yaml")) {
             Map<?, ?> root = mapper.readValue(in, Map.class);
             List<?> list = (List<?>) root.get("strategies");
@@ -115,12 +120,16 @@ public final class Catalog {
                         "dateFilterStrategy".equals(m.get("phileas_strategy_def"))
                 );
                 strategies.put(s.name().toUpperCase(Locale.ROOT), s);
+                if ("zipCodeFilterStrategy".equals(m.get("phileas_strategy_def"))) {
+                    zipCodeOnly.add(s.phileasEnum());
+                }
             }
         }
 
         return new Catalog(
                 Collections.unmodifiableMap(entities),
-                Collections.unmodifiableMap(strategies)
+                Collections.unmodifiableMap(strategies),
+                Collections.unmodifiableSet(zipCodeOnly)
         );
     }
 
@@ -160,6 +169,11 @@ public final class Catalog {
             if (s.dateOnly()) out.add(s.phileasEnum());
         }
         return out;
+    }
+
+    /** The Phileas strategy enums classified ZIP code-only (zipCodeFilterStrategy). */
+    public java.util.Set<String> zipCodeOnlyStrategyEnums() {
+        return zipCodeOnlyEnums;
     }
 
     /** The PhiSQL entity name for a Phileas identifier field, or null if unknown. */

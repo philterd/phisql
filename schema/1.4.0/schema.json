@@ -1132,6 +1132,146 @@
         }
       }
     },
+    "zipCodeFilterStrategy": {
+      "description": "A filter strategy for ZIP code values. Supports all base strategies plus the ZIP code strategies ZERO_LEADING and SAFE_HARBOR.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Optional identifier for this strategy instance, assigned by the policy author or generated, so the strategy and its condition can be referenced in logs and diagnostics without printing content that may be PII. Opaque to redaction behavior: it never changes how a document is filtered. Must not itself contain PII.",
+          "type": "string"
+        },
+        "strategy": {
+          "description": "The redaction/replacement strategy to apply. ZIP code filters support two additional strategies. ZERO_LEADING replaces the first three digits with 000 and keeps the last two, dropping a ZIP+4 extension (90210 becomes 00010). SAFE_HARBOR applies the HIPAA Safe Harbor rule for ZIP codes (45 CFR 164.514(b)(2)(i)(B)): it replaces the ZIP code with its first three digits (90210 becomes 902) when the U.S. Census population of all ZIP codes sharing them is greater than 20,000, and with 000 otherwise.",
+          "type": "string",
+          "enum": [
+            "REDACT",
+            "RANDOM_REPLACE",
+            "STATIC_REPLACE",
+            "CRYPTO_REPLACE",
+            "FPE_ENCRYPT_REPLACE",
+            "HASH_SHA256_REPLACE",
+            "LAST_4",
+            "MASK",
+            "TRUNCATE",
+            "ABBREVIATE",
+            "MAP_REPLACE",
+            "ZERO_LEADING",
+            "SAFE_HARBOR"
+          ],
+          "default": "REDACT"
+        },
+        "redactionFormat": {
+          "description": "Format string for REDACT strategy. Supports placeholders: %t (filter type), %v (original value), %l (label).",
+          "type": "string",
+          "default": "{{{REDACTED-%t}}}"
+        },
+        "replacementScope": {
+          "description": "Scope for consistent replacements. DOCUMENT: same token always gets same replacement within a document. CONTEXT: same token gets same replacement within a context.",
+          "type": "string",
+          "enum": ["DOCUMENT", "CONTEXT"],
+          "default": "DOCUMENT"
+        },
+        "staticReplacement": {
+          "description": "Replacement text for STATIC_REPLACE strategy.",
+          "type": "string"
+        },
+        "maskCharacter": {
+          "description": "Character used for MASK strategy.",
+          "type": "string",
+          "default": "*",
+          "maxLength": 1
+        },
+        "maskLength": {
+          "description": "Length of the mask. SAME preserves the original length. Can also be a number for fixed-length masking.",
+          "type": ["string", "integer"],
+          "default": "SAME"
+        },
+        "truncateLeaveCharacters": {
+          "description": "Number of characters to leave visible when using TRUNCATE strategy. At most length - 1 characters are kept, so a value no longer than this setting still has at least one character replaced: with the default, ABCD becomes ABC* and AB becomes A*.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 4
+        },
+        "truncateCharacter": {
+          "description": "Character used to replace truncated portions.",
+          "type": "string",
+          "default": "*",
+          "maxLength": 1
+        },
+        "truncateDirection": {
+          "description": "Which end of the value to truncate.",
+          "type": "string",
+          "enum": ["LEADING", "TRAILING"],
+          "default": "LEADING"
+        },
+        "condition": {
+          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Supports fields: token, context, confidence, population. Operators: startswith, ==, !=, >, <, >=, <=, is, is not. Multiple conditions joined with and. Example: 'confidence > 0.9', 'confidence > 0.5 and confidence < 0.9', 'token startswith \"5\"', 'population < 4500', 'token is birthdate'.",
+          "type": "string"
+        },
+        "salt": {
+          "description": "Whether to add a random salt to hashed values (HASH_SHA256_REPLACE).",
+          "type": "boolean",
+          "default": false
+        },
+        "anonymizationMethod": {
+          "description": "Method used for RANDOM_REPLACE anonymization.",
+          "type": "string",
+          "enum": ["REALISTIC", "FROM_LIST", "UUID"],
+          "default": "REALISTIC"
+        },
+        "anonymizationCandidates": {
+          "description": "Custom candidate values for FROM_LIST anonymization method.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mappings": {
+          "description": "MAP_REPLACE lookup table mapping a detected value to its replacement. Inline entries take precedence over any loaded from mappingFiles.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "mappingFiles": {
+          "description": "MAP_REPLACE: local file paths (TSV, one tab-delimited key/value pair per row) merged into the lookup table at policy-load time. Inline mappings override entries loaded from files.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "caseSensitive": {
+          "description": "MAP_REPLACE: whether lookup-table keys are matched case-sensitively.",
+          "type": "boolean",
+          "default": false
+        },
+        "generator": {
+          "description": "MAP_REPLACE: name of a generator declared in the top-level generators block, invoked to produce a replacement for a detected value absent from the lookup table.",
+          "type": "string"
+        },
+        "fallbackStrategy": {
+          "description": "MAP_REPLACE: terminal strategy applied when a detected value is absent from the lookup table and no generator is set, or when the generator fails, times out, or returns invalid output. A detected value is never left in the clear.",
+          "type": "string",
+          "enum": [
+            "REDACT",
+            "RANDOM_REPLACE",
+            "STATIC_REPLACE",
+            "CRYPTO_REPLACE",
+            "FPE_ENCRYPT_REPLACE",
+            "HASH_SHA256_REPLACE",
+            "LAST_4",
+            "MASK",
+            "TRUNCATE",
+            "ABBREVIATE"
+          ],
+          "default": "REDACT"
+        },
+        "color": {
+          "description": "Optional color of the bar drawn over a span redacted by this strategy when rendering a PDF or image. Overrides the policy-wide config.pdf.redactionColor for spans this strategy redacts; when unset, the policy-wide color (default black) applies. Accepts a named color (black, white, red, orange, yellow, green, blue, gray) or a 6-digit hex string matching ^#[0-9A-Fa-f]{6}$ (e.g. '#ff8800'); an unrecognized or malformed value renders as black. Has no effect on text redaction.",
+          "type": "string"
+        }
+      }
+    },
     "dateFilterStrategy": {
       "description": "A filter strategy for date values. Supports all base strategies plus date-specific strategies: TRUNCATE_TO_YEAR, SHIFT, and RELATIVE.",
       "type": "object",
@@ -2571,10 +2711,10 @@
         "priority": true,
         "id": true,
         "zipCodeFilterStrategies": {
-          "description": "Strategies for handling detected ZIP codes. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "description": "Strategies for handling detected ZIP codes. Supports the ZIP code strategies ZERO_LEADING and SAFE_HARBOR. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
           "type": "array",
           "items": {
-            "$ref": "#/$defs/baseFilterStrategy"
+            "$ref": "#/$defs/zipCodeFilterStrategy"
           }
         },
         "zipCodeFilterStrategy": {
@@ -2582,7 +2722,7 @@
           "deprecated": true,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/baseFilterStrategy"
+            "$ref": "#/$defs/zipCodeFilterStrategy"
           }
         },
         "requireDelimiter": {

@@ -74,6 +74,7 @@ keywords:
   - RANDOM_REPLACE
   - REDACT
   - RELATIVE
+  - SAFE_HARBOR
   - SCAN
   - SECTION
   - SELECT
@@ -92,3 +93,4 @@ keywords:
   - TYPE
   - WHERE
   - WITH
+  - ZERO_LEADING
