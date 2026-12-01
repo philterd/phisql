@@ -57,6 +57,9 @@ public final class Compiler {
     /** Allowed values for the dictionary FUZZY SENSITIVITY clause (schema sensitivityLevel enum). */
     private static final Set<String> SENSITIVITY_LEVELS = Set.of("auto", "off", "low", "medium", "high");
 
+    /** config.splitting.method values in the schema enum; "character" is an alias for "characters". */
+    private static final List<String> SPLIT_METHODS = List.of("newline", "width", "characters", "character");
+
     private final Catalog catalog;
 
     public Compiler() {
@@ -239,7 +242,14 @@ public final class Compiler {
                         "Unknown config block: " + ctx.configBlock.getText());
             };
             ObjectNode config = getOrCreateObject(policyJson, "config");
-            applySettings(getOrCreateObject(config, block), ctx.settingList());
+            ObjectNode settings = getOrCreateObject(config, block);
+            applySettings(settings, ctx.settingList());
+            JsonNode method = settings.get("method");
+            if (block.equals("splitting") && method != null
+                    && (!method.isString() || !SPLIT_METHODS.contains(method.asString()))) {
+                throw new CompileException("splitting method must be one of "
+                        + String.join(", ", SPLIT_METHODS) + ": " + method);
+            }
         } else if (ctx.blockName != null) {
             // A block named by one or two identifiers, so the names are not reserved keywords.
             String written = ctx.subName == null

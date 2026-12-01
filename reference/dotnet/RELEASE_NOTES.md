@@ -16,7 +16,8 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 ### Changed
 
-- **Targets policy schema `1.4.0`** (#93, #41), which is schema `1.3.0` without `identifiers.stateAbbreviation` and `identifiers.medicalCondition`. `PolicySchema` reports `1.4.0`.
+- **Targets policy schema `1.4.0`** (#93, #41, #70), which is schema `1.3.0` without `identifiers.stateAbbreviation` and `identifiers.medicalCondition`, and with `config.splitting.method` limited to `newline`, `width`, `characters`, and `character`. `PolicySchema` reports `1.4.0`.
+- **`CONFIGURE SPLITTING` checks `method`** ([#70](https://github.com/philterd/phisql/issues/70)). A value other than `newline`, `width`, `characters`, or `character`, including a different case such as `'Newline'`, now fails with a semantic error instead of compiling.
 - **Discovery statements are reported instead of skipped silently** (#71). `FIND PII`, `DISCOVER ENTITIES`, `SCAN`, and `SELECT ... FROM findings` are still not compiled, but each one now adds a compile warning that names it and its line (`FIND PII at line 3 was skipped: discovery statements are not compiled to a redaction policy yet.`), which the CLI prints to stderr. A script made only of discovery statements, with or without a `POLICY` declaration, now throws `CompileException` (CLI exit 3) instead of compiling to `{"identifiers": {}}`, which Philter refuses to save. This matches the Java and Python references.
 
 ### Removed

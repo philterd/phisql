@@ -85,6 +85,9 @@ public sealed class Compiler
         ["ANALYSIS"] = "analysis",
     };
 
+    // config.splitting.method values in the schema enum; "character" is an alias for "characters".
+    private static readonly string[] SplitMethods = { "newline", "width", "characters", "character" };
+
     private readonly Catalog _catalog;
 
     public Compiler() : this(Catalog.LoadDefault()) { }
@@ -228,7 +231,12 @@ public sealed class Compiler
         {
             string block = ConfigBlocks[ctx.ConfigBlock];
             JsonObject config = GetOrCreateObject(policyJson, "config");
-            ApplySettings(GetOrCreateObject(config, block), ctx.Settings!);
+            JsonObject settings = GetOrCreateObject(config, block);
+            ApplySettings(settings, ctx.Settings!);
+            if (block == "splitting" && settings.TryGetPropertyValue("method", out JsonNode? method)
+                && !IsOneOf(method, SplitMethods))
+                throw new CompileException(
+                    "splitting method must be one of " + string.Join(", ", SplitMethods) + ": " + Json(method));
         }
         else if (ctx.BlockName is not null)
         {

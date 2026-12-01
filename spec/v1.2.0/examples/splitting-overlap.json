@@ -10,7 +10,7 @@
     "splitting": {
       "enabled": true,
       "threshold": 10000,
-      "method": "character",
+      "method": "characters",
       "overlap": 200
     }
   }

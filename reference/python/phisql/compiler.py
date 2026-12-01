@@ -52,6 +52,10 @@ _CONFIG_BLOCKS = {
     "ANALYSIS": "analysis",
 }
 
+# config.splitting.method values in the schema enum. "character" is an alias for
+# "characters" that the Phileas runtimes accept.
+_SPLIT_METHODS = ("newline", "width", "characters", "character")
+
 
 class CompileResult:
     """Result of compiling a PhiSQL document.
@@ -213,7 +217,14 @@ class Compiler:
         elif ctx.config_block is not None:
             block = _CONFIG_BLOCKS[ctx.config_block]
             config = _get_or_create_object(policy_json, "config")
-            self._apply_settings(_get_or_create_object(config, block), ctx.settings)
+            settings = _get_or_create_object(config, block)
+            self._apply_settings(settings, ctx.settings)
+            if block == "splitting" and "method" in settings:
+                method = settings["method"]
+                if not isinstance(method, str) or method not in _SPLIT_METHODS:
+                    raise CompileException(
+                        f"splitting method must be one of {', '.join(_SPLIT_METHODS)}: {json.dumps(method)}"
+                    )
         elif ctx.block_name is not None:
             # A block named by one or two identifiers, so the names are not reserved keywords.
             written = ctx.block_name if ctx.sub_name is None else f"{ctx.block_name} {ctx.sub_name}"

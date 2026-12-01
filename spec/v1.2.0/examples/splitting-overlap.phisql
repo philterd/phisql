@@ -8,4 +8,4 @@ POLICY splitting_overlap;
 
 REDACT SSN WITH MASK;
 
-CONFIGURE SPLITTING (enabled = TRUE, threshold = 10000, method = 'character', overlap = 200);
+CONFIGURE SPLITTING (enabled = TRUE, threshold = 10000, method = 'characters', overlap = 200);

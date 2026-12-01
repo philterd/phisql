@@ -142,8 +142,9 @@
           "default": 10000
         },
         "method": {
-          "description": "Method used to split text.",
+          "description": "Method used to split text: \"newline\" splits on line breaks, \"width\" wraps the text at spaces into lines of about threshold characters, leaving a longer word unbroken, and \"characters\" groups whole sentences into pieces of about threshold characters. \"character\" is accepted as an alias for \"characters\".",
           "type": "string",
+          "enum": ["newline", "width", "characters", "character"],
           "default": "newline"
         },
         "overlap": {
