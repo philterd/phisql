@@ -833,10 +833,6 @@
           "description": "Detects Medicare Beneficiary Identifiers (eleven characters in the format CMS publishes, such as 1EG4-TE5-MK73).",
           "$ref": "#/$defs/filterMbi"
         },
-        "medicalCondition": {
-          "description": "Detects medical conditions using PhEye AI-based detection.",
-          "$ref": "#/$defs/filterMedicalCondition"
-        },
         "medicalRecordNumber": {
           "description": "Detects medical record numbers (HIPAA Safe Harbor identifier (H)) that follow a cue word such as 'MRN' within windowSize tokens.",
           "$ref": "#/$defs/filterMedicalRecordNumber"
@@ -2075,48 +2071,6 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/baseFilterStrategy"
-          }
-        }
-      },
-      "additionalProperties": false
-    },
-    "filterMedicalCondition": {
-      "description": "Detects medical conditions using PhEye AI-based detection.",
-      "type": "object",
-      "allOf": [
-        { "$ref": "#/$defs/abstractFilterProperties" }
-      ],
-      "properties": {
-        "enabled": true,
-        "ignored": true,
-        "ignoredFiles": true,
-        "ignoredPatterns": true,
-        "windowSize": true,
-        "priority": true,
-        "id": true,
-        "medicalConditionFilterStrategies": {
-          "description": "Strategies for handling detected medical conditions. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/baseFilterStrategy"
-          }
-        },
-        "phEyeConfiguration": {
-          "description": "Configuration for a PhEye filter (remote service or local GLiNER model).",
-          "$ref": "#/$defs/phEyeConfiguration"
-        },
-        "removePunctuation": {
-          "description": "Remove punctuation from text before sending to the AI model.",
-          "type": "boolean",
-          "default": false
-        },
-        "thresholds": {
-          "description": "Confidence thresholds per label. Detections below the threshold are discarded.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1
           }
         }
       },

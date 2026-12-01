@@ -112,7 +112,7 @@ TOPLEVEL_DEFERRED: dict[str, str] = {}
 
 # Objects whose every leaf (scalar, array, or nested object) is reachable by
 # passthrough. (Entity filter $defs are added dynamically.) phEyeConfiguration is
-# reachable as a nested value inside a PhEye/medical-condition filter's OPTIONS.
+# reachable as a nested value inside a PhEye filter's OPTIONS.
 FIELD_PASSTHROUGH_CONTAINERS = {
     "filterCustomDictionary", "filterSection", "filterIdentifier", "filterPhEye",
     "baseFilterStrategy", "dateFilterStrategy",

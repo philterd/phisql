@@ -138,11 +138,6 @@ entities:
     phileas_strategies_field: mbiFilterStrategies
     description: Medicare Beneficiary Identifiers (eleven characters in the format CMS publishes, such as 1EG4-TE5-MK73).
 
-  - name: MEDICAL_CONDITION
-    phileas_field: medicalCondition
-    phileas_strategies_field: medicalConditionFilterStrategies
-    description: Medical conditions and diagnoses.
-
   - name: MEDICAL_RECORD_NUMBER
     phileas_field: medicalRecordNumber
     phileas_strategies_field: medicalRecordNumberFilterStrategies
@@ -267,3 +262,15 @@ removed:
       subdivisions smaller than a state (45 CFR 164.514(b)(2)(i)(B)), and the
       identifying parts of an address are STREET_ADDRESS, CITY, and ZIP_CODE.
       Use STATE for full state names, or a custom identifier for codes.
+
+  - name: MEDICAL_CONDITION
+    removed_in: "1.6.0"
+    rfc: 41
+    rationale: |
+      No runtime implemented it. Java Phileas modeled the filter but never
+      constructed it, so REDACT MEDICAL_CONDITION compiled, loaded, and
+      redacted nothing (philterd/phileas#376); Phileas 4.5.0 refuses a policy
+      that sets it. phileas-python and phileas-dotnet had no filter. The
+      schema described it as PhEye detection with one label fixed, which
+      DETECT PHEYE LABELS ('medical condition') already expresses. Use that,
+      or a custom dictionary for a fixed list of terms.

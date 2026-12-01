@@ -18,12 +18,13 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 ### Changed
 
-- **Targets policy schema `1.4.0`** (#93), which is schema `1.3.0` without `identifiers.stateAbbreviation`. `PolicySchema` reports `1.4.0`.
+- **Targets policy schema `1.4.0`** (#93, #41), which is schema `1.3.0` without `identifiers.stateAbbreviation` and `identifiers.medicalCondition`. `PolicySchema` reports `1.4.0`.
 - **Discovery statements are reported instead of skipped silently** (#71). `FIND PII`, `DISCOVER ENTITIES`, `SCAN`, and `SELECT ... FROM findings` are still not compiled, but each one now adds a compile warning that names it and its line (`FIND PII at line 3 was skipped: discovery statements are not compiled to a redaction policy yet.`), which the CLI prints to stderr. A script made only of discovery statements, with or without a `POLICY` declaration, now raises `CompileException` (CLI exit 3) instead of compiling to `{"identifiers": {}}`, which Philter refuses to save.
 
 ### Removed
 
 - **`STATE_ABBREVIATION` entity type** ([#93](https://github.com/philterd/phisql/issues/93)). `REDACT STATE_ABBREVIATION WITH ...` now fails with a semantic error instead of compiling to a `stateAbbreviation` filter. Phileas for Java matched ordinary English words such as "or" and "in" as state codes. Delete the statement; use `STATE` for full state names, or a custom identifier if codes must be redacted. See the repository [release notes](../../RELEASE_NOTES.md).
+- **`MEDICAL_CONDITION` entity type** ([#41](https://github.com/philterd/phisql/issues/41)). `REDACT MEDICAL_CONDITION WITH ...` now fails with a semantic error instead of compiling to a `medicalCondition` filter, which no Phileas runtime implemented. Use `DETECT PHEYE LABELS ('medical condition')`, or a custom dictionary for a fixed list. See the repository [release notes](../../RELEASE_NOTES.md).
 
 ## 1.5.0 - 2026-10-21
 
