@@ -618,6 +618,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#medical_condition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MEDICAL_CONDITION
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2705,6 +2716,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#medical_condition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MEDICAL_CONDITION
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2850,11 +2872,6 @@
 <td><code>mbi</code></td>
 </tr>
 <tr>
-<td><code>MEDICAL_CONDITION</code></td>
-<td>Medical conditions and diagnoses.</td>
-<td><code>medicalCondition</code></td>
-</tr>
-<tr>
 <td><code>MEDICAL_RECORD_NUMBER</code></td>
 <td>Medical record numbers that follow a cue word such as MRN.</td>
 <td><code>medicalRecordNumber</code></td>
@@ -2955,6 +2972,15 @@ an identifier on its own: HIPAA Safe Harbor removes geographic
 subdivisions smaller than a state (45 CFR 164.514(b)(2)(i)(B)), and the
 identifying parts of an address are STREET_ADDRESS, CITY, and ZIP_CODE.
 Use STATE for full state names, or a custom identifier for codes.</p>
+<h3 id="medical_condition"><code>MEDICAL_CONDITION</code><a class="headerlink" href="#medical_condition" title="Permanent link">&para;</a></h3>
+<p>Removed in 1.6.0 (RFC #41).</p>
+<p>No runtime implemented it. Java Phileas modeled the filter but never
+constructed it, so REDACT MEDICAL_CONDITION compiled, loaded, and
+redacted nothing (philterd/phileas#376); Phileas 4.5.0 refuses a policy
+that sets it. phileas-python and phileas-dotnet had no filter. The
+schema described it as PhEye detection with one label fixed, which
+DETECT PHEYE LABELS ('medical condition') already expresses. Use that,
+or a custom dictionary for a fixed list of terms.</p>
 
 
 
