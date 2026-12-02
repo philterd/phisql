@@ -2373,6 +2373,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/keyed-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    keyed-tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/leftover-check/" class="md-nav__link">
         
   
@@ -2793,21 +2821,22 @@
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>                 <span class="p">|</span> <span class="s2">"ENCRYPT"</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>                 <span class="p">|</span> <span class="s2">"FPE_ENCRYPT"</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>                 <span class="p">|</span> <span class="s2">"HASH_SHA256"</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>                 <span class="p">|</span> <span class="s2">"RANDOM_REPLACE"</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>                 <span class="p">|</span> <span class="s2">"STATIC_REPLACE"</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>                 <span class="p">|</span> <span class="s2">"LAST_4"</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>                 <span class="p">|</span> <span class="s2">"TRUNCATE"</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>                 <span class="p">|</span> <span class="s2">"TRUNCATE_TO_YEAR"</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>                 <span class="p">|</span> <span class="s2">"SHIFT"</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>                 <span class="p">|</span> <span class="s2">"RELATIVE"</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>                 <span class="p">|</span> <span class="s2">"ABBREVIATE"</span>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>                 <span class="p">|</span> <span class="s2">"MAP_REPLACE"</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>                 <span class="p">|</span> <span class="s2">"ZERO_LEADING"</span>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>                 <span class="p">|</span> <span class="s2">"SAFE_HARBOR"</span> <span class="p">;</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="k">strategy args    </span><span class="o">=</span> <span class="k">named arg </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">named arg </span><span class="p">}</span> <span class="p">;</span>
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="k">named arg        </span><span class="o">=</span> <span class="p">(</span> <span class="k">id </span><span class="p">|</span> <span class="s2">"GENERATOR"</span> <span class="p">|</span> <span class="s2">"TYPE"</span> <span class="p">|</span> <span class="s2">"KEY"</span> <span class="p">)</span> <span class="p">,</span> <span class="s2">"="</span> <span class="p">,</span> <span class="k">setting value </span><span class="p">;</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>                 <span class="p">|</span> <span class="s2">"HMAC_SHA256"</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>                 <span class="p">|</span> <span class="s2">"RANDOM_REPLACE"</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>                 <span class="p">|</span> <span class="s2">"STATIC_REPLACE"</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>                 <span class="p">|</span> <span class="s2">"LAST_4"</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>                 <span class="p">|</span> <span class="s2">"TRUNCATE"</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>                 <span class="p">|</span> <span class="s2">"TRUNCATE_TO_YEAR"</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>                 <span class="p">|</span> <span class="s2">"SHIFT"</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>                 <span class="p">|</span> <span class="s2">"RELATIVE"</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>                 <span class="p">|</span> <span class="s2">"ABBREVIATE"</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>                 <span class="p">|</span> <span class="s2">"MAP_REPLACE"</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>                 <span class="p">|</span> <span class="s2">"ZERO_LEADING"</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>                 <span class="p">|</span> <span class="s2">"SAFE_HARBOR"</span> <span class="p">;</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="k">strategy args    </span><span class="o">=</span> <span class="k">named arg </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">named arg </span><span class="p">}</span> <span class="p">;</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="k">named arg        </span><span class="o">=</span> <span class="p">(</span> <span class="k">id </span><span class="p">|</span> <span class="s2">"GENERATOR"</span> <span class="p">|</span> <span class="s2">"TYPE"</span> <span class="p">|</span> <span class="s2">"KEY"</span> <span class="p">)</span> <span class="p">,</span> <span class="s2">"="</span> <span class="p">,</span> <span class="k">setting value </span><span class="p">;</span>
 </code></pre></div>
 <h2 id="where-redaction-predicate">WHERE (redaction predicate)<a class="headerlink" href="#where-redaction-predicate" title="Permanent link">&para;</a></h2>
 <p>Gates a redaction strategy on a condition. In v1.0 the only predicate is <code>CONFIDENCE</code>; see <a href="../predicates/">Predicates</a>. If every strategy on an entity has a <code>WHERE</code> and none is satisfied, the value is left unchanged, so end with a statement that has no <code>WHERE</code> when every detected value must be transformed.</p>

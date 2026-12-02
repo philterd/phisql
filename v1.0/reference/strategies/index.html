@@ -651,6 +651,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#hmac_sha256" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HMAC_SHA256
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#last_4" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2472,6 +2483,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/keyed-tokens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    keyed-tokens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/leftover-check/" class="md-nav__link">
         
   
@@ -2864,6 +2903,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#hmac_sha256" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HMAC_SHA256
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#last_4" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3096,6 +3146,27 @@
 <p>Replace with the SHA-256 hash of the detected value.</p>
 <p>Compiles to Phileas strategy <code>HASH_SHA256_REPLACE</code>.</p>
 <p><em>No arguments.</em></p>
+<h2 id="hmac_sha256">HMAC_SHA256<a class="headerlink" href="#hmac_sha256" title="Permanent link">&para;</a></h2>
+<p>Replace with the HMAC-SHA256 of the normalized detected value, as lowercase hexadecimal, under a secret key, so the same value gets the same token in every document without storing a mapping. Configure the key with "CONFIGURE HMAC KEY FROM ENV '<name>'". length keeps the first 16 to 64 hexadecimal characters (default 64).</p>
+<p>Compiles to Phileas strategy <code>HMAC_SHA256_REPLACE</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Required</th>
+<th>Phileas field</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>length</code></td>
+<td>integer</td>
+<td>no</td>
+<td><code>hmacLength</code></td>
+</tr>
+</tbody>
+</table>
 <h2 id="last_4">LAST_4<a class="headerlink" href="#last_4" title="Permanent link">&para;</a></h2>
 <p>Replace all but the last four characters of the detected value.</p>
 <p>Compiles to Phileas strategy <code>LAST_4</code>.</p>
