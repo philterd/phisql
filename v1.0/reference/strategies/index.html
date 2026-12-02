@@ -2444,6 +2444,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/keyed-date-shift/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    keyed-date-shift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/leftover-check/" class="md-nav__link">
         
   
@@ -3081,7 +3109,7 @@
 <p>Compiles to Phileas strategy <code>TRUNCATE_TO_YEAR</code>.</p>
 <p><em>No arguments.</em></p>
 <h2 id="shift">SHIFT<a class="headerlink" href="#shift" title="Permanent link">&para;</a></h2>
-<p>Shift a detected date by a fixed offset, or by a random offset when random=TRUE. DATE entities only.</p>
+<p>Shift a detected date by a fixed offset, by a random offset when random=TRUE, or, with key, by an offset computed from an identifier found with the date (shiftKey in the schema). With key, exactly one of filter and classification, and min_days and max_days, are required; days, months, years, and random cannot be given; the filter named must be redacted by the policy, and the classification named must be a custom identifier the policy defines. DATE entities only.</p>
 <p>Compiles to Phileas strategy <code>SHIFT</code>.</p>
 <table>
 <thead>
@@ -3116,6 +3144,48 @@
 <td>boolean</td>
 <td>no</td>
 <td><code>shiftRandom</code></td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>string</td>
+<td>no</td>
+<td><code>shiftKey.key</code></td>
+</tr>
+<tr>
+<td><code>filter</code></td>
+<td>entity: SSN, ITIN, CANADA_SIN, MEDICAL_RECORD_NUMBER, HEALTH_PLAN_MEMBER_ID, MBI, DRIVERS_LICENSE, PASSPORT_NUMBER</td>
+<td>no</td>
+<td><code>shiftKey.filter</code></td>
+</tr>
+<tr>
+<td><code>classification</code></td>
+<td>string</td>
+<td>no</td>
+<td><code>shiftKey.classification</code></td>
+</tr>
+<tr>
+<td><code>min_days</code></td>
+<td>integer</td>
+<td>no</td>
+<td><code>shiftKey.minDays</code></td>
+</tr>
+<tr>
+<td><code>max_days</code></td>
+<td>integer</td>
+<td>no</td>
+<td><code>shiftKey.maxDays</code></td>
+</tr>
+<tr>
+<td><code>when_missing</code></td>
+<td>enum: REDACT</td>
+<td>no</td>
+<td><code>shiftKey.whenMissing</code></td>
+</tr>
+<tr>
+<td><code>when_ambiguous</code></td>
+<td>enum: REDACT, FIRST</td>
+<td>no</td>
+<td><code>shiftKey.whenAmbiguous</code></td>
 </tr>
 </tbody>
 </table>
