@@ -39,19 +39,20 @@ public partial class PhiSQLParser : Parser {
 	public const int
 		T__0=1, T__1=2, T__2=3, T__3=4, T__4=5, T__5=6, T__6=7, T__7=8, T__8=9, 
 		T__9=10, T__10=11, T__11=12, T__12=13, POLICY=14, DESCRIPTION=15, CONFIGURE=16, 
-		CRYPTO=17, FPE=18, KEY=19, TWEAK=20, FROM=21, ENV=22, SPLITTING=23, PDF=24, 
-		POSTFILTERS=25, ANALYSIS=26, GRAPHICAL=27, BOX=28, REDACT=29, DEIDENTIFY=30, 
-		IGNORE=31, TERMS=32, PATTERN=33, FOR=34, WITH=35, WHERE=36, AS=37, AND=38, 
-		OR=39, CONFIDENCE=40, DEFINE=41, MATCHING=42, GROUP=43, CASE=44, SENSITIVE=45, 
-		INSENSITIVE=46, DICTIONARY=47, SECTION=48, START=49, END=50, FUZZY=51, 
-		SENSITIVITY=52, CAPITALIZED=53, GENERATOR=54, TYPE=55, OPTIONS=56, DETECT=57, 
-		PHEYE=58, LABELS=59, ENDPOINT=60, MODEL=61, FIND=62, PII=63, DISCOVER=64, 
-		ENTITIES=65, SCAN=66, IN=67, SELECT=68, BY=69, LIMIT=70, COUNT=71, AVG=72, 
-		SUM=73, MIN=74, MAX=75, IDENTIFIER_KW=76, MASK=77, ENCRYPT=78, FPE_ENCRYPT=79, 
-		HASH_SHA256=80, RANDOM_REPLACE=81, STATIC_REPLACE=82, LAST_4=83, TRUNCATE_TO_YEAR=84, 
-		TRUNCATE=85, SHIFT=86, RELATIVE=87, ABBREVIATE=88, MAP_REPLACE=89, ZERO_LEADING=90, 
-		SAFE_HARBOR=91, BOOLEAN_LITERAL=92, ID=93, STRING_LITERAL=94, NUMERIC_LITERAL=95, 
-		LINE_COMMENT=96, BLOCK_COMMENT=97, WS=98;
+		CRYPTO=17, FPE=18, HMAC=19, KEY=20, TWEAK=21, FROM=22, ENV=23, SPLITTING=24, 
+		PDF=25, POSTFILTERS=26, ANALYSIS=27, GRAPHICAL=28, BOX=29, REDACT=30, 
+		DEIDENTIFY=31, IGNORE=32, TERMS=33, PATTERN=34, FOR=35, WITH=36, WHERE=37, 
+		AS=38, AND=39, OR=40, CONFIDENCE=41, DEFINE=42, MATCHING=43, GROUP=44, 
+		CASE=45, SENSITIVE=46, INSENSITIVE=47, DICTIONARY=48, SECTION=49, START=50, 
+		END=51, FUZZY=52, SENSITIVITY=53, CAPITALIZED=54, GENERATOR=55, TYPE=56, 
+		OPTIONS=57, DETECT=58, PHEYE=59, LABELS=60, ENDPOINT=61, MODEL=62, FIND=63, 
+		PII=64, DISCOVER=65, ENTITIES=66, SCAN=67, IN=68, SELECT=69, BY=70, LIMIT=71, 
+		COUNT=72, AVG=73, SUM=74, MIN=75, MAX=76, IDENTIFIER_KW=77, MASK=78, ENCRYPT=79, 
+		FPE_ENCRYPT=80, HASH_SHA256=81, HMAC_SHA256=82, RANDOM_REPLACE=83, STATIC_REPLACE=84, 
+		LAST_4=85, TRUNCATE_TO_YEAR=86, TRUNCATE=87, SHIFT=88, RELATIVE=89, ABBREVIATE=90, 
+		MAP_REPLACE=91, ZERO_LEADING=92, SAFE_HARBOR=93, BOOLEAN_LITERAL=94, ID=95, 
+		STRING_LITERAL=96, NUMERIC_LITERAL=97, LINE_COMMENT=98, BLOCK_COMMENT=99, 
+		WS=100;
 	public const int
 		RULE_document = 0, RULE_statement = 1, RULE_policyDecl = 2, RULE_configureStmt = 3, 
 		RULE_settingList = 4, RULE_setting = 5, RULE_settingKey = 6, RULE_settingValue = 7, 
@@ -80,24 +81,24 @@ public partial class PhiSQLParser : Parser {
 	private static readonly string[] _LiteralNames = {
 		null, "';'", "'('", "')'", "','", "'='", "'['", "']'", "'*'", "'.'", "'>'", 
 		"'>='", "'<'", "'<='", "'POLICY'", "'DESCRIPTION'", "'CONFIGURE'", "'CRYPTO'", 
-		"'FPE'", "'KEY'", "'TWEAK'", "'FROM'", "'ENV'", "'SPLITTING'", "'PDF'", 
-		"'POSTFILTERS'", "'ANALYSIS'", "'GRAPHICAL'", "'BOX'", "'REDACT'", "'DEIDENTIFY'", 
-		"'IGNORE'", "'TERMS'", "'PATTERN'", "'FOR'", "'WITH'", "'WHERE'", "'AS'", 
-		"'AND'", "'OR'", "'CONFIDENCE'", "'DEFINE'", "'MATCHING'", "'GROUP'", 
-		"'CASE'", "'SENSITIVE'", "'INSENSITIVE'", "'DICTIONARY'", "'SECTION'", 
+		"'FPE'", "'HMAC'", "'KEY'", "'TWEAK'", "'FROM'", "'ENV'", "'SPLITTING'", 
+		"'PDF'", "'POSTFILTERS'", "'ANALYSIS'", "'GRAPHICAL'", "'BOX'", "'REDACT'", 
+		"'DEIDENTIFY'", "'IGNORE'", "'TERMS'", "'PATTERN'", "'FOR'", "'WITH'", 
+		"'WHERE'", "'AS'", "'AND'", "'OR'", "'CONFIDENCE'", "'DEFINE'", "'MATCHING'", 
+		"'GROUP'", "'CASE'", "'SENSITIVE'", "'INSENSITIVE'", "'DICTIONARY'", "'SECTION'", 
 		"'START'", "'END'", "'FUZZY'", "'SENSITIVITY'", "'CAPITALIZED'", "'GENERATOR'", 
 		"'TYPE'", "'OPTIONS'", "'DETECT'", "'PHEYE'", "'LABELS'", "'ENDPOINT'", 
 		"'MODEL'", "'FIND'", "'PII'", "'DISCOVER'", "'ENTITIES'", "'SCAN'", "'IN'", 
 		"'SELECT'", "'BY'", "'LIMIT'", "'COUNT'", "'AVG'", "'SUM'", "'MIN'", "'MAX'", 
 		"'IDENTIFIER'", "'MASK'", "'ENCRYPT'", "'FPE_ENCRYPT'", "'HASH_SHA256'", 
-		"'RANDOM_REPLACE'", "'STATIC_REPLACE'", "'LAST_4'", "'TRUNCATE_TO_YEAR'", 
+		"'HMAC_SHA256'", "'RANDOM_REPLACE'", "'STATIC_REPLACE'", "'LAST_4'", "'TRUNCATE_TO_YEAR'", 
 		"'TRUNCATE'", "'SHIFT'", "'RELATIVE'", "'ABBREVIATE'", "'MAP_REPLACE'", 
 		"'ZERO_LEADING'", "'SAFE_HARBOR'"
 	};
 	private static readonly string[] _SymbolicNames = {
 		null, null, null, null, null, null, null, null, null, null, null, null, 
-		null, null, "POLICY", "DESCRIPTION", "CONFIGURE", "CRYPTO", "FPE", "KEY", 
-		"TWEAK", "FROM", "ENV", "SPLITTING", "PDF", "POSTFILTERS", "ANALYSIS", 
+		null, null, "POLICY", "DESCRIPTION", "CONFIGURE", "CRYPTO", "FPE", "HMAC", 
+		"KEY", "TWEAK", "FROM", "ENV", "SPLITTING", "PDF", "POSTFILTERS", "ANALYSIS", 
 		"GRAPHICAL", "BOX", "REDACT", "DEIDENTIFY", "IGNORE", "TERMS", "PATTERN", 
 		"FOR", "WITH", "WHERE", "AS", "AND", "OR", "CONFIDENCE", "DEFINE", "MATCHING", 
 		"GROUP", "CASE", "SENSITIVE", "INSENSITIVE", "DICTIONARY", "SECTION", 
@@ -105,10 +106,10 @@ public partial class PhiSQLParser : Parser {
 		"OPTIONS", "DETECT", "PHEYE", "LABELS", "ENDPOINT", "MODEL", "FIND", "PII", 
 		"DISCOVER", "ENTITIES", "SCAN", "IN", "SELECT", "BY", "LIMIT", "COUNT", 
 		"AVG", "SUM", "MIN", "MAX", "IDENTIFIER_KW", "MASK", "ENCRYPT", "FPE_ENCRYPT", 
-		"HASH_SHA256", "RANDOM_REPLACE", "STATIC_REPLACE", "LAST_4", "TRUNCATE_TO_YEAR", 
-		"TRUNCATE", "SHIFT", "RELATIVE", "ABBREVIATE", "MAP_REPLACE", "ZERO_LEADING", 
-		"SAFE_HARBOR", "BOOLEAN_LITERAL", "ID", "STRING_LITERAL", "NUMERIC_LITERAL", 
-		"LINE_COMMENT", "BLOCK_COMMENT", "WS"
+		"HASH_SHA256", "HMAC_SHA256", "RANDOM_REPLACE", "STATIC_REPLACE", "LAST_4", 
+		"TRUNCATE_TO_YEAR", "TRUNCATE", "SHIFT", "RELATIVE", "ABBREVIATE", "MAP_REPLACE", 
+		"ZERO_LEADING", "SAFE_HARBOR", "BOOLEAN_LITERAL", "ID", "STRING_LITERAL", 
+		"NUMERIC_LITERAL", "LINE_COMMENT", "BLOCK_COMMENT", "WS"
 	};
 	public static readonly IVocabulary DefaultVocabulary = new Vocabulary(_LiteralNames, _SymbolicNames);
 
@@ -184,7 +185,7 @@ public partial class PhiSQLParser : Parser {
 			State = 89;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
-			while (((((_la - 14)) & ~0x3f) == 0 && ((1L << (_la - 14)) & 23934169247875077L) != 0)) {
+			while (((((_la - 14)) & ~0x3f) == 0 && ((1L << (_la - 14)) & 47868338495750149L) != 0)) {
 				{
 				{
 				State = 84;
@@ -438,6 +439,7 @@ public partial class PhiSQLParser : Parser {
 		public IToken cryptoKeyEnv;
 		public IToken fpeKeyEnv;
 		public IToken fpeTweakEnv;
+		public IToken hmacKeyEnv;
 		public IToken configBlock;
 		public IToken blockName;
 		public IToken subName;
@@ -454,6 +456,7 @@ public partial class PhiSQLParser : Parser {
 		}
 		[System.Diagnostics.DebuggerNonUserCode] public ITerminalNode FPE() { return GetToken(PhiSQLParser.FPE, 0); }
 		[System.Diagnostics.DebuggerNonUserCode] public ITerminalNode TWEAK() { return GetToken(PhiSQLParser.TWEAK, 0); }
+		[System.Diagnostics.DebuggerNonUserCode] public ITerminalNode HMAC() { return GetToken(PhiSQLParser.HMAC, 0); }
 		[System.Diagnostics.DebuggerNonUserCode] public SettingListContext settingList() {
 			return GetRuleContext<SettingListContext>(0);
 		}
@@ -504,7 +507,7 @@ public partial class PhiSQLParser : Parser {
 			{
 			State = 113;
 			Match(CONFIGURE);
-			State = 147;
+			State = 152;
 			ErrorHandler.Sync(this);
 			switch (TokenStream.LA(1)) {
 			case CRYPTO:
@@ -543,62 +546,76 @@ public partial class PhiSQLParser : Parser {
 				_localctx.fpeTweakEnv = Match(STRING_LITERAL);
 				}
 				break;
+			case HMAC:
+				{
+				State = 128;
+				Match(HMAC);
+				State = 129;
+				Match(KEY);
+				State = 130;
+				Match(FROM);
+				State = 131;
+				Match(ENV);
+				State = 132;
+				_localctx.hmacKeyEnv = Match(STRING_LITERAL);
+				}
+				break;
 			case SPLITTING:
 			case PDF:
 			case POSTFILTERS:
 			case ANALYSIS:
 				{
-				State = 128;
+				State = 133;
 				_localctx.configBlock = TokenStream.LT(1);
 				_la = TokenStream.LA(1);
-				if ( !((((_la) & ~0x3f) == 0 && ((1L << _la) & 125829120L) != 0)) ) {
+				if ( !((((_la) & ~0x3f) == 0 && ((1L << _la) & 251658240L) != 0)) ) {
 					_localctx.configBlock = ErrorHandler.RecoverInline(this);
 				}
 				else {
 					ErrorHandler.ReportMatch(this);
 				    Consume();
 				}
-				State = 129;
+				State = 134;
 				Match(T__1);
-				State = 130;
+				State = 135;
 				settingList();
-				State = 131;
+				State = 136;
 				Match(T__2);
 				}
 				break;
 			case GRAPHICAL:
 				{
-				State = 133;
+				State = 138;
 				Match(GRAPHICAL);
-				State = 134;
+				State = 139;
 				Match(BOX);
-				State = 135;
+				State = 140;
 				Match(T__1);
-				State = 136;
+				State = 141;
 				settingList();
-				State = 137;
+				State = 142;
 				Match(T__2);
 				}
 				break;
 			case ID:
 				{
-				State = 139;
+				State = 144;
 				_localctx.blockName = Match(ID);
-				State = 141;
+				State = 146;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 				if (_la==ID) {
 					{
-					State = 140;
+					State = 145;
 					_localctx.subName = Match(ID);
 					}
 				}
 
-				State = 143;
+				State = 148;
 				Match(T__1);
-				State = 144;
+				State = 149;
 				settingList();
-				State = 145;
+				State = 150;
 				Match(T__2);
 				}
 				break;
@@ -656,21 +673,21 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 149;
-			setting();
 			State = 154;
+			setting();
+			State = 159;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			while (_la==T__3) {
 				{
 				{
-				State = 150;
+				State = 155;
 				Match(T__3);
-				State = 151;
+				State = 156;
 				setting();
 				}
 				}
-				State = 156;
+				State = 161;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 			}
@@ -724,11 +741,11 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 157;
+			State = 162;
 			settingKey();
-			State = 158;
+			State = 163;
 			Match(T__4);
-			State = 159;
+			State = 164;
 			settingValue();
 			}
 		}
@@ -777,7 +794,7 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 161;
+			State = 166;
 			_la = TokenStream.LA(1);
 			if ( !(_la==ID || _la==STRING_LITERAL) ) {
 			ErrorHandler.RecoverInline(this);
@@ -837,7 +854,7 @@ public partial class PhiSQLParser : Parser {
 		SettingValueContext _localctx = new SettingValueContext(Context, State);
 		EnterRule(_localctx, 14, RULE_settingValue);
 		try {
-			State = 166;
+			State = 171;
 			ErrorHandler.Sync(this);
 			switch (TokenStream.LA(1)) {
 			case REDACT:
@@ -847,21 +864,21 @@ public partial class PhiSQLParser : Parser {
 			case NUMERIC_LITERAL:
 				EnterOuterAlt(_localctx, 1);
 				{
-				State = 163;
+				State = 168;
 				literal();
 				}
 				break;
 			case T__1:
 				EnterOuterAlt(_localctx, 2);
 				{
-				State = 164;
+				State = 169;
 				objectValue();
 				}
 				break;
 			case T__5:
 				EnterOuterAlt(_localctx, 3);
 				{
-				State = 165;
+				State = 170;
 				arrayValue();
 				}
 				break;
@@ -914,11 +931,11 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 168;
+			State = 173;
 			Match(T__1);
-			State = 169;
+			State = 174;
 			settingList();
-			State = 170;
+			State = 175;
 			Match(T__2);
 			}
 		}
@@ -971,35 +988,35 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 172;
+			State = 177;
 			Match(T__5);
-			State = 181;
+			State = 186;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
-			if ((((_la) & ~0x3f) == 0 && ((1L << _la) & 536870980L) != 0) || ((((_la - 92)) & ~0x3f) == 0 && ((1L << (_la - 92)) & 15L) != 0)) {
+			if ((((_la) & ~0x3f) == 0 && ((1L << _la) & 1073741892L) != 0) || ((((_la - 94)) & ~0x3f) == 0 && ((1L << (_la - 94)) & 15L) != 0)) {
 				{
-				State = 173;
-				settingValue();
 				State = 178;
+				settingValue();
+				State = 183;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 				while (_la==T__3) {
 					{
 					{
-					State = 174;
+					State = 179;
 					Match(T__3);
-					State = 175;
+					State = 180;
 					settingValue();
 					}
 					}
-					State = 180;
+					State = 185;
 					ErrorHandler.Sync(this);
 					_la = TokenStream.LA(1);
 				}
 				}
 			}
 
-			State = 183;
+			State = 188;
 			Match(T__6);
 			}
 		}
@@ -1049,13 +1066,13 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 185;
+			State = 190;
 			Match(OPTIONS);
-			State = 186;
+			State = 191;
 			Match(T__1);
-			State = 187;
+			State = 192;
 			settingList();
-			State = 188;
+			State = 193;
 			Match(T__2);
 			}
 		}
@@ -1117,40 +1134,40 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 190;
+			State = 195;
 			Match(REDACT);
-			State = 191;
+			State = 196;
 			entityList();
-			State = 194;
+			State = 199;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==WITH) {
 				{
-				State = 192;
+				State = 197;
 				Match(WITH);
-				State = 193;
+				State = 198;
 				strategyExpr();
 				}
 			}
 
-			State = 198;
+			State = 203;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==WHERE) {
 				{
-				State = 196;
+				State = 201;
 				Match(WHERE);
-				State = 197;
+				State = 202;
 				predicate(0);
 				}
 			}
 
-			State = 201;
+			State = 206;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==OPTIONS) {
 				{
-				State = 200;
+				State = 205;
 				optionsClause();
 				}
 			}
@@ -1207,23 +1224,23 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 203;
+			State = 208;
 			Match(DEIDENTIFY);
-			State = 204;
-			entityAssignment();
 			State = 209;
+			entityAssignment();
+			State = 214;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			while (_la==T__3) {
 				{
 				{
-				State = 205;
+				State = 210;
 				Match(T__3);
-				State = 206;
+				State = 211;
 				entityAssignment();
 				}
 				}
-				State = 211;
+				State = 216;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 			}
@@ -1282,18 +1299,18 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 212;
+			State = 217;
 			entityType();
-			State = 213;
+			State = 218;
 			Match(AS);
-			State = 214;
+			State = 219;
 			strategyExpr();
-			State = 216;
+			State = 221;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==OPTIONS) {
 				{
-				State = 215;
+				State = 220;
 				optionsClause();
 				}
 			}
@@ -1357,48 +1374,48 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 218;
-			Match(IGNORE);
 			State = 223;
+			Match(IGNORE);
+			State = 228;
 			ErrorHandler.Sync(this);
 			switch (TokenStream.LA(1)) {
 			case TERMS:
 				{
-				State = 219;
+				State = 224;
 				Match(TERMS);
-				State = 220;
+				State = 225;
 				stringList();
 				}
 				break;
 			case PATTERN:
 				{
-				State = 221;
+				State = 226;
 				Match(PATTERN);
-				State = 222;
+				State = 227;
 				Match(STRING_LITERAL);
 				}
 				break;
 			default:
 				throw new NoViableAltException(this);
 			}
-			State = 227;
+			State = 232;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==FOR) {
 				{
-				State = 225;
+				State = 230;
 				Match(FOR);
-				State = 226;
+				State = 231;
 				entityList();
 				}
 			}
 
-			State = 230;
+			State = 235;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==OPTIONS) {
 				{
-				State = 229;
+				State = 234;
 				optionsClause();
 				}
 			}
@@ -1475,36 +1492,36 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 232;
+			State = 237;
 			Match(DEFINE);
-			State = 233;
+			State = 238;
 			Match(IDENTIFIER_KW);
-			State = 234;
-			_localctx.classification = Match(STRING_LITERAL);
-			State = 235;
-			Match(MATCHING);
-			State = 236;
-			_localctx.pattern = Match(STRING_LITERAL);
 			State = 239;
+			_localctx.classification = Match(STRING_LITERAL);
+			State = 240;
+			Match(MATCHING);
+			State = 241;
+			_localctx.pattern = Match(STRING_LITERAL);
+			State = 244;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==GROUP) {
 				{
-				State = 237;
+				State = 242;
 				Match(GROUP);
-				State = 238;
+				State = 243;
 				_localctx.groupNumber = Match(NUMERIC_LITERAL);
 				}
 			}
 
-			State = 243;
+			State = 248;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==CASE) {
 				{
-				State = 241;
+				State = 246;
 				Match(CASE);
-				State = 242;
+				State = 247;
 				_localctx.sensitivity = TokenStream.LT(1);
 				_la = TokenStream.LA(1);
 				if ( !(_la==SENSITIVE || _la==INSENSITIVE) ) {
@@ -1517,28 +1534,28 @@ public partial class PhiSQLParser : Parser {
 				}
 			}
 
-			State = 245;
+			State = 250;
 			Match(WITH);
-			State = 246;
+			State = 251;
 			strategyExpr();
-			State = 249;
+			State = 254;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==WHERE) {
 				{
-				State = 247;
+				State = 252;
 				Match(WHERE);
-				State = 248;
+				State = 253;
 				predicate(0);
 				}
 			}
 
-			State = 252;
+			State = 257;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==OPTIONS) {
 				{
-				State = 251;
+				State = 256;
 				optionsClause();
 				}
 			}
@@ -1609,31 +1626,31 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 254;
+			State = 259;
 			Match(DEFINE);
-			State = 255;
+			State = 260;
 			Match(DICTIONARY);
-			State = 256;
+			State = 261;
 			_localctx.classification = Match(STRING_LITERAL);
-			State = 257;
+			State = 262;
 			Match(TERMS);
-			State = 258;
+			State = 263;
 			stringList();
-			State = 264;
+			State = 269;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==FUZZY) {
 				{
-				State = 259;
+				State = 264;
 				Match(FUZZY);
-				State = 262;
+				State = 267;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 				if (_la==SENSITIVITY) {
 					{
-					State = 260;
+					State = 265;
 					Match(SENSITIVITY);
-					State = 261;
+					State = 266;
 					_localctx.sensitivity = Match(ID);
 					}
 				}
@@ -1641,26 +1658,26 @@ public partial class PhiSQLParser : Parser {
 				}
 			}
 
-			State = 267;
+			State = 272;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==CAPITALIZED) {
 				{
-				State = 266;
+				State = 271;
 				_localctx.capitalized = Match(CAPITALIZED);
 				}
 			}
 
-			State = 269;
+			State = 274;
 			Match(WITH);
-			State = 270;
+			State = 275;
 			strategyExpr();
-			State = 272;
+			State = 277;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==OPTIONS) {
 				{
-				State = 271;
+				State = 276;
 				optionsClause();
 				}
 			}
@@ -1727,28 +1744,28 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 274;
-			Match(DEFINE);
-			State = 275;
-			Match(SECTION);
-			State = 276;
-			Match(START);
-			State = 277;
-			_localctx.startPattern = Match(STRING_LITERAL);
-			State = 278;
-			Match(END);
 			State = 279;
-			_localctx.endPattern = Match(STRING_LITERAL);
+			Match(DEFINE);
 			State = 280;
-			Match(WITH);
+			Match(SECTION);
 			State = 281;
-			strategyExpr();
+			Match(START);
+			State = 282;
+			_localctx.startPattern = Match(STRING_LITERAL);
 			State = 283;
+			Match(END);
+			State = 284;
+			_localctx.endPattern = Match(STRING_LITERAL);
+			State = 285;
+			Match(WITH);
+			State = 286;
+			strategyExpr();
+			State = 288;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==OPTIONS) {
 				{
-				State = 282;
+				State = 287;
 				optionsClause();
 				}
 			}
@@ -1809,17 +1826,17 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 285;
-			Match(DEFINE);
-			State = 286;
-			Match(GENERATOR);
-			State = 287;
-			_localctx.generatorName = Match(STRING_LITERAL);
-			State = 288;
-			Match(TYPE);
-			State = 289;
-			_localctx.generatorType = Match(STRING_LITERAL);
 			State = 290;
+			Match(DEFINE);
+			State = 291;
+			Match(GENERATOR);
+			State = 292;
+			_localctx.generatorName = Match(STRING_LITERAL);
+			State = 293;
+			Match(TYPE);
+			State = 294;
+			_localctx.generatorType = Match(STRING_LITERAL);
+			State = 295;
 			optionsClause();
 			}
 		}
@@ -1891,68 +1908,68 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 292;
+			State = 297;
 			Match(DETECT);
-			State = 293;
+			State = 298;
 			Match(PHEYE);
-			State = 296;
+			State = 301;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==LABELS) {
 				{
-				State = 294;
+				State = 299;
 				Match(LABELS);
-				State = 295;
+				State = 300;
 				stringList();
 				}
 			}
 
-			State = 300;
+			State = 305;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==ENDPOINT) {
 				{
-				State = 298;
+				State = 303;
 				Match(ENDPOINT);
-				State = 299;
+				State = 304;
 				_localctx.endpoint = Match(STRING_LITERAL);
 				}
 			}
 
-			State = 304;
+			State = 309;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==MODEL) {
 				{
-				State = 302;
+				State = 307;
 				Match(MODEL);
-				State = 303;
+				State = 308;
 				_localctx.model = Match(STRING_LITERAL);
 				}
 			}
 
-			State = 306;
+			State = 311;
 			Match(WITH);
-			State = 307;
+			State = 312;
 			strategyExpr();
-			State = 310;
+			State = 315;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==WHERE) {
 				{
-				State = 308;
+				State = 313;
 				Match(WHERE);
-				State = 309;
+				State = 314;
 				predicate(0);
 				}
 			}
 
-			State = 313;
+			State = 318;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==OPTIONS) {
 				{
-				State = 312;
+				State = 317;
 				optionsClause();
 				}
 			}
@@ -2105,25 +2122,25 @@ public partial class PhiSQLParser : Parser {
 		EnterRule(_localctx, 40, RULE_discoveryStmt);
 		int _la;
 		try {
-			State = 345;
+			State = 350;
 			ErrorHandler.Sync(this);
 			switch (TokenStream.LA(1)) {
 			case FIND:
 				_localctx = new FindPiiStmtContext(_localctx);
 				EnterOuterAlt(_localctx, 1);
 				{
-				State = 315;
+				State = 320;
 				Match(FIND);
-				State = 316;
+				State = 321;
 				Match(PII);
-				State = 317;
+				State = 322;
 				inClause();
-				State = 319;
+				State = 324;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 				if (_la==WHERE) {
 					{
-					State = 318;
+					State = 323;
 					whereDiscovery();
 					}
 				}
@@ -2134,30 +2151,10 @@ public partial class PhiSQLParser : Parser {
 				_localctx = new DiscoverEntitiesStmtContext(_localctx);
 				EnterOuterAlt(_localctx, 2);
 				{
-				State = 321;
+				State = 326;
 				Match(DISCOVER);
-				State = 322;
-				Match(ENTITIES);
-				State = 323;
-				inClause();
-				State = 325;
-				ErrorHandler.Sync(this);
-				_la = TokenStream.LA(1);
-				if (_la==WHERE) {
-					{
-					State = 324;
-					whereDiscovery();
-					}
-				}
-
-				}
-				break;
-			case SCAN:
-				_localctx = new ScanStmtContext(_localctx);
-				EnterOuterAlt(_localctx, 3);
-				{
 				State = 327;
-				Match(SCAN);
+				Match(ENTITIES);
 				State = 328;
 				inClause();
 				State = 330;
@@ -2172,44 +2169,64 @@ public partial class PhiSQLParser : Parser {
 
 				}
 				break;
-			case SELECT:
-				_localctx = new SelectFindingsStmtContext(_localctx);
-				EnterOuterAlt(_localctx, 4);
+			case SCAN:
+				_localctx = new ScanStmtContext(_localctx);
+				EnterOuterAlt(_localctx, 3);
 				{
 				State = 332;
-				Match(SELECT);
+				Match(SCAN);
 				State = 333;
-				projectionList();
-				State = 334;
-				Match(FROM);
+				inClause();
 				State = 335;
-				findingsRef();
-				State = 337;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 				if (_la==WHERE) {
 					{
-					State = 336;
+					State = 334;
 					whereDiscovery();
 					}
 				}
 
+				}
+				break;
+			case SELECT:
+				_localctx = new SelectFindingsStmtContext(_localctx);
+				EnterOuterAlt(_localctx, 4);
+				{
+				State = 337;
+				Match(SELECT);
+				State = 338;
+				projectionList();
+				State = 339;
+				Match(FROM);
 				State = 340;
+				findingsRef();
+				State = 342;
+				ErrorHandler.Sync(this);
+				_la = TokenStream.LA(1);
+				if (_la==WHERE) {
+					{
+					State = 341;
+					whereDiscovery();
+					}
+				}
+
+				State = 345;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 				if (_la==GROUP) {
 					{
-					State = 339;
+					State = 344;
 					groupByClause();
 					}
 				}
 
-				State = 343;
+				State = 348;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 				if (_la==LIMIT) {
 					{
-					State = 342;
+					State = 347;
 					limitClause();
 					}
 				}
@@ -2265,9 +2282,9 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 347;
+			State = 352;
 			Match(IN);
-			State = 348;
+			State = 353;
 			_localctx.uri = Match(STRING_LITERAL);
 			}
 		}
@@ -2317,9 +2334,9 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 350;
+			State = 355;
 			Match(WHERE);
-			State = 351;
+			State = 356;
 			discoveryPredicate(0);
 			}
 		}
@@ -2467,7 +2484,7 @@ public partial class PhiSQLParser : Parser {
 			int _alt;
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 366;
+			State = 371;
 			ErrorHandler.Sync(this);
 			switch ( Interpreter.AdaptivePredict(TokenStream,38,Context) ) {
 			case 1:
@@ -2476,11 +2493,11 @@ public partial class PhiSQLParser : Parser {
 				Context = _localctx;
 				_prevctx = _localctx;
 
-				State = 354;
+				State = 359;
 				columnRef();
-				State = 355;
+				State = 360;
 				Match(IN);
-				State = 356;
+				State = 361;
 				stringList();
 				}
 				break;
@@ -2489,13 +2506,13 @@ public partial class PhiSQLParser : Parser {
 				_localctx = new CompareDiscoveryPredicateContext(_localctx);
 				Context = _localctx;
 				_prevctx = _localctx;
-				State = 358;
+				State = 363;
 				columnRef();
-				State = 359;
+				State = 364;
 				compareOp();
-				State = 360;
+				State = 365;
 				_la = TokenStream.LA(1);
-				if ( !(((((_la - 92)) & ~0x3f) == 0 && ((1L << (_la - 92)) & 13L) != 0)) ) {
+				if ( !(((((_la - 94)) & ~0x3f) == 0 && ((1L << (_la - 94)) & 13L) != 0)) ) {
 				ErrorHandler.RecoverInline(this);
 				}
 				else {
@@ -2509,17 +2526,17 @@ public partial class PhiSQLParser : Parser {
 				_localctx = new ParenDiscoveryPredicateContext(_localctx);
 				Context = _localctx;
 				_prevctx = _localctx;
-				State = 362;
+				State = 367;
 				Match(T__1);
-				State = 363;
+				State = 368;
 				discoveryPredicate(0);
-				State = 364;
+				State = 369;
 				Match(T__2);
 				}
 				break;
 			}
 			Context.Stop = TokenStream.LT(-1);
-			State = 373;
+			State = 378;
 			ErrorHandler.Sync(this);
 			_alt = Interpreter.AdaptivePredict(TokenStream,39,Context);
 			while ( _alt!=2 && _alt!=global::Antlr4.Runtime.Atn.ATN.INVALID_ALT_NUMBER ) {
@@ -2531,9 +2548,9 @@ public partial class PhiSQLParser : Parser {
 					{
 					_localctx = new LogicalDiscoveryPredicateContext(new DiscoveryPredicateContext(_parentctx, _parentState));
 					PushNewRecursionContext(_localctx, _startState, RULE_discoveryPredicate);
-					State = 368;
+					State = 373;
 					if (!(Precpred(Context, 1))) throw new FailedPredicateException(this, "Precpred(Context, 1)");
-					State = 369;
+					State = 374;
 					_la = TokenStream.LA(1);
 					if ( !(_la==AND || _la==OR) ) {
 					ErrorHandler.RecoverInline(this);
@@ -2542,12 +2559,12 @@ public partial class PhiSQLParser : Parser {
 						ErrorHandler.ReportMatch(this);
 					    Consume();
 					}
-					State = 370;
+					State = 375;
 					discoveryPredicate(2);
 					}
 					} 
 				}
-				State = 375;
+				State = 380;
 				ErrorHandler.Sync(this);
 				_alt = Interpreter.AdaptivePredict(TokenStream,39,Context);
 			}
@@ -2602,21 +2619,21 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 376;
-			projection();
 			State = 381;
+			projection();
+			State = 386;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			while (_la==T__3) {
 				{
 				{
-				State = 377;
+				State = 382;
 				Match(T__3);
-				State = 378;
+				State = 383;
 				projection();
 				}
 				}
-				State = 383;
+				State = 388;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 			}
@@ -2714,14 +2731,14 @@ public partial class PhiSQLParser : Parser {
 		ProjectionContext _localctx = new ProjectionContext(Context, State);
 		EnterRule(_localctx, 50, RULE_projection);
 		try {
-			State = 387;
+			State = 392;
 			ErrorHandler.Sync(this);
 			switch (TokenStream.LA(1)) {
 			case T__7:
 				_localctx = new StarProjectionContext(_localctx);
 				EnterOuterAlt(_localctx, 1);
 				{
-				State = 384;
+				State = 389;
 				Match(T__7);
 				}
 				break;
@@ -2733,7 +2750,7 @@ public partial class PhiSQLParser : Parser {
 				_localctx = new AggregateProjectionContext(_localctx);
 				EnterOuterAlt(_localctx, 2);
 				{
-				State = 385;
+				State = 390;
 				aggregate();
 				}
 				break;
@@ -2742,7 +2759,7 @@ public partial class PhiSQLParser : Parser {
 				_localctx = new ColumnProjectionContext(_localctx);
 				EnterOuterAlt(_localctx, 3);
 				{
-				State = 386;
+				State = 391;
 				columnRef();
 				}
 				break;
@@ -2802,21 +2819,21 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 389;
+			State = 394;
 			_localctx.aggFn = TokenStream.LT(1);
 			_la = TokenStream.LA(1);
-			if ( !(((((_la - 71)) & ~0x3f) == 0 && ((1L << (_la - 71)) & 31L) != 0)) ) {
+			if ( !(((((_la - 72)) & ~0x3f) == 0 && ((1L << (_la - 72)) & 31L) != 0)) ) {
 				_localctx.aggFn = ErrorHandler.RecoverInline(this);
 			}
 			else {
 				ErrorHandler.ReportMatch(this);
 			    Consume();
 			}
-			State = 390;
+			State = 395;
 			Match(T__1);
-			State = 391;
+			State = 396;
 			aggArg();
-			State = 392;
+			State = 397;
 			Match(T__2);
 			}
 		}
@@ -2890,14 +2907,14 @@ public partial class PhiSQLParser : Parser {
 		AggArgContext _localctx = new AggArgContext(Context, State);
 		EnterRule(_localctx, 54, RULE_aggArg);
 		try {
-			State = 396;
+			State = 401;
 			ErrorHandler.Sync(this);
 			switch (TokenStream.LA(1)) {
 			case T__7:
 				_localctx = new StarAggArgContext(_localctx);
 				EnterOuterAlt(_localctx, 1);
 				{
-				State = 394;
+				State = 399;
 				Match(T__7);
 				}
 				break;
@@ -2906,7 +2923,7 @@ public partial class PhiSQLParser : Parser {
 				_localctx = new ColumnAggArgContext(_localctx);
 				EnterOuterAlt(_localctx, 2);
 				{
-				State = 395;
+				State = 400;
 				columnRef();
 				}
 				break;
@@ -2959,7 +2976,7 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 398;
+			State = 403;
 			_la = TokenStream.LA(1);
 			if ( !(_la==CONFIDENCE || _la==ID) ) {
 			ErrorHandler.RecoverInline(this);
@@ -3018,19 +3035,19 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 402;
+			State = 407;
 			ErrorHandler.Sync(this);
 			switch ( Interpreter.AdaptivePredict(TokenStream,43,Context) ) {
 			case 1:
 				{
-				State = 400;
+				State = 405;
 				_localctx.@namespace = Match(ID);
-				State = 401;
+				State = 406;
 				Match(T__8);
 				}
 				break;
 			}
-			State = 404;
+			State = 409;
 			_localctx.table = Match(ID);
 			}
 		}
@@ -3085,25 +3102,25 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 406;
+			State = 411;
 			Match(GROUP);
-			State = 407;
+			State = 412;
 			Match(BY);
-			State = 408;
-			columnRef();
 			State = 413;
+			columnRef();
+			State = 418;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			while (_la==T__3) {
 				{
 				{
-				State = 409;
+				State = 414;
 				Match(T__3);
-				State = 410;
+				State = 415;
 				columnRef();
 				}
 				}
-				State = 415;
+				State = 420;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 			}
@@ -3153,9 +3170,9 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 416;
+			State = 421;
 			Match(LIMIT);
-			State = 417;
+			State = 422;
 			Match(NUMERIC_LITERAL);
 			}
 		}
@@ -3208,21 +3225,21 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 419;
-			entityType();
 			State = 424;
+			entityType();
+			State = 429;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			while (_la==T__3) {
 				{
 				{
-				State = 420;
+				State = 425;
 				Match(T__3);
-				State = 421;
+				State = 426;
 				entityType();
 				}
 				}
-				State = 426;
+				State = 431;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 			}
@@ -3298,14 +3315,14 @@ public partial class PhiSQLParser : Parser {
 		EntityTypeContext _localctx = new EntityTypeContext(Context, State);
 		EnterRule(_localctx, 66, RULE_entityType);
 		try {
-			State = 432;
+			State = 437;
 			ErrorHandler.Sync(this);
 			switch (TokenStream.LA(1)) {
 			case ID:
 				_localctx = new SimpleEntityTypeContext(_localctx);
 				EnterOuterAlt(_localctx, 1);
 				{
-				State = 427;
+				State = 432;
 				Match(ID);
 				}
 				break;
@@ -3313,13 +3330,13 @@ public partial class PhiSQLParser : Parser {
 				_localctx = new CustomIdentifierContext(_localctx);
 				EnterOuterAlt(_localctx, 2);
 				{
-				State = 428;
+				State = 433;
 				Match(IDENTIFIER_KW);
-				State = 429;
+				State = 434;
 				Match(T__1);
-				State = 430;
+				State = 435;
 				Match(STRING_LITERAL);
-				State = 431;
+				State = 436;
 				Match(T__2);
 				}
 				break;
@@ -3376,18 +3393,18 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 434;
-			strategyName();
 			State = 439;
+			strategyName();
+			State = 444;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			if (_la==T__1) {
 				{
-				State = 435;
+				State = 440;
 				Match(T__1);
-				State = 436;
+				State = 441;
 				strategyArgs();
-				State = 437;
+				State = 442;
 				Match(T__2);
 				}
 			}
@@ -3411,6 +3428,7 @@ public partial class PhiSQLParser : Parser {
 		[System.Diagnostics.DebuggerNonUserCode] public ITerminalNode ENCRYPT() { return GetToken(PhiSQLParser.ENCRYPT, 0); }
 		[System.Diagnostics.DebuggerNonUserCode] public ITerminalNode FPE_ENCRYPT() { return GetToken(PhiSQLParser.FPE_ENCRYPT, 0); }
 		[System.Diagnostics.DebuggerNonUserCode] public ITerminalNode HASH_SHA256() { return GetToken(PhiSQLParser.HASH_SHA256, 0); }
+		[System.Diagnostics.DebuggerNonUserCode] public ITerminalNode HMAC_SHA256() { return GetToken(PhiSQLParser.HMAC_SHA256, 0); }
 		[System.Diagnostics.DebuggerNonUserCode] public ITerminalNode RANDOM_REPLACE() { return GetToken(PhiSQLParser.RANDOM_REPLACE, 0); }
 		[System.Diagnostics.DebuggerNonUserCode] public ITerminalNode STATIC_REPLACE() { return GetToken(PhiSQLParser.STATIC_REPLACE, 0); }
 		[System.Diagnostics.DebuggerNonUserCode] public ITerminalNode LAST_4() { return GetToken(PhiSQLParser.LAST_4, 0); }
@@ -3453,9 +3471,9 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 441;
+			State = 446;
 			_la = TokenStream.LA(1);
-			if ( !(((((_la - 29)) & ~0x3f) == 0 && ((1L << (_la - 29)) & 9223090561878065153L) != 0)) ) {
+			if ( !(((((_la - 30)) & ~0x3f) == 0 && ((1L << (_la - 30)) & -281474976710655L) != 0)) ) {
 			ErrorHandler.RecoverInline(this);
 			}
 			else {
@@ -3513,21 +3531,21 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 443;
-			namedArg();
 			State = 448;
+			namedArg();
+			State = 453;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			while (_la==T__3) {
 				{
 				{
-				State = 444;
+				State = 449;
 				Match(T__3);
-				State = 445;
+				State = 450;
 				namedArg();
 				}
 				}
-				State = 450;
+				State = 455;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 			}
@@ -3584,19 +3602,19 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 451;
+			State = 456;
 			_localctx.argName = TokenStream.LT(1);
 			_la = TokenStream.LA(1);
-			if ( !((((_la) & ~0x3f) == 0 && ((1L << _la) & 54043195528970240L) != 0) || _la==ID) ) {
+			if ( !((((_la) & ~0x3f) == 0 && ((1L << _la) & 108086391057940480L) != 0) || _la==ID) ) {
 				_localctx.argName = ErrorHandler.RecoverInline(this);
 			}
 			else {
 				ErrorHandler.ReportMatch(this);
 			    Consume();
 			}
-			State = 452;
+			State = 457;
 			Match(T__4);
-			State = 453;
+			State = 458;
 			settingValue();
 			}
 		}
@@ -3714,7 +3732,7 @@ public partial class PhiSQLParser : Parser {
 			int _alt;
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 464;
+			State = 469;
 			ErrorHandler.Sync(this);
 			switch (TokenStream.LA(1)) {
 			case CONFIDENCE:
@@ -3723,11 +3741,11 @@ public partial class PhiSQLParser : Parser {
 				Context = _localctx;
 				_prevctx = _localctx;
 
-				State = 456;
+				State = 461;
 				Match(CONFIDENCE);
-				State = 457;
+				State = 462;
 				compareOp();
-				State = 458;
+				State = 463;
 				Match(NUMERIC_LITERAL);
 				}
 				break;
@@ -3736,11 +3754,11 @@ public partial class PhiSQLParser : Parser {
 				_localctx = new ParenPredicateContext(_localctx);
 				Context = _localctx;
 				_prevctx = _localctx;
-				State = 460;
+				State = 465;
 				Match(T__1);
-				State = 461;
+				State = 466;
 				predicate(0);
-				State = 462;
+				State = 467;
 				Match(T__2);
 				}
 				break;
@@ -3748,7 +3766,7 @@ public partial class PhiSQLParser : Parser {
 				throw new NoViableAltException(this);
 			}
 			Context.Stop = TokenStream.LT(-1);
-			State = 471;
+			State = 476;
 			ErrorHandler.Sync(this);
 			_alt = Interpreter.AdaptivePredict(TokenStream,50,Context);
 			while ( _alt!=2 && _alt!=global::Antlr4.Runtime.Atn.ATN.INVALID_ALT_NUMBER ) {
@@ -3760,9 +3778,9 @@ public partial class PhiSQLParser : Parser {
 					{
 					_localctx = new LogicalPredicateContext(new PredicateContext(_parentctx, _parentState));
 					PushNewRecursionContext(_localctx, _startState, RULE_predicate);
-					State = 466;
+					State = 471;
 					if (!(Precpred(Context, 1))) throw new FailedPredicateException(this, "Precpred(Context, 1)");
-					State = 467;
+					State = 472;
 					_la = TokenStream.LA(1);
 					if ( !(_la==AND || _la==OR) ) {
 					ErrorHandler.RecoverInline(this);
@@ -3771,12 +3789,12 @@ public partial class PhiSQLParser : Parser {
 						ErrorHandler.ReportMatch(this);
 					    Consume();
 					}
-					State = 468;
+					State = 473;
 					predicate(2);
 					}
 					} 
 				}
-				State = 473;
+				State = 478;
 				ErrorHandler.Sync(this);
 				_alt = Interpreter.AdaptivePredict(TokenStream,50,Context);
 			}
@@ -3825,7 +3843,7 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 474;
+			State = 479;
 			_la = TokenStream.LA(1);
 			if ( !((((_la) & ~0x3f) == 0 && ((1L << _la) & 15392L) != 0)) ) {
 			ErrorHandler.RecoverInline(this);
@@ -3883,27 +3901,27 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 476;
+			State = 481;
 			Match(T__1);
-			State = 477;
-			Match(STRING_LITERAL);
 			State = 482;
+			Match(STRING_LITERAL);
+			State = 487;
 			ErrorHandler.Sync(this);
 			_la = TokenStream.LA(1);
 			while (_la==T__3) {
 				{
 				{
-				State = 478;
+				State = 483;
 				Match(T__3);
-				State = 479;
+				State = 484;
 				Match(STRING_LITERAL);
 				}
 				}
-				State = 484;
+				State = 489;
 				ErrorHandler.Sync(this);
 				_la = TokenStream.LA(1);
 			}
-			State = 485;
+			State = 490;
 			Match(T__2);
 			}
 		}
@@ -3955,9 +3973,9 @@ public partial class PhiSQLParser : Parser {
 		try {
 			EnterOuterAlt(_localctx, 1);
 			{
-			State = 487;
+			State = 492;
 			_la = TokenStream.LA(1);
-			if ( !(_la==REDACT || ((((_la - 92)) & ~0x3f) == 0 && ((1L << (_la - 92)) & 15L) != 0)) ) {
+			if ( !(_la==REDACT || ((((_la - 94)) & ~0x3f) == 0 && ((1L << (_la - 94)) & 15L) != 0)) ) {
 			ErrorHandler.RecoverInline(this);
 			}
 			else {
@@ -3998,8 +4016,8 @@ public partial class PhiSQLParser : Parser {
 	}
 
 	private static int[] _serializedATN = {
-		4,1,98,490,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,2,7,
-		7,7,2,8,7,8,2,9,7,9,2,10,7,10,2,11,7,11,2,12,7,12,2,13,7,13,2,14,7,14,
+		4,1,100,495,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,2,
+		7,7,7,2,8,7,8,2,9,7,9,2,10,7,10,2,11,7,11,2,12,7,12,2,13,7,13,2,14,7,14,
 		2,15,7,15,2,16,7,16,2,17,7,17,2,18,7,18,2,19,7,19,2,20,7,20,2,21,7,21,
 		2,22,7,22,2,23,7,23,2,24,7,24,2,25,7,25,2,26,7,26,2,27,7,27,2,28,7,28,
 		2,29,7,29,2,30,7,30,2,31,7,31,2,32,7,32,2,33,7,33,2,34,7,34,2,35,7,35,
@@ -4007,160 +4025,161 @@ public partial class PhiSQLParser : Parser {
 		0,5,0,88,8,0,10,0,12,0,91,9,0,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 		1,1,1,1,1,1,3,1,106,8,1,1,2,1,2,1,2,1,2,3,2,112,8,2,1,3,1,3,1,3,1,3,1,
 		3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,
-		1,3,1,3,1,3,1,3,1,3,1,3,3,3,142,8,3,1,3,1,3,1,3,1,3,3,3,148,8,3,1,4,1,
-		4,1,4,5,4,153,8,4,10,4,12,4,156,9,4,1,5,1,5,1,5,1,5,1,6,1,6,1,7,1,7,1,
-		7,3,7,167,8,7,1,8,1,8,1,8,1,8,1,9,1,9,1,9,1,9,5,9,177,8,9,10,9,12,9,180,
-		9,9,3,9,182,8,9,1,9,1,9,1,10,1,10,1,10,1,10,1,10,1,11,1,11,1,11,1,11,3,
-		11,195,8,11,1,11,1,11,3,11,199,8,11,1,11,3,11,202,8,11,1,12,1,12,1,12,
-		1,12,5,12,208,8,12,10,12,12,12,211,9,12,1,13,1,13,1,13,1,13,3,13,217,8,
-		13,1,14,1,14,1,14,1,14,1,14,3,14,224,8,14,1,14,1,14,3,14,228,8,14,1,14,
-		3,14,231,8,14,1,15,1,15,1,15,1,15,1,15,1,15,1,15,3,15,240,8,15,1,15,1,
-		15,3,15,244,8,15,1,15,1,15,1,15,1,15,3,15,250,8,15,1,15,3,15,253,8,15,
-		1,16,1,16,1,16,1,16,1,16,1,16,1,16,1,16,3,16,263,8,16,3,16,265,8,16,1,
-		16,3,16,268,8,16,1,16,1,16,1,16,3,16,273,8,16,1,17,1,17,1,17,1,17,1,17,
-		1,17,1,17,1,17,1,17,3,17,284,8,17,1,18,1,18,1,18,1,18,1,18,1,18,1,18,1,
-		19,1,19,1,19,1,19,3,19,297,8,19,1,19,1,19,3,19,301,8,19,1,19,1,19,3,19,
-		305,8,19,1,19,1,19,1,19,1,19,3,19,311,8,19,1,19,3,19,314,8,19,1,20,1,20,
-		1,20,1,20,3,20,320,8,20,1,20,1,20,1,20,1,20,3,20,326,8,20,1,20,1,20,1,
-		20,3,20,331,8,20,1,20,1,20,1,20,1,20,1,20,3,20,338,8,20,1,20,3,20,341,
-		8,20,1,20,3,20,344,8,20,3,20,346,8,20,1,21,1,21,1,21,1,22,1,22,1,22,1,
-		23,1,23,1,23,1,23,1,23,1,23,1,23,1,23,1,23,1,23,1,23,1,23,1,23,3,23,367,
-		8,23,1,23,1,23,1,23,5,23,372,8,23,10,23,12,23,375,9,23,1,24,1,24,1,24,
-		5,24,380,8,24,10,24,12,24,383,9,24,1,25,1,25,1,25,3,25,388,8,25,1,26,1,
-		26,1,26,1,26,1,26,1,27,1,27,3,27,397,8,27,1,28,1,28,1,29,1,29,3,29,403,
-		8,29,1,29,1,29,1,30,1,30,1,30,1,30,1,30,5,30,412,8,30,10,30,12,30,415,
-		9,30,1,31,1,31,1,31,1,32,1,32,1,32,5,32,423,8,32,10,32,12,32,426,9,32,
-		1,33,1,33,1,33,1,33,1,33,3,33,433,8,33,1,34,1,34,1,34,1,34,1,34,3,34,440,
-		8,34,1,35,1,35,1,36,1,36,1,36,5,36,447,8,36,10,36,12,36,450,9,36,1,37,
-		1,37,1,37,1,37,1,38,1,38,1,38,1,38,1,38,1,38,1,38,1,38,1,38,3,38,465,8,
-		38,1,38,1,38,1,38,5,38,470,8,38,10,38,12,38,473,9,38,1,39,1,39,1,40,1,
-		40,1,40,1,40,5,40,481,8,40,10,40,12,40,484,9,40,1,40,1,40,1,41,1,41,1,
-		41,0,2,46,76,42,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,
-		40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,0,11,
-		1,0,23,26,1,0,93,94,1,0,45,46,2,0,92,92,94,95,1,0,38,39,1,0,71,75,2,0,
-		40,40,93,93,2,0,29,29,77,91,3,0,19,19,54,55,93,93,2,0,5,5,10,13,2,0,29,
-		29,92,95,516,0,89,1,0,0,0,2,105,1,0,0,0,4,107,1,0,0,0,6,113,1,0,0,0,8,
-		149,1,0,0,0,10,157,1,0,0,0,12,161,1,0,0,0,14,166,1,0,0,0,16,168,1,0,0,
-		0,18,172,1,0,0,0,20,185,1,0,0,0,22,190,1,0,0,0,24,203,1,0,0,0,26,212,1,
-		0,0,0,28,218,1,0,0,0,30,232,1,0,0,0,32,254,1,0,0,0,34,274,1,0,0,0,36,285,
-		1,0,0,0,38,292,1,0,0,0,40,345,1,0,0,0,42,347,1,0,0,0,44,350,1,0,0,0,46,
-		366,1,0,0,0,48,376,1,0,0,0,50,387,1,0,0,0,52,389,1,0,0,0,54,396,1,0,0,
-		0,56,398,1,0,0,0,58,402,1,0,0,0,60,406,1,0,0,0,62,416,1,0,0,0,64,419,1,
-		0,0,0,66,432,1,0,0,0,68,434,1,0,0,0,70,441,1,0,0,0,72,443,1,0,0,0,74,451,
-		1,0,0,0,76,464,1,0,0,0,78,474,1,0,0,0,80,476,1,0,0,0,82,487,1,0,0,0,84,
-		85,3,2,1,0,85,86,5,1,0,0,86,88,1,0,0,0,87,84,1,0,0,0,88,91,1,0,0,0,89,
-		87,1,0,0,0,89,90,1,0,0,0,90,92,1,0,0,0,91,89,1,0,0,0,92,93,5,0,0,1,93,
-		1,1,0,0,0,94,106,3,4,2,0,95,106,3,6,3,0,96,106,3,22,11,0,97,106,3,24,12,
-		0,98,106,3,28,14,0,99,106,3,30,15,0,100,106,3,32,16,0,101,106,3,34,17,
-		0,102,106,3,36,18,0,103,106,3,38,19,0,104,106,3,40,20,0,105,94,1,0,0,0,
-		105,95,1,0,0,0,105,96,1,0,0,0,105,97,1,0,0,0,105,98,1,0,0,0,105,99,1,0,
-		0,0,105,100,1,0,0,0,105,101,1,0,0,0,105,102,1,0,0,0,105,103,1,0,0,0,105,
-		104,1,0,0,0,106,3,1,0,0,0,107,108,5,14,0,0,108,111,5,93,0,0,109,110,5,
-		15,0,0,110,112,5,94,0,0,111,109,1,0,0,0,111,112,1,0,0,0,112,5,1,0,0,0,
-		113,147,5,16,0,0,114,115,5,17,0,0,115,116,5,19,0,0,116,117,5,21,0,0,117,
-		118,5,22,0,0,118,148,5,94,0,0,119,120,5,18,0,0,120,121,5,19,0,0,121,122,
-		5,21,0,0,122,123,5,22,0,0,123,124,5,94,0,0,124,125,5,20,0,0,125,126,5,
-		21,0,0,126,127,5,22,0,0,127,148,5,94,0,0,128,129,7,0,0,0,129,130,5,2,0,
-		0,130,131,3,8,4,0,131,132,5,3,0,0,132,148,1,0,0,0,133,134,5,27,0,0,134,
-		135,5,28,0,0,135,136,5,2,0,0,136,137,3,8,4,0,137,138,5,3,0,0,138,148,1,
-		0,0,0,139,141,5,93,0,0,140,142,5,93,0,0,141,140,1,0,0,0,141,142,1,0,0,
-		0,142,143,1,0,0,0,143,144,5,2,0,0,144,145,3,8,4,0,145,146,5,3,0,0,146,
-		148,1,0,0,0,147,114,1,0,0,0,147,119,1,0,0,0,147,128,1,0,0,0,147,133,1,
-		0,0,0,147,139,1,0,0,0,148,7,1,0,0,0,149,154,3,10,5,0,150,151,5,4,0,0,151,
-		153,3,10,5,0,152,150,1,0,0,0,153,156,1,0,0,0,154,152,1,0,0,0,154,155,1,
-		0,0,0,155,9,1,0,0,0,156,154,1,0,0,0,157,158,3,12,6,0,158,159,5,5,0,0,159,
-		160,3,14,7,0,160,11,1,0,0,0,161,162,7,1,0,0,162,13,1,0,0,0,163,167,3,82,
-		41,0,164,167,3,16,8,0,165,167,3,18,9,0,166,163,1,0,0,0,166,164,1,0,0,0,
-		166,165,1,0,0,0,167,15,1,0,0,0,168,169,5,2,0,0,169,170,3,8,4,0,170,171,
-		5,3,0,0,171,17,1,0,0,0,172,181,5,6,0,0,173,178,3,14,7,0,174,175,5,4,0,
-		0,175,177,3,14,7,0,176,174,1,0,0,0,177,180,1,0,0,0,178,176,1,0,0,0,178,
-		179,1,0,0,0,179,182,1,0,0,0,180,178,1,0,0,0,181,173,1,0,0,0,181,182,1,
-		0,0,0,182,183,1,0,0,0,183,184,5,7,0,0,184,19,1,0,0,0,185,186,5,56,0,0,
-		186,187,5,2,0,0,187,188,3,8,4,0,188,189,5,3,0,0,189,21,1,0,0,0,190,191,
-		5,29,0,0,191,194,3,64,32,0,192,193,5,35,0,0,193,195,3,68,34,0,194,192,
-		1,0,0,0,194,195,1,0,0,0,195,198,1,0,0,0,196,197,5,36,0,0,197,199,3,76,
-		38,0,198,196,1,0,0,0,198,199,1,0,0,0,199,201,1,0,0,0,200,202,3,20,10,0,
-		201,200,1,0,0,0,201,202,1,0,0,0,202,23,1,0,0,0,203,204,5,30,0,0,204,209,
-		3,26,13,0,205,206,5,4,0,0,206,208,3,26,13,0,207,205,1,0,0,0,208,211,1,
-		0,0,0,209,207,1,0,0,0,209,210,1,0,0,0,210,25,1,0,0,0,211,209,1,0,0,0,212,
-		213,3,66,33,0,213,214,5,37,0,0,214,216,3,68,34,0,215,217,3,20,10,0,216,
-		215,1,0,0,0,216,217,1,0,0,0,217,27,1,0,0,0,218,223,5,31,0,0,219,220,5,
-		32,0,0,220,224,3,80,40,0,221,222,5,33,0,0,222,224,5,94,0,0,223,219,1,0,
-		0,0,223,221,1,0,0,0,224,227,1,0,0,0,225,226,5,34,0,0,226,228,3,64,32,0,
-		227,225,1,0,0,0,227,228,1,0,0,0,228,230,1,0,0,0,229,231,3,20,10,0,230,
-		229,1,0,0,0,230,231,1,0,0,0,231,29,1,0,0,0,232,233,5,41,0,0,233,234,5,
-		76,0,0,234,235,5,94,0,0,235,236,5,42,0,0,236,239,5,94,0,0,237,238,5,43,
-		0,0,238,240,5,95,0,0,239,237,1,0,0,0,239,240,1,0,0,0,240,243,1,0,0,0,241,
-		242,5,44,0,0,242,244,7,2,0,0,243,241,1,0,0,0,243,244,1,0,0,0,244,245,1,
-		0,0,0,245,246,5,35,0,0,246,249,3,68,34,0,247,248,5,36,0,0,248,250,3,76,
-		38,0,249,247,1,0,0,0,249,250,1,0,0,0,250,252,1,0,0,0,251,253,3,20,10,0,
-		252,251,1,0,0,0,252,253,1,0,0,0,253,31,1,0,0,0,254,255,5,41,0,0,255,256,
-		5,47,0,0,256,257,5,94,0,0,257,258,5,32,0,0,258,264,3,80,40,0,259,262,5,
-		51,0,0,260,261,5,52,0,0,261,263,5,93,0,0,262,260,1,0,0,0,262,263,1,0,0,
-		0,263,265,1,0,0,0,264,259,1,0,0,0,264,265,1,0,0,0,265,267,1,0,0,0,266,
-		268,5,53,0,0,267,266,1,0,0,0,267,268,1,0,0,0,268,269,1,0,0,0,269,270,5,
-		35,0,0,270,272,3,68,34,0,271,273,3,20,10,0,272,271,1,0,0,0,272,273,1,0,
-		0,0,273,33,1,0,0,0,274,275,5,41,0,0,275,276,5,48,0,0,276,277,5,49,0,0,
-		277,278,5,94,0,0,278,279,5,50,0,0,279,280,5,94,0,0,280,281,5,35,0,0,281,
-		283,3,68,34,0,282,284,3,20,10,0,283,282,1,0,0,0,283,284,1,0,0,0,284,35,
-		1,0,0,0,285,286,5,41,0,0,286,287,5,54,0,0,287,288,5,94,0,0,288,289,5,55,
-		0,0,289,290,5,94,0,0,290,291,3,20,10,0,291,37,1,0,0,0,292,293,5,57,0,0,
-		293,296,5,58,0,0,294,295,5,59,0,0,295,297,3,80,40,0,296,294,1,0,0,0,296,
-		297,1,0,0,0,297,300,1,0,0,0,298,299,5,60,0,0,299,301,5,94,0,0,300,298,
-		1,0,0,0,300,301,1,0,0,0,301,304,1,0,0,0,302,303,5,61,0,0,303,305,5,94,
-		0,0,304,302,1,0,0,0,304,305,1,0,0,0,305,306,1,0,0,0,306,307,5,35,0,0,307,
-		310,3,68,34,0,308,309,5,36,0,0,309,311,3,76,38,0,310,308,1,0,0,0,310,311,
-		1,0,0,0,311,313,1,0,0,0,312,314,3,20,10,0,313,312,1,0,0,0,313,314,1,0,
-		0,0,314,39,1,0,0,0,315,316,5,62,0,0,316,317,5,63,0,0,317,319,3,42,21,0,
-		318,320,3,44,22,0,319,318,1,0,0,0,319,320,1,0,0,0,320,346,1,0,0,0,321,
-		322,5,64,0,0,322,323,5,65,0,0,323,325,3,42,21,0,324,326,3,44,22,0,325,
-		324,1,0,0,0,325,326,1,0,0,0,326,346,1,0,0,0,327,328,5,66,0,0,328,330,3,
-		42,21,0,329,331,3,44,22,0,330,329,1,0,0,0,330,331,1,0,0,0,331,346,1,0,
-		0,0,332,333,5,68,0,0,333,334,3,48,24,0,334,335,5,21,0,0,335,337,3,58,29,
-		0,336,338,3,44,22,0,337,336,1,0,0,0,337,338,1,0,0,0,338,340,1,0,0,0,339,
-		341,3,60,30,0,340,339,1,0,0,0,340,341,1,0,0,0,341,343,1,0,0,0,342,344,
-		3,62,31,0,343,342,1,0,0,0,343,344,1,0,0,0,344,346,1,0,0,0,345,315,1,0,
-		0,0,345,321,1,0,0,0,345,327,1,0,0,0,345,332,1,0,0,0,346,41,1,0,0,0,347,
-		348,5,67,0,0,348,349,5,94,0,0,349,43,1,0,0,0,350,351,5,36,0,0,351,352,
-		3,46,23,0,352,45,1,0,0,0,353,354,6,23,-1,0,354,355,3,56,28,0,355,356,5,
-		67,0,0,356,357,3,80,40,0,357,367,1,0,0,0,358,359,3,56,28,0,359,360,3,78,
-		39,0,360,361,7,3,0,0,361,367,1,0,0,0,362,363,5,2,0,0,363,364,3,46,23,0,
-		364,365,5,3,0,0,365,367,1,0,0,0,366,353,1,0,0,0,366,358,1,0,0,0,366,362,
-		1,0,0,0,367,373,1,0,0,0,368,369,10,1,0,0,369,370,7,4,0,0,370,372,3,46,
-		23,2,371,368,1,0,0,0,372,375,1,0,0,0,373,371,1,0,0,0,373,374,1,0,0,0,374,
-		47,1,0,0,0,375,373,1,0,0,0,376,381,3,50,25,0,377,378,5,4,0,0,378,380,3,
-		50,25,0,379,377,1,0,0,0,380,383,1,0,0,0,381,379,1,0,0,0,381,382,1,0,0,
-		0,382,49,1,0,0,0,383,381,1,0,0,0,384,388,5,8,0,0,385,388,3,52,26,0,386,
-		388,3,56,28,0,387,384,1,0,0,0,387,385,1,0,0,0,387,386,1,0,0,0,388,51,1,
-		0,0,0,389,390,7,5,0,0,390,391,5,2,0,0,391,392,3,54,27,0,392,393,5,3,0,
-		0,393,53,1,0,0,0,394,397,5,8,0,0,395,397,3,56,28,0,396,394,1,0,0,0,396,
-		395,1,0,0,0,397,55,1,0,0,0,398,399,7,6,0,0,399,57,1,0,0,0,400,401,5,93,
-		0,0,401,403,5,9,0,0,402,400,1,0,0,0,402,403,1,0,0,0,403,404,1,0,0,0,404,
-		405,5,93,0,0,405,59,1,0,0,0,406,407,5,43,0,0,407,408,5,69,0,0,408,413,
-		3,56,28,0,409,410,5,4,0,0,410,412,3,56,28,0,411,409,1,0,0,0,412,415,1,
-		0,0,0,413,411,1,0,0,0,413,414,1,0,0,0,414,61,1,0,0,0,415,413,1,0,0,0,416,
-		417,5,70,0,0,417,418,5,95,0,0,418,63,1,0,0,0,419,424,3,66,33,0,420,421,
-		5,4,0,0,421,423,3,66,33,0,422,420,1,0,0,0,423,426,1,0,0,0,424,422,1,0,
-		0,0,424,425,1,0,0,0,425,65,1,0,0,0,426,424,1,0,0,0,427,433,5,93,0,0,428,
-		429,5,76,0,0,429,430,5,2,0,0,430,431,5,94,0,0,431,433,5,3,0,0,432,427,
-		1,0,0,0,432,428,1,0,0,0,433,67,1,0,0,0,434,439,3,70,35,0,435,436,5,2,0,
-		0,436,437,3,72,36,0,437,438,5,3,0,0,438,440,1,0,0,0,439,435,1,0,0,0,439,
-		440,1,0,0,0,440,69,1,0,0,0,441,442,7,7,0,0,442,71,1,0,0,0,443,448,3,74,
-		37,0,444,445,5,4,0,0,445,447,3,74,37,0,446,444,1,0,0,0,447,450,1,0,0,0,
-		448,446,1,0,0,0,448,449,1,0,0,0,449,73,1,0,0,0,450,448,1,0,0,0,451,452,
-		7,8,0,0,452,453,5,5,0,0,453,454,3,14,7,0,454,75,1,0,0,0,455,456,6,38,-1,
-		0,456,457,5,40,0,0,457,458,3,78,39,0,458,459,5,95,0,0,459,465,1,0,0,0,
-		460,461,5,2,0,0,461,462,3,76,38,0,462,463,5,3,0,0,463,465,1,0,0,0,464,
-		455,1,0,0,0,464,460,1,0,0,0,465,471,1,0,0,0,466,467,10,1,0,0,467,468,7,
-		4,0,0,468,470,3,76,38,2,469,466,1,0,0,0,470,473,1,0,0,0,471,469,1,0,0,
-		0,471,472,1,0,0,0,472,77,1,0,0,0,473,471,1,0,0,0,474,475,7,9,0,0,475,79,
-		1,0,0,0,476,477,5,2,0,0,477,482,5,94,0,0,478,479,5,4,0,0,479,481,5,94,
-		0,0,480,478,1,0,0,0,481,484,1,0,0,0,482,480,1,0,0,0,482,483,1,0,0,0,483,
-		485,1,0,0,0,484,482,1,0,0,0,485,486,5,3,0,0,486,81,1,0,0,0,487,488,7,10,
-		0,0,488,83,1,0,0,0,52,89,105,111,141,147,154,166,178,181,194,198,201,209,
-		216,223,227,230,239,243,249,252,262,264,267,272,283,296,300,304,310,313,
-		319,325,330,337,340,343,345,366,373,381,387,396,402,413,424,432,439,448,
-		464,471,482
+		1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,1,3,3,3,147,8,3,1,3,1,3,1,3,1,
+		3,3,3,153,8,3,1,4,1,4,1,4,5,4,158,8,4,10,4,12,4,161,9,4,1,5,1,5,1,5,1,
+		5,1,6,1,6,1,7,1,7,1,7,3,7,172,8,7,1,8,1,8,1,8,1,8,1,9,1,9,1,9,1,9,5,9,
+		182,8,9,10,9,12,9,185,9,9,3,9,187,8,9,1,9,1,9,1,10,1,10,1,10,1,10,1,10,
+		1,11,1,11,1,11,1,11,3,11,200,8,11,1,11,1,11,3,11,204,8,11,1,11,3,11,207,
+		8,11,1,12,1,12,1,12,1,12,5,12,213,8,12,10,12,12,12,216,9,12,1,13,1,13,
+		1,13,1,13,3,13,222,8,13,1,14,1,14,1,14,1,14,1,14,3,14,229,8,14,1,14,1,
+		14,3,14,233,8,14,1,14,3,14,236,8,14,1,15,1,15,1,15,1,15,1,15,1,15,1,15,
+		3,15,245,8,15,1,15,1,15,3,15,249,8,15,1,15,1,15,1,15,1,15,3,15,255,8,15,
+		1,15,3,15,258,8,15,1,16,1,16,1,16,1,16,1,16,1,16,1,16,1,16,3,16,268,8,
+		16,3,16,270,8,16,1,16,3,16,273,8,16,1,16,1,16,1,16,3,16,278,8,16,1,17,
+		1,17,1,17,1,17,1,17,1,17,1,17,1,17,1,17,3,17,289,8,17,1,18,1,18,1,18,1,
+		18,1,18,1,18,1,18,1,19,1,19,1,19,1,19,3,19,302,8,19,1,19,1,19,3,19,306,
+		8,19,1,19,1,19,3,19,310,8,19,1,19,1,19,1,19,1,19,3,19,316,8,19,1,19,3,
+		19,319,8,19,1,20,1,20,1,20,1,20,3,20,325,8,20,1,20,1,20,1,20,1,20,3,20,
+		331,8,20,1,20,1,20,1,20,3,20,336,8,20,1,20,1,20,1,20,1,20,1,20,3,20,343,
+		8,20,1,20,3,20,346,8,20,1,20,3,20,349,8,20,3,20,351,8,20,1,21,1,21,1,21,
+		1,22,1,22,1,22,1,23,1,23,1,23,1,23,1,23,1,23,1,23,1,23,1,23,1,23,1,23,
+		1,23,1,23,3,23,372,8,23,1,23,1,23,1,23,5,23,377,8,23,10,23,12,23,380,9,
+		23,1,24,1,24,1,24,5,24,385,8,24,10,24,12,24,388,9,24,1,25,1,25,1,25,3,
+		25,393,8,25,1,26,1,26,1,26,1,26,1,26,1,27,1,27,3,27,402,8,27,1,28,1,28,
+		1,29,1,29,3,29,408,8,29,1,29,1,29,1,30,1,30,1,30,1,30,1,30,5,30,417,8,
+		30,10,30,12,30,420,9,30,1,31,1,31,1,31,1,32,1,32,1,32,5,32,428,8,32,10,
+		32,12,32,431,9,32,1,33,1,33,1,33,1,33,1,33,3,33,438,8,33,1,34,1,34,1,34,
+		1,34,1,34,3,34,445,8,34,1,35,1,35,1,36,1,36,1,36,5,36,452,8,36,10,36,12,
+		36,455,9,36,1,37,1,37,1,37,1,37,1,38,1,38,1,38,1,38,1,38,1,38,1,38,1,38,
+		1,38,3,38,470,8,38,1,38,1,38,1,38,5,38,475,8,38,10,38,12,38,478,9,38,1,
+		39,1,39,1,40,1,40,1,40,1,40,5,40,486,8,40,10,40,12,40,489,9,40,1,40,1,
+		40,1,41,1,41,1,41,0,2,46,76,42,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,
+		30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,
+		78,80,82,0,11,1,0,24,27,1,0,95,96,1,0,46,47,2,0,94,94,96,97,1,0,39,40,
+		1,0,72,76,2,0,41,41,95,95,2,0,30,30,78,93,3,0,20,20,55,56,95,95,2,0,5,
+		5,10,13,2,0,30,30,94,97,522,0,89,1,0,0,0,2,105,1,0,0,0,4,107,1,0,0,0,6,
+		113,1,0,0,0,8,154,1,0,0,0,10,162,1,0,0,0,12,166,1,0,0,0,14,171,1,0,0,0,
+		16,173,1,0,0,0,18,177,1,0,0,0,20,190,1,0,0,0,22,195,1,0,0,0,24,208,1,0,
+		0,0,26,217,1,0,0,0,28,223,1,0,0,0,30,237,1,0,0,0,32,259,1,0,0,0,34,279,
+		1,0,0,0,36,290,1,0,0,0,38,297,1,0,0,0,40,350,1,0,0,0,42,352,1,0,0,0,44,
+		355,1,0,0,0,46,371,1,0,0,0,48,381,1,0,0,0,50,392,1,0,0,0,52,394,1,0,0,
+		0,54,401,1,0,0,0,56,403,1,0,0,0,58,407,1,0,0,0,60,411,1,0,0,0,62,421,1,
+		0,0,0,64,424,1,0,0,0,66,437,1,0,0,0,68,439,1,0,0,0,70,446,1,0,0,0,72,448,
+		1,0,0,0,74,456,1,0,0,0,76,469,1,0,0,0,78,479,1,0,0,0,80,481,1,0,0,0,82,
+		492,1,0,0,0,84,85,3,2,1,0,85,86,5,1,0,0,86,88,1,0,0,0,87,84,1,0,0,0,88,
+		91,1,0,0,0,89,87,1,0,0,0,89,90,1,0,0,0,90,92,1,0,0,0,91,89,1,0,0,0,92,
+		93,5,0,0,1,93,1,1,0,0,0,94,106,3,4,2,0,95,106,3,6,3,0,96,106,3,22,11,0,
+		97,106,3,24,12,0,98,106,3,28,14,0,99,106,3,30,15,0,100,106,3,32,16,0,101,
+		106,3,34,17,0,102,106,3,36,18,0,103,106,3,38,19,0,104,106,3,40,20,0,105,
+		94,1,0,0,0,105,95,1,0,0,0,105,96,1,0,0,0,105,97,1,0,0,0,105,98,1,0,0,0,
+		105,99,1,0,0,0,105,100,1,0,0,0,105,101,1,0,0,0,105,102,1,0,0,0,105,103,
+		1,0,0,0,105,104,1,0,0,0,106,3,1,0,0,0,107,108,5,14,0,0,108,111,5,95,0,
+		0,109,110,5,15,0,0,110,112,5,96,0,0,111,109,1,0,0,0,111,112,1,0,0,0,112,
+		5,1,0,0,0,113,152,5,16,0,0,114,115,5,17,0,0,115,116,5,20,0,0,116,117,5,
+		22,0,0,117,118,5,23,0,0,118,153,5,96,0,0,119,120,5,18,0,0,120,121,5,20,
+		0,0,121,122,5,22,0,0,122,123,5,23,0,0,123,124,5,96,0,0,124,125,5,21,0,
+		0,125,126,5,22,0,0,126,127,5,23,0,0,127,153,5,96,0,0,128,129,5,19,0,0,
+		129,130,5,20,0,0,130,131,5,22,0,0,131,132,5,23,0,0,132,153,5,96,0,0,133,
+		134,7,0,0,0,134,135,5,2,0,0,135,136,3,8,4,0,136,137,5,3,0,0,137,153,1,
+		0,0,0,138,139,5,28,0,0,139,140,5,29,0,0,140,141,5,2,0,0,141,142,3,8,4,
+		0,142,143,5,3,0,0,143,153,1,0,0,0,144,146,5,95,0,0,145,147,5,95,0,0,146,
+		145,1,0,0,0,146,147,1,0,0,0,147,148,1,0,0,0,148,149,5,2,0,0,149,150,3,
+		8,4,0,150,151,5,3,0,0,151,153,1,0,0,0,152,114,1,0,0,0,152,119,1,0,0,0,
+		152,128,1,0,0,0,152,133,1,0,0,0,152,138,1,0,0,0,152,144,1,0,0,0,153,7,
+		1,0,0,0,154,159,3,10,5,0,155,156,5,4,0,0,156,158,3,10,5,0,157,155,1,0,
+		0,0,158,161,1,0,0,0,159,157,1,0,0,0,159,160,1,0,0,0,160,9,1,0,0,0,161,
+		159,1,0,0,0,162,163,3,12,6,0,163,164,5,5,0,0,164,165,3,14,7,0,165,11,1,
+		0,0,0,166,167,7,1,0,0,167,13,1,0,0,0,168,172,3,82,41,0,169,172,3,16,8,
+		0,170,172,3,18,9,0,171,168,1,0,0,0,171,169,1,0,0,0,171,170,1,0,0,0,172,
+		15,1,0,0,0,173,174,5,2,0,0,174,175,3,8,4,0,175,176,5,3,0,0,176,17,1,0,
+		0,0,177,186,5,6,0,0,178,183,3,14,7,0,179,180,5,4,0,0,180,182,3,14,7,0,
+		181,179,1,0,0,0,182,185,1,0,0,0,183,181,1,0,0,0,183,184,1,0,0,0,184,187,
+		1,0,0,0,185,183,1,0,0,0,186,178,1,0,0,0,186,187,1,0,0,0,187,188,1,0,0,
+		0,188,189,5,7,0,0,189,19,1,0,0,0,190,191,5,57,0,0,191,192,5,2,0,0,192,
+		193,3,8,4,0,193,194,5,3,0,0,194,21,1,0,0,0,195,196,5,30,0,0,196,199,3,
+		64,32,0,197,198,5,36,0,0,198,200,3,68,34,0,199,197,1,0,0,0,199,200,1,0,
+		0,0,200,203,1,0,0,0,201,202,5,37,0,0,202,204,3,76,38,0,203,201,1,0,0,0,
+		203,204,1,0,0,0,204,206,1,0,0,0,205,207,3,20,10,0,206,205,1,0,0,0,206,
+		207,1,0,0,0,207,23,1,0,0,0,208,209,5,31,0,0,209,214,3,26,13,0,210,211,
+		5,4,0,0,211,213,3,26,13,0,212,210,1,0,0,0,213,216,1,0,0,0,214,212,1,0,
+		0,0,214,215,1,0,0,0,215,25,1,0,0,0,216,214,1,0,0,0,217,218,3,66,33,0,218,
+		219,5,38,0,0,219,221,3,68,34,0,220,222,3,20,10,0,221,220,1,0,0,0,221,222,
+		1,0,0,0,222,27,1,0,0,0,223,228,5,32,0,0,224,225,5,33,0,0,225,229,3,80,
+		40,0,226,227,5,34,0,0,227,229,5,96,0,0,228,224,1,0,0,0,228,226,1,0,0,0,
+		229,232,1,0,0,0,230,231,5,35,0,0,231,233,3,64,32,0,232,230,1,0,0,0,232,
+		233,1,0,0,0,233,235,1,0,0,0,234,236,3,20,10,0,235,234,1,0,0,0,235,236,
+		1,0,0,0,236,29,1,0,0,0,237,238,5,42,0,0,238,239,5,77,0,0,239,240,5,96,
+		0,0,240,241,5,43,0,0,241,244,5,96,0,0,242,243,5,44,0,0,243,245,5,97,0,
+		0,244,242,1,0,0,0,244,245,1,0,0,0,245,248,1,0,0,0,246,247,5,45,0,0,247,
+		249,7,2,0,0,248,246,1,0,0,0,248,249,1,0,0,0,249,250,1,0,0,0,250,251,5,
+		36,0,0,251,254,3,68,34,0,252,253,5,37,0,0,253,255,3,76,38,0,254,252,1,
+		0,0,0,254,255,1,0,0,0,255,257,1,0,0,0,256,258,3,20,10,0,257,256,1,0,0,
+		0,257,258,1,0,0,0,258,31,1,0,0,0,259,260,5,42,0,0,260,261,5,48,0,0,261,
+		262,5,96,0,0,262,263,5,33,0,0,263,269,3,80,40,0,264,267,5,52,0,0,265,266,
+		5,53,0,0,266,268,5,95,0,0,267,265,1,0,0,0,267,268,1,0,0,0,268,270,1,0,
+		0,0,269,264,1,0,0,0,269,270,1,0,0,0,270,272,1,0,0,0,271,273,5,54,0,0,272,
+		271,1,0,0,0,272,273,1,0,0,0,273,274,1,0,0,0,274,275,5,36,0,0,275,277,3,
+		68,34,0,276,278,3,20,10,0,277,276,1,0,0,0,277,278,1,0,0,0,278,33,1,0,0,
+		0,279,280,5,42,0,0,280,281,5,49,0,0,281,282,5,50,0,0,282,283,5,96,0,0,
+		283,284,5,51,0,0,284,285,5,96,0,0,285,286,5,36,0,0,286,288,3,68,34,0,287,
+		289,3,20,10,0,288,287,1,0,0,0,288,289,1,0,0,0,289,35,1,0,0,0,290,291,5,
+		42,0,0,291,292,5,55,0,0,292,293,5,96,0,0,293,294,5,56,0,0,294,295,5,96,
+		0,0,295,296,3,20,10,0,296,37,1,0,0,0,297,298,5,58,0,0,298,301,5,59,0,0,
+		299,300,5,60,0,0,300,302,3,80,40,0,301,299,1,0,0,0,301,302,1,0,0,0,302,
+		305,1,0,0,0,303,304,5,61,0,0,304,306,5,96,0,0,305,303,1,0,0,0,305,306,
+		1,0,0,0,306,309,1,0,0,0,307,308,5,62,0,0,308,310,5,96,0,0,309,307,1,0,
+		0,0,309,310,1,0,0,0,310,311,1,0,0,0,311,312,5,36,0,0,312,315,3,68,34,0,
+		313,314,5,37,0,0,314,316,3,76,38,0,315,313,1,0,0,0,315,316,1,0,0,0,316,
+		318,1,0,0,0,317,319,3,20,10,0,318,317,1,0,0,0,318,319,1,0,0,0,319,39,1,
+		0,0,0,320,321,5,63,0,0,321,322,5,64,0,0,322,324,3,42,21,0,323,325,3,44,
+		22,0,324,323,1,0,0,0,324,325,1,0,0,0,325,351,1,0,0,0,326,327,5,65,0,0,
+		327,328,5,66,0,0,328,330,3,42,21,0,329,331,3,44,22,0,330,329,1,0,0,0,330,
+		331,1,0,0,0,331,351,1,0,0,0,332,333,5,67,0,0,333,335,3,42,21,0,334,336,
+		3,44,22,0,335,334,1,0,0,0,335,336,1,0,0,0,336,351,1,0,0,0,337,338,5,69,
+		0,0,338,339,3,48,24,0,339,340,5,22,0,0,340,342,3,58,29,0,341,343,3,44,
+		22,0,342,341,1,0,0,0,342,343,1,0,0,0,343,345,1,0,0,0,344,346,3,60,30,0,
+		345,344,1,0,0,0,345,346,1,0,0,0,346,348,1,0,0,0,347,349,3,62,31,0,348,
+		347,1,0,0,0,348,349,1,0,0,0,349,351,1,0,0,0,350,320,1,0,0,0,350,326,1,
+		0,0,0,350,332,1,0,0,0,350,337,1,0,0,0,351,41,1,0,0,0,352,353,5,68,0,0,
+		353,354,5,96,0,0,354,43,1,0,0,0,355,356,5,37,0,0,356,357,3,46,23,0,357,
+		45,1,0,0,0,358,359,6,23,-1,0,359,360,3,56,28,0,360,361,5,68,0,0,361,362,
+		3,80,40,0,362,372,1,0,0,0,363,364,3,56,28,0,364,365,3,78,39,0,365,366,
+		7,3,0,0,366,372,1,0,0,0,367,368,5,2,0,0,368,369,3,46,23,0,369,370,5,3,
+		0,0,370,372,1,0,0,0,371,358,1,0,0,0,371,363,1,0,0,0,371,367,1,0,0,0,372,
+		378,1,0,0,0,373,374,10,1,0,0,374,375,7,4,0,0,375,377,3,46,23,2,376,373,
+		1,0,0,0,377,380,1,0,0,0,378,376,1,0,0,0,378,379,1,0,0,0,379,47,1,0,0,0,
+		380,378,1,0,0,0,381,386,3,50,25,0,382,383,5,4,0,0,383,385,3,50,25,0,384,
+		382,1,0,0,0,385,388,1,0,0,0,386,384,1,0,0,0,386,387,1,0,0,0,387,49,1,0,
+		0,0,388,386,1,0,0,0,389,393,5,8,0,0,390,393,3,52,26,0,391,393,3,56,28,
+		0,392,389,1,0,0,0,392,390,1,0,0,0,392,391,1,0,0,0,393,51,1,0,0,0,394,395,
+		7,5,0,0,395,396,5,2,0,0,396,397,3,54,27,0,397,398,5,3,0,0,398,53,1,0,0,
+		0,399,402,5,8,0,0,400,402,3,56,28,0,401,399,1,0,0,0,401,400,1,0,0,0,402,
+		55,1,0,0,0,403,404,7,6,0,0,404,57,1,0,0,0,405,406,5,95,0,0,406,408,5,9,
+		0,0,407,405,1,0,0,0,407,408,1,0,0,0,408,409,1,0,0,0,409,410,5,95,0,0,410,
+		59,1,0,0,0,411,412,5,44,0,0,412,413,5,70,0,0,413,418,3,56,28,0,414,415,
+		5,4,0,0,415,417,3,56,28,0,416,414,1,0,0,0,417,420,1,0,0,0,418,416,1,0,
+		0,0,418,419,1,0,0,0,419,61,1,0,0,0,420,418,1,0,0,0,421,422,5,71,0,0,422,
+		423,5,97,0,0,423,63,1,0,0,0,424,429,3,66,33,0,425,426,5,4,0,0,426,428,
+		3,66,33,0,427,425,1,0,0,0,428,431,1,0,0,0,429,427,1,0,0,0,429,430,1,0,
+		0,0,430,65,1,0,0,0,431,429,1,0,0,0,432,438,5,95,0,0,433,434,5,77,0,0,434,
+		435,5,2,0,0,435,436,5,96,0,0,436,438,5,3,0,0,437,432,1,0,0,0,437,433,1,
+		0,0,0,438,67,1,0,0,0,439,444,3,70,35,0,440,441,5,2,0,0,441,442,3,72,36,
+		0,442,443,5,3,0,0,443,445,1,0,0,0,444,440,1,0,0,0,444,445,1,0,0,0,445,
+		69,1,0,0,0,446,447,7,7,0,0,447,71,1,0,0,0,448,453,3,74,37,0,449,450,5,
+		4,0,0,450,452,3,74,37,0,451,449,1,0,0,0,452,455,1,0,0,0,453,451,1,0,0,
+		0,453,454,1,0,0,0,454,73,1,0,0,0,455,453,1,0,0,0,456,457,7,8,0,0,457,458,
+		5,5,0,0,458,459,3,14,7,0,459,75,1,0,0,0,460,461,6,38,-1,0,461,462,5,41,
+		0,0,462,463,3,78,39,0,463,464,5,97,0,0,464,470,1,0,0,0,465,466,5,2,0,0,
+		466,467,3,76,38,0,467,468,5,3,0,0,468,470,1,0,0,0,469,460,1,0,0,0,469,
+		465,1,0,0,0,470,476,1,0,0,0,471,472,10,1,0,0,472,473,7,4,0,0,473,475,3,
+		76,38,2,474,471,1,0,0,0,475,478,1,0,0,0,476,474,1,0,0,0,476,477,1,0,0,
+		0,477,77,1,0,0,0,478,476,1,0,0,0,479,480,7,9,0,0,480,79,1,0,0,0,481,482,
+		5,2,0,0,482,487,5,96,0,0,483,484,5,4,0,0,484,486,5,96,0,0,485,483,1,0,
+		0,0,486,489,1,0,0,0,487,485,1,0,0,0,487,488,1,0,0,0,488,490,1,0,0,0,489,
+		487,1,0,0,0,490,491,5,3,0,0,491,81,1,0,0,0,492,493,7,10,0,0,493,83,1,0,
+		0,0,52,89,105,111,146,152,159,171,183,186,199,203,206,214,221,228,232,
+		235,244,248,254,257,267,269,272,277,288,301,305,309,315,318,324,330,335,
+		342,345,348,350,371,378,386,392,401,407,418,429,437,444,453,469,476,487
 	};
 
 	public static readonly ATN _ATN =

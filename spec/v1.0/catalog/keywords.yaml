@@ -49,6 +49,8 @@ keywords:
   - GRAPHICAL
   - GROUP
   - HASH_SHA256
+  - HMAC
+  - HMAC_SHA256
   - IDENTIFIER
   - IGNORE
   - IN

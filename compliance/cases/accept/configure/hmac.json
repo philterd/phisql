@@ -1,0 +1,14 @@
+{
+  "identifiers": {
+    "ssn": {
+      "ssnFilterStrategies": [
+        {
+          "strategy": "HMAC_SHA256_REPLACE"
+        }
+      ]
+    }
+  },
+  "hmac": {
+    "key": "env:HMAC_KEY"
+  }
+}

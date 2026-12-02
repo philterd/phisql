@@ -175,6 +175,7 @@ public final class Compiler {
         columnStrategies.removeAll(restricted.keySet());
         validateTabular(policyJson, columnStrategies, restricted);
         validateShiftKeys(policyJson);
+        validateHmacLengths(policyJson);
 
         // DESCRIPTION travels in the policy itself, so it survives export and sharing.
         // It stays on CompileResult as well for callers that write it elsewhere.
@@ -239,8 +240,8 @@ public final class Compiler {
     }
 
     /**
-     * Compiles a CONFIGURE statement. The CRYPTO and FPE forms write the
-     * policy's top-level {@code crypto}/{@code fpe} blocks, with secrets stored
+     * Compiles a CONFIGURE statement. The CRYPTO, FPE, and HMAC forms write the
+     * policy's top-level {@code crypto}/{@code fpe}/{@code hmac} blocks, with secrets stored
      * as {@code env:} references Phileas resolves at runtime (never inline). The
      * SPLITTING/PDF/POSTFILTERS/ANALYSIS forms write the corresponding
      * {@code config} sub-block, REVIEW, EMAIL, WORD, and EXCEL write
@@ -257,6 +258,9 @@ public final class Compiler {
             ObjectNode fpe = policyJson.putObject("fpe");
             fpe.put("key", "env:" + unquoteString(ctx.fpeKeyEnv.getText()));
             fpe.put("tweak", "env:" + unquoteString(ctx.fpeTweakEnv.getText()));
+        } else if (ctx.hmacKeyEnv != null) {
+            policyJson.putObject("hmac")
+                    .put("key", "env:" + unquoteString(ctx.hmacKeyEnv.getText()));
         } else if (ctx.configBlock != null) {
             String block = switch (ctx.configBlock.getType()) {
                 case PhiSQLParser.SPLITTING -> "splitting";
@@ -399,6 +403,44 @@ public final class Compiler {
     // The SHIFT arguments a keyed shift cannot be combined with, by Phileas field.
     private static final Map<String, String> FIXED_SHIFT_FIELDS = new LinkedHashMap<>(Map.of(
             "shiftDays", "days", "shiftMonths", "months", "shiftYears", "years", "shiftRandom", "random"));
+
+    // Schema objects whose keys are user-chosen names (a mapping's detected
+    // values, a generator's name), so a key there is never a strategy's hmacLength.
+    private static final Set<String> FREE_FORM_KEYS =
+            Set.of("metadata", "mappings", "generators", "params", "thresholds");
+
+    /**
+     * Checks every {@code hmacLength} in the policy: it must be a whole number
+     * from 16 to 64, on a strategy whose {@code strategy} or
+     * {@code fallbackStrategy} is HMAC_SHA256_REPLACE.
+     */
+    private static void validateHmacLengths(JsonNode node) {
+        if (node.isArray()) {
+            for (JsonNode item : node) {
+                validateHmacLengths(item);
+            }
+            return;
+        }
+        if (!node.isObject()) {
+            return;
+        }
+        if (node.has("hmacLength")) {
+            JsonNode length = node.get("hmacLength");
+            if (!"HMAC_SHA256_REPLACE".equals(node.path("strategy").asText(null))
+                    && !"HMAC_SHA256_REPLACE".equals(node.path("fallbackStrategy").asText(null))) {
+                throw new CompileException(node.path("strategy").asText(null)
+                        + " does not take an HMAC length; only HMAC_SHA256 does");
+            }
+            if (!isWholeNumber(length, 16) || length.asLong() > 64) {
+                throw new CompileException("HMAC_SHA256 length must be from 16 to 64; got " + length);
+            }
+        }
+        for (Map.Entry<String, JsonNode> entry : node.properties()) {
+            if (!FREE_FORM_KEYS.contains(entry.getKey())) {
+                validateHmacLengths(entry.getValue());
+            }
+        }
+    }
 
     /**
      * Checks each keyed date shift (SHIFT with key) against the rest of the

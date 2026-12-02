@@ -1,0 +1,11 @@
+{
+  "identifiers": {
+    "emailAddress": {
+      "emailAddressFilterStrategies": [
+        {
+          "strategy": "HMAC_SHA256_REPLACE"
+        }
+      ]
+    }
+  }
+}

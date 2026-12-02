@@ -180,6 +180,7 @@ class Compiler:
         restricted = {**{e: "date-only" for e in date_only}, **{e: "ZIP code-only" for e in zip_code_only}}
         _validate_tabular(policy_json, self._catalog.strategy_enums() - set(restricted), restricted)
         _validate_shift_keys(policy_json)
+        _validate_hmac_lengths(policy_json)
 
         # DESCRIPTION travels in the policy itself, so it survives export and sharing.
         # It stays on CompileResult as well for callers that write it elsewhere.
@@ -231,6 +232,8 @@ class Compiler:
                 "key": "env:" + _unquote_string(ctx.fpe_key_env_raw),
                 "tweak": "env:" + _unquote_string(ctx.fpe_tweak_env_raw),
             }
+        elif ctx.hmac_key_env_raw is not None:
+            policy_json["hmac"] = {"key": "env:" + _unquote_string(ctx.hmac_key_env_raw)}
         elif ctx.config_block is not None:
             block = _CONFIG_BLOCKS[ctx.config_block]
             config = _get_or_create_object(policy_json, "config")
@@ -936,6 +939,31 @@ def _validate_shift_keys(policy_json: dict) -> None:
                 for i in identifiers.get("identifiers") or []):
             raise CompileException(
                 f"SHIFT classification '{shift_key['classification']}' is not a custom identifier the policy defines")
+
+
+# Schema objects whose keys are user-chosen names (a mapping's detected values, a
+# generator's name), so a key there is never a strategy's hmacLength.
+_FREE_FORM_KEYS = frozenset({"metadata", "mappings", "generators", "params", "thresholds"})
+
+
+def _validate_hmac_lengths(node) -> None:
+    """Checks every hmacLength in the policy: it must be a whole number from 16 to
+    64, on a strategy whose strategy or fallbackStrategy is HMAC_SHA256_REPLACE."""
+    if isinstance(node, list):
+        for item in node:
+            _validate_hmac_lengths(item)
+        return
+    if not isinstance(node, dict):
+        return
+    if "hmacLength" in node:
+        length = node["hmacLength"]
+        if "HMAC_SHA256_REPLACE" not in (node.get("strategy"), node.get("fallbackStrategy")):
+            raise CompileException(f"{node.get('strategy')} does not take an HMAC length; only HMAC_SHA256 does")
+        if not _is_whole_number(length, 16) or length > 64:
+            raise CompileException(f"HMAC_SHA256 length must be from 16 to 64; got {json.dumps(length)}")
+    for key, value in node.items():
+        if key not in _FREE_FORM_KEYS:
+            _validate_hmac_lengths(value)
 
 
 def _validate_tabular(policy_json: dict, column_strategies: set, restricted: dict) -> None:

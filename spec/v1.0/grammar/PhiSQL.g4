@@ -51,12 +51,13 @@ policyDecl
     : POLICY policyName=ID (DESCRIPTION description=STRING_LITERAL)?
     ;
 
-// Configures the policy-level secrets used by the encryption strategies. Secrets are always read
+// Configures the policy-level secrets used by the encryption and keyed hash strategies. Secrets are always read
 // from an environment variable at runtime (never stored inline in the policy).
 configureStmt
     : CONFIGURE
       ( CRYPTO KEY FROM ENV cryptoKeyEnv=STRING_LITERAL
       | FPE KEY FROM ENV fpeKeyEnv=STRING_LITERAL TWEAK FROM ENV fpeTweakEnv=STRING_LITERAL
+      | HMAC KEY FROM ENV hmacKeyEnv=STRING_LITERAL
       | configBlock=(SPLITTING | PDF | POSTFILTERS | ANALYSIS) '(' settingList ')'
       | GRAPHICAL BOX '(' settingList ')'
       // A config block named by one or two identifiers, so its name is not a
@@ -270,6 +271,7 @@ strategyName
     | ENCRYPT
     | FPE_ENCRYPT
     | HASH_SHA256
+    | HMAC_SHA256
     | RANDOM_REPLACE
     | STATIC_REPLACE
     | LAST_4
@@ -338,6 +340,7 @@ DESCRIPTION     : 'DESCRIPTION' ;
 CONFIGURE       : 'CONFIGURE' ;
 CRYPTO          : 'CRYPTO' ;
 FPE             : 'FPE' ;
+HMAC            : 'HMAC' ;
 KEY             : 'KEY' ;
 TWEAK           : 'TWEAK' ;
 FROM            : 'FROM' ;
@@ -421,6 +424,7 @@ MASK            : 'MASK' ;
 ENCRYPT         : 'ENCRYPT' ;
 FPE_ENCRYPT     : 'FPE_ENCRYPT' ;
 HASH_SHA256     : 'HASH_SHA256' ;
+HMAC_SHA256     : 'HMAC_SHA256' ;
 RANDOM_REPLACE  : 'RANDOM_REPLACE' ;
 STATIC_REPLACE  : 'STATIC_REPLACE' ;
 LAST_4          : 'LAST_4' ;

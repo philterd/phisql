@@ -88,6 +88,8 @@ class _AstBuilder(PhiSQLVisitor):
         elif ctx.fpeKeyEnv is not None:
             stmt.fpe_key_env_raw = ctx.fpeKeyEnv.text
             stmt.fpe_tweak_env_raw = ctx.fpeTweakEnv.text
+        elif ctx.hmacKeyEnv is not None:
+            stmt.hmac_key_env_raw = ctx.hmacKeyEnv.text
         elif ctx.GRAPHICAL() is not None:
             stmt.graphical_box = True
             stmt.settings = self.visit(ctx.settingList())

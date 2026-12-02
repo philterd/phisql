@@ -1,0 +1,22 @@
+{
+  "identifiers": {
+    "ssn": {
+      "ssnFilterStrategies": [
+        {
+          "strategy": "HMAC_SHA256_REPLACE"
+        }
+      ]
+    },
+    "medicalRecordNumber": {
+      "medicalRecordNumberFilterStrategies": [
+        {
+          "strategy": "HMAC_SHA256_REPLACE",
+          "hmacLength": 16
+        }
+      ]
+    }
+  },
+  "hmac": {
+    "key": "env:HMAC_KEY"
+  }
+}

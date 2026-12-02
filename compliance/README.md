@@ -110,7 +110,7 @@ committed JSON.
 | `accept/predicates` |  8 | `CONFIDENCE` with every operator and `AND`/`OR`/grouping |
 | `accept/ignore`     |  6 | `IGNORE TERMS`/`PATTERN`, scoped and policy-wide, with options |
 | `accept/define`     | 13 | `DEFINE IDENTIFIER` / `DICTIONARY` / `SECTION` |
-| `accept/configure`  |  7 | `CONFIGURE` crypto, FPE, config blocks, graphical boxes |
+| `accept/configure`  |  7 | `CONFIGURE` crypto, FPE, HMAC, config blocks, graphical boxes |
 | `accept/detect`     |  5 | `DETECT PHEYE` labels, endpoint, where, options |
 | `accept/options`    |  3 | nested option objects and arrays |
 | `accept/policy`     |  3 | `POLICY` naming rule and `DESCRIPTION` |

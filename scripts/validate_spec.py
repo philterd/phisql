@@ -86,6 +86,7 @@ STRATEGIES_DEFERRED: dict[str, str] = {}
 TOPLEVEL_EXPOSED = {
     "crypto": "CONFIGURE CRYPTO KEY FROM ENV",
     "fpe": "CONFIGURE FPE KEY FROM ENV ... TWEAK FROM ENV",
+    "hmac": "CONFIGURE HMAC KEY FROM ENV",
     "identifiers": "entity statements, DEFINE IDENTIFIER/DICTIONARY/SECTION, DETECT PHEYE",
     "ignored": "IGNORE TERMS",
     "ignoredPatterns": "IGNORE PATTERN",
@@ -106,7 +107,7 @@ TOPLEVEL_DEFERRED: dict[str, str] = {}
 # mechanism (OPTIONS (...), CONFIGURE <block> (...), or strategy args), and the
 # setting value is recursive (scalars, nested objects, and arrays), so *every*
 # property on them, however deeply nested, is expressible by name. Only objects
-# with no passthrough entry point (crypto/fpe, set by dedicated CONFIGURE forms)
+# with no passthrough entry point (crypto/fpe/hmac, set by dedicated CONFIGURE forms)
 # need a field-by-field map.
 # ---------------------------------------------------------------------------
 
@@ -129,6 +130,7 @@ FIELD_EXPLICIT_CONTAINERS = {
     "metadata": {"description": "POLICY <name> DESCRIPTION '<text>'"},
     "crypto": {"key": "CONFIGURE CRYPTO KEY FROM ENV"},
     "fpe": {"key": "CONFIGURE FPE KEY FROM ENV", "tweak": "CONFIGURE FPE ... TWEAK FROM ENV"},
+    "hmac": {"key": "CONFIGURE HMAC KEY FROM ENV"},
 }
 
 # Nested properties that cannot be expressed and are deliberately deferred.

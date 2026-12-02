@@ -115,6 +115,10 @@ public sealed class Parser
                 stmt.FpeKeyEnvRaw = ctx.fpeKeyEnv.Text;
                 stmt.FpeTweakEnvRaw = ctx.fpeTweakEnv.Text;
             }
+            else if (ctx.hmacKeyEnv is not null)
+            {
+                stmt.HmacKeyEnvRaw = ctx.hmacKeyEnv.Text;
+            }
             else if (ctx.GRAPHICAL() is not null)
             {
                 stmt.GraphicalBox = true;

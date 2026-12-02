@@ -1,0 +1,15 @@
+-- Keyed tokens. SSNs and medical record numbers are replaced with the
+-- HMAC-SHA256 of the normalized value under a secret key read from the HMAC_KEY
+-- environment variable, so the same value gets the same token in every document,
+-- run, and machine, and de-identified records stay joinable. 123-45-6789 and
+-- 123456789 get the same token. Medical record numbers keep the first 16
+-- hexadecimal characters. Use a different key from any keyed date shift's.
+-- Added to schema 1.4.0 as the hmac object and HMAC_SHA256_REPLACE.
+-- Compiles to keyed-tokens.json.
+
+POLICY keyed_tokens;
+
+CONFIGURE HMAC KEY FROM ENV 'HMAC_KEY';
+
+REDACT SSN WITH HMAC_SHA256;
+REDACT MEDICAL_RECORD_NUMBER WITH HMAC_SHA256(length=16);

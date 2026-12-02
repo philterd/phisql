@@ -101,6 +101,19 @@ strategies:
     phileas_enum: HASH_SHA256_REPLACE
     description: Replace with the SHA-256 hash of the detected value.
 
+  - name: HMAC_SHA256
+    phileas_enum: HMAC_SHA256_REPLACE
+    description: >-
+      Replace with the HMAC-SHA256 of the normalized detected value, as
+      lowercase hexadecimal, under a secret key, so the same value gets the
+      same token in every document without storing a mapping. Configure the
+      key with "CONFIGURE HMAC KEY FROM ENV '<name>'". length keeps the first
+      16 to 64 hexadecimal characters (default 64).
+    args:
+      - name: length
+        phileas_field: hmacLength
+        type: integer
+
   - name: LAST_4
     phileas_enum: LAST_4
     description: Replace all but the last four characters of the detected value.

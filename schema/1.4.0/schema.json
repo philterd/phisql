@@ -23,6 +23,10 @@
       "description": "Format-preserving encryption settings used by the FPE_ENCRYPT_REPLACE strategy.",
       "$ref": "#/$defs/fpe"
     },
+    "hmac": {
+      "description": "Keyed hash settings used by the HMAC_SHA256_REPLACE strategy.",
+      "$ref": "#/$defs/hmac"
+    },
     "identifiers": {
       "description": "Defines which types of sensitive information to detect and how to handle each type.",
       "$ref": "#/$defs/identifiers"
@@ -477,6 +481,19 @@
         }
       },
       "required": ["key", "tweak"]
+    },
+    "hmac": {
+      "description": "Keyed hash settings used by the HMAC_SHA256_REPLACE strategy, which replaces a value with a keyed hash of it, so the same value gets the same token in every document, run, and machine without storing a mapping, and a token cannot be looked up by hashing candidate values without the key. The replacement is computed in three steps. First, the value is normalized with the rules of the keyed date shift (dateShiftKey): it is converted with Unicode NFKC; then a value found by ssn, itin, or canadaSin keeps only the ASCII digits 0 to 9; a value found by medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, or passportNumber is upper-cased, with spaces (U+0020) and hyphens (U+002D) removed; and any other value has surrounding whitespace removed, and a custom identifier's value is then lowercased when every custom identifier with its classification has caseSensitive false. Second, HMAC-SHA256 is computed over the normalized value's UTF-8 bytes, with the key's UTF-8 bytes as the HMAC key. Third, the result is written as lowercase hexadecimal and its first hmacLength characters (default 64) are the replacement. For example, with the key test-key, the SSNs 123-45-6789 and 123456789 (both normalized 123456789) are replaced by e14a1195aad4a72f97667b742568d0ee633965278be016a958608e486e3dc662, or by e14a1195aad4a72f with hmacLength 16, and 234-56-7890 by 9fa2a63f39129006175d3eff246f2297260701ac15fe21e066c6e3921021f17a. Use a long random key, and not the key of a keyed date shift: that offset is computed from the first 8 bytes of the same HMAC, so a full token made under that key would reveal the offset of the identifier's dates. A runtime rejects a policy that uses HMAC_SHA256_REPLACE without hmac.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "description": "The HMAC key, used as the UTF-8 bytes of its text. Prefix with 'env:' to read it from an environment variable (e.g. 'env:HMAC_KEY'), as the crypto and FPE keys are; a runtime rejects a policy whose variable is not set or is empty. Anyone with the key can compute the token of a value they know.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["key"]
     },
     "ignored": {
       "description": "A named list of terms to ignore during filtering.",
@@ -1012,6 +1029,7 @@
             "CRYPTO_REPLACE",
             "FPE_ENCRYPT_REPLACE",
             "HASH_SHA256_REPLACE",
+            "HMAC_SHA256_REPLACE",
             "LAST_4",
             "MASK",
             "TRUNCATE",
@@ -1073,6 +1091,13 @@
           "type": "boolean",
           "default": false
         },
+        "hmacLength": {
+          "description": "The number of lowercase hexadecimal characters of the HMAC-SHA256 kept as the replacement (HMAC_SHA256_REPLACE). 64 keeps the whole HMAC. See hmac.",
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 64,
+          "default": 64
+        },
         "anonymizationMethod": {
           "description": "Method used for RANDOM_REPLACE anonymization.",
           "type": "string",
@@ -1119,6 +1144,7 @@
             "CRYPTO_REPLACE",
             "FPE_ENCRYPT_REPLACE",
             "HASH_SHA256_REPLACE",
+            "HMAC_SHA256_REPLACE",
             "LAST_4",
             "MASK",
             "TRUNCATE",
@@ -1129,6 +1155,32 @@
         "color": {
           "description": "Optional color of the bar drawn over a span redacted by this strategy when rendering a PDF or image. Overrides the policy-wide config.pdf.redactionColor for spans this strategy redacts; when unset, the policy-wide color (default black) applies. Accepts a named color (black, white, red, orange, yellow, green, blue, gray) or a 6-digit hex string matching ^#[0-9A-Fa-f]{6}$ (e.g. '#ff8800'); an unrecognized or malformed value renders as black. Has no effect on text redaction.",
           "type": "string"
+        }
+      },
+      "dependentSchemas": {
+        "hmacLength": {
+          "anyOf": [
+            {
+              "required": [
+                "strategy"
+              ],
+              "properties": {
+                "strategy": {
+                  "const": "HMAC_SHA256_REPLACE"
+                }
+              }
+            },
+            {
+              "required": [
+                "fallbackStrategy"
+              ],
+              "properties": {
+                "fallbackStrategy": {
+                  "const": "HMAC_SHA256_REPLACE"
+                }
+              }
+            }
+          ]
         }
       }
     },
@@ -1150,6 +1202,7 @@
             "CRYPTO_REPLACE",
             "FPE_ENCRYPT_REPLACE",
             "HASH_SHA256_REPLACE",
+            "HMAC_SHA256_REPLACE",
             "LAST_4",
             "MASK",
             "TRUNCATE",
@@ -1213,6 +1266,13 @@
           "type": "boolean",
           "default": false
         },
+        "hmacLength": {
+          "description": "The number of lowercase hexadecimal characters of the HMAC-SHA256 kept as the replacement (HMAC_SHA256_REPLACE). 64 keeps the whole HMAC. See hmac.",
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 64,
+          "default": 64
+        },
         "anonymizationMethod": {
           "description": "Method used for RANDOM_REPLACE anonymization.",
           "type": "string",
@@ -1259,6 +1319,7 @@
             "CRYPTO_REPLACE",
             "FPE_ENCRYPT_REPLACE",
             "HASH_SHA256_REPLACE",
+            "HMAC_SHA256_REPLACE",
             "LAST_4",
             "MASK",
             "TRUNCATE",
@@ -1269,6 +1330,32 @@
         "color": {
           "description": "Optional color of the bar drawn over a span redacted by this strategy when rendering a PDF or image. Overrides the policy-wide config.pdf.redactionColor for spans this strategy redacts; when unset, the policy-wide color (default black) applies. Accepts a named color (black, white, red, orange, yellow, green, blue, gray) or a 6-digit hex string matching ^#[0-9A-Fa-f]{6}$ (e.g. '#ff8800'); an unrecognized or malformed value renders as black. Has no effect on text redaction.",
           "type": "string"
+        }
+      },
+      "dependentSchemas": {
+        "hmacLength": {
+          "anyOf": [
+            {
+              "required": [
+                "strategy"
+              ],
+              "properties": {
+                "strategy": {
+                  "const": "HMAC_SHA256_REPLACE"
+                }
+              }
+            },
+            {
+              "required": [
+                "fallbackStrategy"
+              ],
+              "properties": {
+                "fallbackStrategy": {
+                  "const": "HMAC_SHA256_REPLACE"
+                }
+              }
+            }
+          ]
         }
       }
     },
@@ -1291,6 +1378,7 @@
             "CRYPTO_REPLACE",
             "FPE_ENCRYPT_REPLACE",
             "HASH_SHA256_REPLACE",
+            "HMAC_SHA256_REPLACE",
             "LAST_4",
             "MASK",
             "TRUNCATE",
@@ -1353,6 +1441,13 @@
           "type": "boolean",
           "default": false
         },
+        "hmacLength": {
+          "description": "The number of lowercase hexadecimal characters of the HMAC-SHA256 kept as the replacement (HMAC_SHA256_REPLACE). 64 keeps the whole HMAC. See hmac.",
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 64,
+          "default": 64
+        },
         "anonymizationMethod": {
           "description": "Method used for RANDOM_REPLACE anonymization.",
           "type": "string",
@@ -1401,6 +1496,16 @@
         }
       },
       "dependentSchemas": {
+        "hmacLength": {
+          "required": [
+            "strategy"
+          ],
+          "properties": {
+            "strategy": {
+              "const": "HMAC_SHA256_REPLACE"
+            }
+          }
+        },
         "shiftKey": {
           "required": [
             "strategy"

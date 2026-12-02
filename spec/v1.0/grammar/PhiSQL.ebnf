@@ -38,6 +38,7 @@ configure stmt   = "CONFIGURE"
                  , ( "CRYPTO" , "KEY" , "FROM" , "ENV" , string literal
                    | "FPE" , "KEY" , "FROM" , "ENV" , string literal
                          , "TWEAK" , "FROM" , "ENV" , string literal
+                   | "HMAC" , "KEY" , "FROM" , "ENV" , string literal
                    | ( "SPLITTING" | "PDF" | "POSTFILTERS" | "ANALYSIS" )
                          , "(" , setting list , ")"
                    | "GRAPHICAL" , "BOX" , "(" , setting list , ")"
@@ -164,6 +165,7 @@ strategy name    = "MASK"
                  | "ENCRYPT"
                  | "FPE_ENCRYPT"
                  | "HASH_SHA256"
+                 | "HMAC_SHA256"
                  | "RANDOM_REPLACE"
                  | "STATIC_REPLACE"
                  | "LAST_4"
