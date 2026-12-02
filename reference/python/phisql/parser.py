@@ -247,7 +247,8 @@ class _AstBuilder(PhiSQLVisitor):
 
     def visitNamedArg(self, ctx) -> ast.NamedArg:
         return ast.NamedArg(arg_name=ctx.argName.text,
-                            value=self.visit(ctx.settingValue()))
+                            value=self.visit(ctx.settingValue()),
+                            line=ctx.argName.line)
 
     # --- predicate (redaction WHERE) -----------------------------------------
 

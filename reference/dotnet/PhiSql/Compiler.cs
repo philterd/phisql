@@ -92,7 +92,27 @@ public sealed class Compiler
 
     public Compiler() : this(Catalog.LoadDefault()) { }
 
-    public Compiler(Catalog catalog) => _catalog = catalog;
+    /// <summary>Property names of each strategy $def in the bundled schema, for checking passed-through arguments.</summary>
+    private readonly IReadOnlyDictionary<string, IReadOnlySet<string>> _strategyProperties;
+
+    /// <summary>The bundled schema's $defs, parsed once: the schema is a fixed resource.</summary>
+    private static readonly Lazy<JsonObject?> SchemaDefs =
+        new(() => PolicySchema.GetSchemaJson()["$defs"] as JsonObject);
+
+    public Compiler(Catalog catalog)
+    {
+        _catalog = catalog;
+        JsonObject? defs = SchemaDefs.Value;
+        var properties = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
+        foreach (string def in catalog.Strategies().Select(s => s.StrategyDef).Distinct())
+        {
+            var names = defs?[def]?["properties"] as JsonObject;
+            properties[def] = names is null
+                ? new HashSet<string>(StringComparer.Ordinal)
+                : names.Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+        }
+        _strategyProperties = properties;
+    }
 
     // --- Public entry points -------------------------------------------------
 
@@ -172,6 +192,7 @@ public sealed class Compiler
 
         var warnings = skippedDiscovery.Select(s => $"{s} was skipped: {DiscoveryWarning}").ToList();
         warnings.AddRange(ConditionWarnings(document));
+        warnings.AddRange(PassthroughWarnings(document));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
 
@@ -1024,6 +1045,50 @@ public sealed class Compiler
         + "the Java and .NET Phileas runtimes do not support it yet (RFC #15).";
     public const string ParenWarning = "WHERE uses parentheses, which only phileas-python evaluates today; "
         + "the Java and .NET Phileas runtimes do not support them yet (RFC #15).";
+
+    /// <summary>
+    /// Warns about each strategy argument passed through under a name that is not a
+    /// property of the strategy's schema definition, in source order.
+    /// </summary>
+    private List<string> PassthroughWarnings(Document document)
+    {
+        var warnings = new List<string>();
+
+        void Check(StrategyExpr? expr)
+        {
+            Strategy? strategy = expr is null ? null : _catalog.GetStrategy(expr.Name);
+            if (strategy is null) return;
+            IReadOnlySet<string> properties = _strategyProperties.TryGetValue(strategy.StrategyDef, out var p)
+                ? p : new HashSet<string>();
+            foreach (NamedArg arg in expr!.Args)
+            {
+                if (strategy.FindArg(arg.ArgName) is not null && arg.Value.Literal is not null)
+                    continue; // catalogued, mapped by PlaceArgValue
+                if (!properties.Contains(arg.ArgName))
+                {
+                    string atLine = arg.Line is int line ? $" at line {line}" : "";
+                    warnings.Add($"{strategy.Name} argument '{arg.ArgName}'{atLine} was passed through, but it is "
+                        + $"not a property of {strategy.StrategyDef} in the redaction policy schema; "
+                        + "Phileas may reject or ignore it.");
+                }
+            }
+        }
+
+        // Every statement the grammar gives a strategyExpr (spec/v1.0/grammar/PhiSQL.g4).
+        foreach (IStatement stmt in document.Statements)
+        {
+            switch (stmt)
+            {
+                case RedactStmt r: Check(r.Strategy); break;
+                case DeidentifyStmt d: foreach (EntityAssignment a in d.Assignments) Check(a.Strategy); break;
+                case DefineIdentifierStmt di: Check(di.Strategy); break;
+                case DefineDictionaryStmt dd: Check(dd.Strategy); break;
+                case DefineSectionStmt ds: Check(ds.Strategy); break;
+                case DetectStmt det: Check(det.Strategy); break;
+            }
+        }
+        return warnings;
+    }
 
     /// <summary>Warns once per document for each WHERE construct not every runtime supports.</summary>
     private static List<string> ConditionWarnings(Document document)

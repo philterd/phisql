@@ -6,6 +6,10 @@ As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): ad
 
 ## [Unreleased]
 
+### Changed
+
+- **The strategy catalog describes the argument passthrough** ([#103](https://github.com/philterd/phisql/issues/103)). `strategies.yaml` now says that an argument not in `args` passes through under its own name, and that a compiler warns when that name is not a property of the strategy's schema definition. The reference compilers add the warning; no output changes.
+
 ## [1.6.0] - 2026-12-01
 
 A new redaction policy schema, `1.4.0`, with healthcare identifiers (`NPI`, `DEA_NUMBER`, `MBI`, `HEALTH_PLAN_MEMBER_ID`, `DEVICE_IDENTIFIER`, `MEDICAL_RECORD_NUMBER`), review sampling and the leftover check, email, Word, RTF, and Excel options, column rules for CSV and `.xlsx`, and the ZIP code strategies `ZERO_LEADING` and `SAFE_HARBOR`.

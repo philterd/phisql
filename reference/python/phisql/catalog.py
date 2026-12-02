@@ -54,6 +54,9 @@ class Strategy:
     #: True when the catalog marks this strategy ZIP code-only
     #: (``phileas_strategy_def: zipCodeFilterStrategy``); it may target only ZIP_CODE.
     zip_code_only: bool = False
+    #: The schema ``$defs`` entry this strategy and its arguments are validated
+    #: against (``phileas_strategy_def``, default ``baseFilterStrategy``).
+    phileas_strategy_def: str = "baseFilterStrategy"
 
     def find_arg(self, arg_name: Optional[str]) -> Optional[StrategyArg]:
         """Returns the strategy argument with the given name, or None."""
@@ -127,6 +130,7 @@ class Catalog:
                 args=tuple(args),
                 date_only=item.get("phileas_strategy_def") == "dateFilterStrategy",
                 zip_code_only=item.get("phileas_strategy_def") == "zipCodeFilterStrategy",
+                phileas_strategy_def=item.get("phileas_strategy_def") or "baseFilterStrategy",
             )
             strategies[strategy.name.upper()] = strategy
 
@@ -143,6 +147,10 @@ class Catalog:
         if name is None:
             return None
         return self._strategies_by_name.get(name.upper())
+
+    def strategies(self) -> list:
+        """Every strategy in the catalog."""
+        return list(self._strategies_by_name.values())
 
     def strategy_enums(self) -> set:
         """Every Phileas strategy enum in the catalog."""

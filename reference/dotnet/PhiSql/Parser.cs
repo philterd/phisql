@@ -320,6 +320,7 @@ public sealed class Parser
             {
                 ArgName = ctx.argName.Text,
                 Value = V<SettingValue>(ctx.settingValue()),
+                Line = ctx.argName.Line,
             };
 
         // --- predicate (redaction WHERE) -------------------------------------

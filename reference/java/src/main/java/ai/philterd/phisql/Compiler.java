@@ -61,13 +61,26 @@ public final class Compiler {
     private static final List<String> SPLIT_METHODS = List.of("newline", "width", "characters", "character");
 
     private final Catalog catalog;
+    /** Property names of each strategy $def in the bundled schema, for checking passed-through arguments. */
+    private final Map<String, Set<String>> strategyProperties;
 
     public Compiler() {
         this(Catalog.loadDefault());
     }
 
+    /** The bundled schema's $defs, parsed once: the schema is a fixed resource. */
+    private static final class SchemaDefs {
+        static final JsonNode DEFS = MAPPER.readTree(PolicySchema.getSchema()).path("$defs");
+    }
+
     public Compiler(Catalog catalog) {
         this.catalog = catalog;
+        JsonNode defs = SchemaDefs.DEFS;
+        Map<String, Set<String>> properties = new java.util.HashMap<>();
+        for (String def : catalog.strategyDefs()) {
+            properties.put(def, Set.copyOf(defs.path(def).path("properties").propertyNames()));
+        }
+        this.strategyProperties = Map.copyOf(properties);
     }
 
     /**
@@ -171,6 +184,7 @@ public final class Compiler {
             warnings.add(skipped + " was skipped: " + DISCOVERY_WARNING);
         }
         warnings.addAll(conditionWarnings(document));
+        warnings.addAll(passthroughWarnings(document));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
 
@@ -1201,6 +1215,40 @@ public final class Compiler {
         else if (ctx instanceof PhiSQLParser.ScanStmtContext) verb = "SCAN";
         else verb = "SELECT ... FROM findings";
         return verb + " at line " + ctx.getStart().getLine();
+    }
+
+    /**
+     * Warns about each strategy argument passed through under a name that is not a
+     * property of the strategy's schema definition, in source order.
+     */
+    private List<String> passthroughWarnings(PhiSQLParser.DocumentContext document) {
+        List<String> warnings = new java.util.ArrayList<>();
+        collectPassthroughWarnings(document, warnings);
+        return warnings;
+    }
+
+    private void collectPassthroughWarnings(org.antlr.v4.runtime.tree.ParseTree node, List<String> warnings) {
+        if (node instanceof PhiSQLParser.StrategyExprContext ctx) {
+            Catalog.Strategy strategy = catalog.getStrategy(ctx.strategyName().getText());
+            if (strategy == null || ctx.strategyArgs() == null) return;
+            String def = catalog.getStrategyDef(strategy.name());
+            Set<String> properties = strategyProperties.getOrDefault(def, Set.of());
+            for (PhiSQLParser.NamedArgContext argCtx : ctx.strategyArgs().namedArg()) {
+                String argName = argCtx.argName.getText();
+                if (strategy.findArg(argName) != null && argCtx.settingValue().literal() != null) {
+                    continue; // catalogued, mapped by placeArgValue
+                }
+                if (!properties.contains(argName)) {
+                    warnings.add(strategy.name() + " argument '" + argName + "' at line "
+                            + argCtx.argName.getLine() + " was passed through, but it is not a property of "
+                            + def + " in the redaction policy schema; Phileas may reject or ignore it.");
+                }
+            }
+            return;
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            collectPassthroughWarnings(node.getChild(i), warnings);
+        }
     }
 
     static final String OR_WARNING = "WHERE uses OR, which only phileas-python evaluates today; "

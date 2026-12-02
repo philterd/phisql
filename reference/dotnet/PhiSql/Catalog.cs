@@ -23,6 +23,15 @@ public sealed record StrategyArg(string Name, string? PhileasField, string? Type
 /// <summary>Catalog entry for a filter strategy. <c>DateOnly</c> marks date-only strategies.</summary>
 public sealed record Strategy(string Name, string PhileasEnum, IReadOnlyList<StrategyArg> Args, bool DateOnly = false)
 {
+    /// <summary>The schema $def a strategy uses when the catalog names none.</summary>
+    public const string DefaultStrategyDef = "baseFilterStrategy";
+
+    /// <summary>
+    /// The schema <c>$defs</c> entry this strategy and its arguments are validated against
+    /// (<c>phileas_strategy_def</c>, default <c>baseFilterStrategy</c>).
+    /// </summary>
+    public string StrategyDef { get; init; } = DefaultStrategyDef;
+
     /// <summary>Returns the strategy argument with the given (case-insensitive) name, or null.</summary>
     public StrategyArg? FindArg(string? argName)
     {
@@ -95,7 +104,10 @@ public sealed class Catalog
                     a.EnumValues ?? new List<string>()));
             }
             var strategy = new Strategy(s.Name!, s.PhileasEnum!, args,
-                s.PhileasStrategyDef == "dateFilterStrategy");
+                s.PhileasStrategyDef == "dateFilterStrategy")
+            {
+                StrategyDef = s.PhileasStrategyDef ?? Strategy.DefaultStrategyDef,
+            };
             strategies[strategy.Name.ToUpperInvariant()] = strategy;
             if (s.PhileasStrategyDef == "zipCodeFilterStrategy")
                 zipCodeOnly.Add(strategy.PhileasEnum);
@@ -117,6 +129,9 @@ public sealed class Catalog
         if (name is null) return null;
         return _strategiesByName.TryGetValue(name.ToUpperInvariant(), out Strategy? s) ? s : null;
     }
+
+    /// <summary>Every strategy in the catalog.</summary>
+    public IReadOnlyCollection<Strategy> Strategies() => _strategiesByName.Values.ToList();
 
     /// <summary>Every Phileas strategy enum in the catalog.</summary>
     public IReadOnlySet<string> StrategyEnums() =>

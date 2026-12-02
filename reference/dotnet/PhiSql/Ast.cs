@@ -78,6 +78,8 @@ public sealed class NamedArg
 {
     public required string ArgName { get; init; }
     public required SettingValue Value { get; init; }
+    /// <summary>The 1-based line of the argument name, when known.</summary>
+    public int? Line { get; init; }
 }
 
 public sealed class StrategyExpr

@@ -104,10 +104,10 @@ one step, so a Java caller does not have to handle the JSON at all.
 
 ## Compile warnings
 
-Some valid PhiSQL compiles correctly but does not behave the same in every Phileas
-runtime. The compilers report these cases as warnings without failing. Today the only
-warnings are for a `WHERE` clause that uses `OR` or parentheses: only phileas-python
-evaluates them, and the Java and .NET runtimes do not support them yet (RFC #15).
+Some valid PhiSQL compiles but may not do what it says in every Phileas runtime. The
+compilers report these cases as warnings without failing. For example, a `WHERE` clause
+that uses `OR` or parentheses: only phileas-python evaluates them, and the Java and .NET
+runtimes do not support them yet (RFC #15).
 
 ```sql
 REDACT SSN WITH LAST_4 WHERE CONFIDENCE > 0.9 OR CONFIDENCE < 0.2;
@@ -124,6 +124,22 @@ code. From code, read them from the compile result: `result.warnings()` in Pytho
 
 If you apply the policy with the Java or .NET runtime, rewrite the condition without `OR`
 or parentheses, for example as separate statements with their own `WHERE` clauses.
+
+A strategy argument the catalog does not define is passed through to the strategy object
+under its own name, so any property of the strategy in the redaction policy schema can be
+set, such as `MAP_REPLACE(mappings = (...))`. When the name is not a property of that
+strategy in the schema, the compilers warn, because Phileas may reject the policy or ignore
+the setting. Names are matched case-sensitively.
+
+```sql
+REDACT DATE WITH SHIFT(random=TRUE, scope=CONTEXT);
+```
+
+```text
+warning: SHIFT argument 'scope' at line 1 was passed through, but it is not a property of dateFilterStrategy in the redaction policy schema; Phileas may reject or ignore it.
+```
+
+Here the schema property is `replacementScope`: `SHIFT(random=TRUE, replacementScope=CONTEXT)`.
 
 ## Checking your work
 

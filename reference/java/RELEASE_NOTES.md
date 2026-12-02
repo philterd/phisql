@@ -6,6 +6,10 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 ## Unreleased
 
+### Added
+
+- **Warning for an unknown strategy argument** ([#103](https://github.com/philterd/phisql/issues/103)). A strategy argument that is not in the catalog still passes through to the strategy object under its own name, but when that name is not a property of the strategy's schema definition (`baseFilterStrategy`, or the `phileas_strategy_def` the catalog names), compiling adds a warning naming the strategy, the argument, and its line, for example `SHIFT(scope=CONTEXT)`, whose schema property is `replacementScope`. Names are matched case-sensitively. The compiled output and the exit code do not change. `Catalog.getStrategyDef` and `Catalog.strategyDefs` return the schema definition of a strategy.
+
 ## 1.7.0 - 2026-12-01
 
 Implements PhiSQL 1.6.0. Targets policy schema 1.4.0, a new schema version that removes `stateAbbreviation` and `medicalCondition`, limits `config.splitting.method` to the implemented methods, and adds the ZIP code strategies, so some input valid under earlier versions is now rejected. See the repository [release notes](../../RELEASE_NOTES.md) for the migration.

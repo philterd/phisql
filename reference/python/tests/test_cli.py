@@ -95,6 +95,14 @@ def test_discovery_statement_warning_goes_to_stderr(tmp_path):
     json.loads(out)
 
 
+def test_passthrough_warning_goes_to_stderr(tmp_path):
+    file = _write(tmp_path, "bogus.phisql", "REDACT SSN WITH MASK(bogus='x');\n")
+    code, out, err = _invoke(str(file))
+    assert code == cli.EXIT_OK, err
+    assert "warning: MASK argument 'bogus' at line 1 was passed through" in err
+    assert json.loads(out)["identifiers"]["ssn"]["ssnFilterStrategies"][0]["bogus"] == "x"
+
+
 def test_discovery_only_script_exits_with_compile_code(tmp_path):
     file = _write(tmp_path, "find.phisql", "FIND PII IN 's3://bucket/';\n")
     code, out, err = _invoke(str(file))

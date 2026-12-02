@@ -67,6 +67,17 @@ public class CliTests : IDisposable
     }
 
     [Fact]
+    public void PassthroughWarningGoesToStderr()
+    {
+        string file = Write("bogus.phisql", "REDACT SSN WITH MASK(bogus='x');\n");
+        var (code, output, err) = Invoke(file);
+        Assert.Equal(Cli.ExitOk, code);
+        Assert.Contains("warning: MASK argument 'bogus' at line 1 was passed through", err);
+        JsonNode json = JsonNode.Parse(output)!;
+        Assert.Equal("x", json["identifiers"]!["ssn"]!["ssnFilterStrategies"]![0]!["bogus"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void DiscoveryOnlyScriptExitsWithCompileCode()
     {
         string file = Write("find.phisql", "FIND PII IN 's3://bucket/';\n");

@@ -81,6 +81,7 @@ class Setting:
 class NamedArg:
     arg_name: str  # ID text
     value: SettingValue
+    line: Optional[int] = None  # 1-based line of the argument name
 
 
 @dataclass

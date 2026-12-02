@@ -32,6 +32,7 @@ declaration) is a compile error, since it has no redaction policy to produce.
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 from pathlib import Path
 from typing import List, Optional
@@ -40,6 +41,7 @@ from . import ast
 from .catalog import Catalog
 from .errors import CompileException
 from .phisql import parse
+from .policy_schema import PolicySchema
 
 # Allowed values for the dictionary FUZZY SENSITIVITY clause.
 _SENSITIVITY_LEVELS = frozenset({"auto", "off", "low", "medium", "high"})
@@ -96,6 +98,13 @@ class CompileResult:
 class Compiler:
     def __init__(self, catalog: Optional[Catalog] = None):
         self._catalog = catalog if catalog is not None else Catalog.load_default()
+        # Property names of each strategy definition in the bundled schema, for
+        # checking the names a strategy argument passes through.
+        schema_defs = PolicySchema.get_schema_dict().get("$defs", {})
+        self._strategy_properties = {
+            name: frozenset(schema_defs.get(name, {}).get("properties", {}))
+            for name in {s.phileas_strategy_def for s in self._catalog.strategies()}
+        }
 
     # --- Public entry points -------------------------------------------------
 
@@ -178,6 +187,7 @@ class Compiler:
 
         warnings = [f"{skipped} was skipped: {DISCOVERY_WARNING}" for skipped in skipped_discovery]
         warnings.extend(_condition_warnings(document))
+        warnings.extend(self._passthrough_warnings(document))
         return CompileResult(policy_name, description, policy_json, warnings)
 
     def _enforce_entity_only_strategies(self, policy_json: dict, restricted: set, entity: str,
@@ -497,6 +507,22 @@ class Compiler:
             raise CompileException("STATIC_REPLACE requires argument 'value'")
         return out
 
+    def _passthrough_warnings(self, document: ast.Document) -> List[str]:
+        """Warns about each strategy argument passed through under a name that is
+        not a property of the strategy's schema definition, in source order."""
+        warnings = []
+        for expr in _strategy_exprs(document):
+            strategy = self._catalog.get_strategy(expr.name)
+            if strategy is None:
+                continue
+            properties = self._strategy_properties.get(strategy.phileas_strategy_def, frozenset())
+            for arg in expr.args:
+                if strategy.find_arg(arg.arg_name) is not None and arg.value.literal is not None:
+                    continue  # catalogued, mapped by _place_arg_value
+                if arg.arg_name not in properties:
+                    warnings.append(_passthrough_warning(strategy, arg))
+        return warnings
+
     def _place_arg_value(self, strategy_obj: dict, arg, literal: ast.Literal):
         text = literal.text
         arg_type = arg.type or "string"
@@ -689,6 +715,25 @@ OR_WARNING = ("WHERE uses OR, which only phileas-python evaluates today; "
               "the Java and .NET Phileas runtimes do not support it yet (RFC #15).")
 PAREN_WARNING = ("WHERE uses parentheses, which only phileas-python evaluates today; "
                  "the Java and .NET Phileas runtimes do not support them yet (RFC #15).")
+
+
+def _passthrough_warning(strategy, arg: ast.NamedArg) -> str:
+    at_line = f" at line {arg.line}" if arg.line is not None else ""
+    return (f"{strategy.name} argument '{arg.arg_name}'{at_line} was passed through, but it is "
+            f"not a property of {strategy.phileas_strategy_def} in the redaction policy schema; "
+            f"Phileas may reject or ignore it.")
+
+
+def _strategy_exprs(node):
+    """Yields every strategy expression under ``node``, in source order."""
+    if isinstance(node, ast.StrategyExpr):
+        yield node
+    elif dataclasses.is_dataclass(node):
+        for f in dataclasses.fields(node):
+            yield from _strategy_exprs(getattr(node, f.name))
+    elif isinstance(node, (list, tuple)):
+        for item in node:
+            yield from _strategy_exprs(item)
 
 
 def _condition_warnings(document: ast.Document) -> List[str]:

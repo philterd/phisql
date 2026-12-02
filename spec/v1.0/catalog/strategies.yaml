@@ -18,7 +18,14 @@
 #                   dateFilterStrategy, which extends the base strategy. ZIP
 #                   code-only strategies (ZERO_LEADING, SAFE_HARBOR) set it to
 #                   zipCodeFilterStrategy, the base strategy plus those two.
-#     args        : list of allowed named arguments.
+#     args        : list of catalogued named arguments, which a compiler
+#                   validates and maps to their Phileas fields. Any other
+#                   argument passes through to the strategy object under its
+#                   own name, unchanged, so that every property of the
+#                   strategy's schema definition can be set (for example
+#                   MAP_REPLACE's mappings). A compiler warns when a
+#                   passed-through name is not a property of that definition,
+#                   matched case-sensitively; the output is not changed.
 #       name       : PhiSQL argument name (case-insensitive).
 #       phileas_field : the property name on the strategy object.
 #       type       : "string" | "integer" | "boolean" | "enum"

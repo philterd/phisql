@@ -47,13 +47,20 @@ public final class Catalog {
     private final Map<String, Strategy> strategiesByName;
     /** Phileas enums of the strategies the catalog marks zipCodeFilterStrategy. */
     private final java.util.Set<String> zipCodeOnlyEnums;
+    /** Upper-cased strategy name to the schema $def its arguments are validated against. */
+    private final Map<String, String> strategyDefsByName;
+
+    /** The schema $def a strategy uses when the catalog names none. */
+    public static final String DEFAULT_STRATEGY_DEF = "baseFilterStrategy";
 
     private Catalog(Map<String, EntityType> entitiesByName,
                     Map<String, Strategy> strategiesByName,
-                    java.util.Set<String> zipCodeOnlyEnums) {
+                    java.util.Set<String> zipCodeOnlyEnums,
+                    Map<String, String> strategyDefsByName) {
         this.entitiesByName = entitiesByName;
         this.strategiesByName = strategiesByName;
         this.zipCodeOnlyEnums = zipCodeOnlyEnums;
+        this.strategyDefsByName = strategyDefsByName;
     }
 
     /** Loads the v1.0 catalog from JAR resources. */
@@ -93,6 +100,7 @@ public final class Catalog {
 
         Map<String, Strategy> strategies = new LinkedHashMap<>();
         java.util.Set<String> zipCodeOnly = new java.util.HashSet<>();
+        Map<String, String> strategyDefs = new LinkedHashMap<>();
         try (InputStream in = open(prefix + "strategies.yaml")) {
             Map<?, ?> root = mapper.readValue(in, Map.class);
             List<?> list = (List<?>) root.get("strategies");
@@ -120,6 +128,9 @@ public final class Catalog {
                         "dateFilterStrategy".equals(m.get("phileas_strategy_def"))
                 );
                 strategies.put(s.name().toUpperCase(Locale.ROOT), s);
+                Object def = m.get("phileas_strategy_def");
+                strategyDefs.put(s.name().toUpperCase(Locale.ROOT),
+                        def == null ? DEFAULT_STRATEGY_DEF : (String) def);
                 if ("zipCodeFilterStrategy".equals(m.get("phileas_strategy_def"))) {
                     zipCodeOnly.add(s.phileasEnum());
                 }
@@ -129,7 +140,8 @@ public final class Catalog {
         return new Catalog(
                 Collections.unmodifiableMap(entities),
                 Collections.unmodifiableMap(strategies),
-                Collections.unmodifiableSet(zipCodeOnly)
+                Collections.unmodifiableSet(zipCodeOnly),
+                Collections.unmodifiableMap(strategyDefs)
         );
     }
 
@@ -151,6 +163,21 @@ public final class Catalog {
     public Strategy getStrategy(String name) {
         if (name == null) return null;
         return strategiesByName.get(name.toUpperCase(Locale.ROOT));
+    }
+
+    /**
+     * Returns the schema $def a strategy and its arguments are validated against
+     * ({@code phileas_strategy_def}, default {@value #DEFAULT_STRATEGY_DEF}), or null
+     * if the strategy is unknown.
+     */
+    public String getStrategyDef(String name) {
+        if (name == null) return null;
+        return strategyDefsByName.get(name.toUpperCase(Locale.ROOT));
+    }
+
+    /** Every schema $def the catalog's strategies are validated against. */
+    public java.util.Set<String> strategyDefs() {
+        return new java.util.HashSet<>(strategyDefsByName.values());
     }
 
     /** Every Phileas strategy enum in the catalog. */

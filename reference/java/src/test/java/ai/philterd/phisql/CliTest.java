@@ -90,6 +90,16 @@ class CliTest {
     }
 
     @Test
+    void passthroughWarningGoesToStderr() throws IOException {
+        Path f = write("bogus.phisql", "REDACT SSN WITH MASK(bogus='x');\n");
+        Run r = invoke(f.toString());
+        assertEquals(Cli.EXIT_OK, r.code(), r.err());
+        assertTrue(r.err().contains("warning: MASK argument 'bogus' at line 1 was passed through"), r.err());
+        assertEquals("x", MAPPER.readTree(r.out()).path("identifiers").path("ssn")
+                .path("ssnFilterStrategies").get(0).path("bogus").asString());
+    }
+
+    @Test
     void discoveryOnlyScriptExitsWithCompileCode() throws IOException {
         Path f = write("find.phisql", "FIND PII IN 's3://bucket/';\n");
         Run r = invoke(f.toString());
