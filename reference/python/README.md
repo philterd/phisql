@@ -22,7 +22,8 @@ testing the package does not.)
 The compiler is driven by the catalog YAML files under
 [`spec/v1.0/catalog/`](https://github.com/philterd/phisql/tree/main/spec/v1.0/catalog), the same files the Java
 reference, the spec validator, and the conformance suite use. There is no copy
-of the catalog or grammar inside this directory; both are read from the spec.
+of the catalog or grammar committed in this directory; both are read from the
+spec, and the build bundles the catalog into the package.
 
 ## Requirements
 
@@ -36,14 +37,33 @@ use, or test the package.
 ## Install
 
 ```sh
+pip install phisql
+```
+
+The package bundles the catalog and policy schema, so no checkout is needed.
+Compile a policy from the command line or from Python:
+
+```sh
+phisql ssn_only.phisql
+```
+
+```python
+from phisql import Compiler
+
+print(Compiler().compile("POLICY ssn_only; REDACT SSN WITH MASK;").to_json_string())
+```
+
+## Development
+
+From a checkout:
+
+```sh
 cd reference/python
 pip install -e ".[test]"
 ```
 
-This must be run from a checkout of the repository, because the catalog and
-schema are read from `spec/` and `schema/`. The files are located by walking up
-from the package to find the repository root; set `PHISQL_SPEC_ROOT` to point at
-a checkout's root if you run the package from elsewhere.
+The install copies `spec/` and `schema/` into `phisql/_data/`, which is read
+first; rerun it after changing either. `PHISQL_SPEC_ROOT` overrides the lookup.
 
 ## Test
 
@@ -156,8 +176,8 @@ the package at `phisql/_data/`, the Python analogue of the Maven
 by `setup.py` at build time, so:
 
 - an **installed wheel** (or a Git/path install) is self-contained;
-- a **source checkout** falls back to reading `spec/`/`schema/` directly, so the
-  tests run without a build step;
+- a **source checkout** with no `phisql/_data/` falls back to reading
+  `spec/`/`schema/` directly, so the tests run without a build step;
 - set `PHISQL_SPEC_ROOT` to a repository root to override the lookup explicitly.
 
 The repository remains the single source of truth; `phisql/_data/` is a
