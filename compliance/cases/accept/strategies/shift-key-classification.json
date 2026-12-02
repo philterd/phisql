@@ -1,0 +1,32 @@
+{
+  "identifiers": {
+    "identifiers": [
+      {
+        "classification": "mrn",
+        "pattern": "\\bMRN[\\s:#]*\\d{5,}\\b",
+        "caseSensitive": false,
+        "identifierFilterStrategies": [
+          {
+            "strategy": "REDACT",
+            "redactionFormat": "[MRN]"
+          }
+        ]
+      }
+    ],
+    "date": {
+      "dateFilterStrategies": [
+        {
+          "strategy": "SHIFT",
+          "shiftKey": {
+            "key": "env:DATE_SHIFT_KEY",
+            "classification": "mrn",
+            "minDays": 30,
+            "maxDays": 365,
+            "whenMissing": "REDACT",
+            "whenAmbiguous": "FIRST"
+          }
+        }
+      ]
+    }
+  }
+}

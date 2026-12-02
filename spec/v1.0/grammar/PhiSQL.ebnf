@@ -178,9 +178,9 @@ strategy name    = "MASK"
 
 strategy args    = named arg , { "," , named arg } ;
 
-(* A few keyword tokens (GENERATOR, TYPE) are also valid Phileas strategy
-   property names and are accepted here as argument names without quoting. *)
-named arg        = ( id | "GENERATOR" | "TYPE" ) , "=" , setting value ;
+(* A few keyword tokens (GENERATOR, TYPE, KEY) are also valid argument names
+   and are accepted here without quoting. *)
+named arg        = ( id | "GENERATOR" | "TYPE" | "KEY" ) , "=" , setting value ;
 
 predicate        = confidence predicate
                  | "(" , predicate , ")"
@@ -196,8 +196,10 @@ string list      = "(" , string literal , { "," , string literal } , ")" ;
    Bare identifiers are accepted for enum-typed arguments (e.g., scope=document
    where DOCUMENT and CONTEXT are valid enum values from strategies.yaml).
    The compiler validates that bare identifiers correspond to enum values
-   declared in the strategy catalog for the relevant argument. *)
-literal          = string literal | numeric literal | boolean literal | id ;
+   declared in the strategy catalog for the relevant argument. The keyword
+   REDACT is accepted as a bare identifier, as a value of SHIFT's when_missing
+   and when_ambiguous. *)
+literal          = string literal | numeric literal | boolean literal | id | "REDACT" ;
 
 (* Lexical *)
 id               = letter , { letter | digit | "_" } ;

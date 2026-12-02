@@ -263,7 +263,9 @@ def check_catalog_references_phileas_schema(schema: dict) -> list[str]:
             )
         for arg in entry.get("args") or []:
             field = arg["phileas_field"]
-            if field not in strategy_def:
+            # A dotted field (shiftKey.key) is a property of an object property.
+            prop = _strategy_field(schema, strategy_def, field)
+            if prop is None:
                 errors.append(
                     f"strategies.yaml: arg phileas_field '{field}' "
                     f"(for strategy {entry['name']}, arg {arg['name']}) "
@@ -274,7 +276,24 @@ def check_catalog_references_phileas_schema(schema: dict) -> list[str]:
             # by the schema property's type, so catalog/schema type drift (issue #13,
             # maskLength: catalog integer vs schema string) cannot recur silently.
             arg_type = arg.get("type")
-            schema_type = strategy_def[field].get("type")
+            schema_type = prop.get("type")
+            # Enum values must be values the schema allows. An entity arg's values are
+            # entity types, written as their phileas_field.
+            schema_enum = prop.get("enum")
+            if arg_type in ("enum", "entity") and schema_enum is not None:
+                by_name = {e["name"]: e["phileas_field"] for e in entities}
+                for value in arg.get("enum_values") or []:
+                    written = by_name.get(value) if arg_type == "entity" else value
+                    if arg_type == "entity" and written is None:
+                        errors.append(
+                            f"strategies.yaml: arg '{arg['name']}' (strategy {entry['name']}) "
+                            f"allows '{value}', which is not an entity type"
+                        )
+                    elif written not in schema_enum:
+                        errors.append(
+                            f"strategies.yaml: arg '{arg['name']}' (strategy {entry['name']}) "
+                            f"allows '{value}', which {def_name}.{field} does not"
+                        )
             if arg_type and schema_type is not None and not _arg_type_compatible(arg_type, schema_type):
                 schema_types = set(schema_type) if isinstance(schema_type, list) else {schema_type}
                 errors.append(
@@ -295,7 +314,21 @@ _ARG_TYPE_TO_SCHEMA_TYPES = {
     "integer": {"integer", "number"},
     "boolean": {"boolean"},
     "enum": {"string"},
+    "entity": {"string"},
 }
+
+
+def _strategy_field(schema: dict, strategy_def: dict, field: str) -> dict | None:
+    """The schema property a catalog phileas_field names on a strategy definition,
+    following a dotted name through object properties and their $refs."""
+    props = strategy_def
+    node = None
+    for part in field.split("."):
+        if props is None or part not in props:
+            return None
+        node = _resolve(schema, props[part])
+        props = node.get("properties")
+    return node
 
 
 def _arg_type_compatible(arg_type: str, schema_type: Any) -> bool:

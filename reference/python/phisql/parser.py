@@ -131,7 +131,8 @@ class _AstBuilder(PhiSQLVisitor):
             return ast.Literal("NUMERIC", ctx.NUMERIC_LITERAL().getText())
         if ctx.BOOLEAN_LITERAL() is not None:
             return ast.Literal("BOOLEAN", ctx.BOOLEAN_LITERAL().getText())
-        return ast.Literal("ID", ctx.ID().getText())
+        # An ID, or a keyword read as one (REDACT).
+        return ast.Literal("ID", ctx.getText())
 
     def _options(self, ctx):
         """The OPTIONS setting list for a statement, or None when absent."""

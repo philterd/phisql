@@ -177,7 +177,8 @@ public sealed class Parser
                 return new Literal { Kind = LiteralKind.Numeric, Text = ctx.NUMERIC_LITERAL().GetText() };
             if (ctx.BOOLEAN_LITERAL() is not null)
                 return new Literal { Kind = LiteralKind.Boolean, Text = ctx.BOOLEAN_LITERAL().GetText() };
-            return new Literal { Kind = LiteralKind.Id, Text = ctx.ID().GetText() };
+            // An ID, or a keyword read as one (REDACT).
+            return new Literal { Kind = LiteralKind.Id, Text = ctx.GetText() };
         }
 
         public override object? VisitOptionsClause(PhiSQLParser.OptionsClauseContext ctx)

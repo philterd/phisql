@@ -26,7 +26,9 @@ import tools.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -172,6 +174,7 @@ public final class Compiler {
         Set<String> columnStrategies = new HashSet<>(catalog.strategyEnums());
         columnStrategies.removeAll(restricted.keySet());
         validateTabular(policyJson, columnStrategies, restricted);
+        validateShiftKeys(policyJson);
 
         // DESCRIPTION travels in the policy itself, so it survives export and sharing.
         // It stays on CompileResult as well for callers that write it elsewhere.
@@ -391,6 +394,79 @@ public final class Compiler {
 
     private static boolean isWholeNumber(JsonNode value, int minimum) {
         return value.isIntegralNumber() && value.canConvertToLong() && value.asLong() >= minimum;
+    }
+
+    // The SHIFT arguments a keyed shift cannot be combined with, by Phileas field.
+    private static final Map<String, String> FIXED_SHIFT_FIELDS = new LinkedHashMap<>(Map.of(
+            "shiftDays", "days", "shiftMonths", "months", "shiftYears", "years", "shiftRandom", "random"));
+
+    /**
+     * Checks each keyed date shift (SHIFT with key) against the rest of the
+     * policy, which the schema cannot: the filter it names must be configured,
+     * and the classification it names must be a custom identifier's. Runs
+     * after every statement, once {@code identifiers} is complete.
+     */
+    private static void validateShiftKeys(ObjectNode policyJson) {
+        JsonNode identifiers = policyJson.path("identifiers");
+        JsonNode strategies = identifiers.path("date").path("dateFilterStrategies");
+        if (!strategies.isArray()) {
+            return;
+        }
+        for (JsonNode strategy : strategies) {
+            if (!strategy.isObject() || !strategy.has("shiftKey")) {
+                continue;
+            }
+            JsonNode shiftKey = strategy.get("shiftKey");
+            if (!"SHIFT".equals(strategy.path("strategy").asText(null))) {
+                throw new CompileException(strategy.path("strategy").asText() + " does not take a key; only SHIFT does");
+            }
+            if (!shiftKey.isObject()) {
+                throw new CompileException("SHIFT key settings must be a setting list");
+            }
+            List<String> combined = new ArrayList<>();
+            for (Map.Entry<String, String> fixed : FIXED_SHIFT_FIELDS.entrySet()) {
+                if (strategy.has(fixed.getKey())) {
+                    combined.add(fixed.getValue());
+                }
+            }
+            if (!combined.isEmpty()) {
+                throw new CompileException("SHIFT with key cannot also take " + String.join(", ", combined));
+            }
+            boolean hasFilter = shiftKey.has("filter");
+            boolean hasClassification = shiftKey.has("classification");
+            if (hasFilter == hasClassification) {
+                throw new CompileException("SHIFT with key needs exactly one of filter and classification, and has "
+                        + (hasFilter ? "both" : "neither"));
+            }
+            JsonNode key = shiftKey.path("key");
+            if (!key.isTextual() || key.asText().isEmpty()) {
+                throw new CompileException("SHIFT needs a non-empty key with filter or classification");
+            }
+            JsonNode minDays = shiftKey.path("minDays");
+            JsonNode maxDays = shiftKey.path("maxDays");
+            if (!isWholeNumber(minDays, 1) || !isWholeNumber(maxDays, 1)) {
+                throw new CompileException("SHIFT with key needs min_days and max_days, each at least 1");
+            }
+            if (minDays.asLong() > maxDays.asLong()) {
+                throw new CompileException("SHIFT min_days (" + minDays.asLong() + ") is greater than max_days ("
+                        + maxDays.asLong() + ")");
+            }
+            if (hasFilter && !identifiers.has(shiftKey.get("filter").asText())) {
+                throw new CompileException("SHIFT filter " + shiftKey.get("filter").asText()
+                        + " is not redacted by the policy; add a statement for it");
+            }
+            if (hasClassification) {
+                String classification = shiftKey.get("classification").asText();
+                boolean defined = false;
+                for (JsonNode identifier : identifiers.path("identifiers")) {
+                    defined |= classification.equals(identifier.path("classification").asText(null));
+                }
+                if (!defined) {
+                    throw new CompileException("SHIFT classification '" + classification
+                            + "' is not a custom identifier the policy defines");
+                }
+            }
+        }
     }
 
     /**
@@ -1096,18 +1172,27 @@ public final class Compiler {
         String text = literal.getText();
         String type = arg.type() == null ? "string" : arg.type();
 
+        // A dotted field (shiftKey.key) sets a property of an object property.
+        String[] path = arg.phileasField().split("\\.");
+        ObjectNode target = strategyObj;
+        for (int i = 0; i < path.length - 1; i++) {
+            target = getOrCreateObject(target, path[i]);
+        }
+        String field = path[path.length - 1];
+
         switch (type) {
-            case "string" -> strategyObj.put(arg.phileasField(), parseStringLiteral(text));
-            case "integer" -> strategyObj.put(arg.phileasField(), Integer.parseInt(text));
-            case "boolean" -> strategyObj.put(arg.phileasField(), Boolean.parseBoolean(text));
-            case "enum" -> {
+            case "string" -> target.put(field, parseStringLiteral(text));
+            case "integer" -> target.put(field, Integer.parseInt(text));
+            case "boolean" -> target.put(field, Boolean.parseBoolean(text));
+            case "enum", "entity" -> {
                 String value = stripQuotesIfPresent(text).toUpperCase(Locale.ROOT);
                 if (!arg.enumValues().contains(value)) {
                     throw new CompileException(
                             "Argument '" + arg.name() + "' must be one of "
                                     + arg.enumValues() + "; got '" + value + "'");
                 }
-                strategyObj.put(arg.phileasField(), value);
+                // An entity argument is written as the entity type's Phileas key.
+                target.put(field, type.equals("entity") ? catalog.getEntity(value).phileasField() : value);
             }
             default -> throw new CompileException("Unsupported argument type: " + type);
         }

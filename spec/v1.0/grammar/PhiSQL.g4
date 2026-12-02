@@ -288,11 +288,11 @@ strategyArgs
     ;
 
 // A strategy argument name is normally an identifier, but a few keyword tokens
-// are also valid Phileas strategy property names and must be usable here without
-// quoting (e.g. MAP_REPLACE's "generator", "type"). ANTLR still exposes the
+// are also valid argument names and must be usable here without quoting (e.g.
+// MAP_REPLACE's "generator", "type", and SHIFT's "key"). ANTLR still exposes the
 // matched token's text through the argName label.
 namedArg
-    : argName=(ID | GENERATOR | TYPE) '=' settingValue
+    : argName=(ID | GENERATOR | TYPE | KEY) '=' settingValue
     ;
 
 predicate
@@ -318,11 +318,14 @@ stringList
 // where DOCUMENT and CONTEXT are valid enum values from strategies.yaml).
 // The compiler validates that bare identifiers correspond to enum values
 // declared in the strategy catalog for the relevant argument.
+// REDACT is a keyword, and also an enum value of SHIFT's when_missing and
+// when_ambiguous; as a value it is read as a bare identifier.
 literal
     : STRING_LITERAL
     | NUMERIC_LITERAL
     | BOOLEAN_LITERAL
     | ID
+    | REDACT
     ;
 
 // ============================================================================

@@ -463,8 +463,8 @@ def page_strategies(cat: dict) -> str:
             out += "|---|---|---|---|\n"
             for a in args:
                 typ = a["type"]
-                if typ == "enum":
-                    typ = "enum: " + ", ".join(a.get("enum_values", []))
+                if typ in ("enum", "entity"):
+                    typ = typ + ": " + ", ".join(a.get("enum_values", []))
                 req = "yes" if a.get("required") else "no"
                 out += (
                     f"| `{a['name']}` | {typ} | {req} | "

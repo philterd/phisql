@@ -179,6 +179,7 @@ class Compiler:
         # Strategy enum -> kind, for the strategies a whole-column rule cannot use.
         restricted = {**{e: "date-only" for e in date_only}, **{e: "ZIP code-only" for e in zip_code_only}}
         _validate_tabular(policy_json, self._catalog.strategy_enums() - set(restricted), restricted)
+        _validate_shift_keys(policy_json)
 
         # DESCRIPTION travels in the policy itself, so it survives export and sharing.
         # It stays on CompileResult as well for callers that write it elsewhere.
@@ -527,19 +528,26 @@ class Compiler:
         text = literal.text
         arg_type = arg.type or "string"
 
+        # A dotted field (shiftKey.key) sets a property of an object property.
+        *parents, field = arg.phileas_field.split(".")
+        target = strategy_obj
+        for parent in parents:
+            target = _get_or_create_object(target, parent)
+
         if arg_type == "string":
-            strategy_obj[arg.phileas_field] = _parse_string_literal(text)
+            target[field] = _parse_string_literal(text)
         elif arg_type == "integer":
-            strategy_obj[arg.phileas_field] = int(text)
+            target[field] = int(text)
         elif arg_type == "boolean":
-            strategy_obj[arg.phileas_field] = text.lower() == "true"
-        elif arg_type == "enum":
+            target[field] = text.lower() == "true"
+        elif arg_type in ("enum", "entity"):
             value = _strip_quotes_if_present(text).upper()
             if value not in arg.enum_values:
                 raise CompileException(
                     f"Argument '{arg.name}' must be one of "
                     f"{list(arg.enum_values)}; got '{value}'")
-            strategy_obj[arg.phileas_field] = value
+            # An entity argument is written as the entity type's Phileas key.
+            target[field] = self._catalog.get_entity(value).phileas_field if arg_type == "entity" else value
         else:
             raise CompileException("Unsupported argument type: " + arg_type)
 
@@ -880,6 +888,54 @@ _COLUMN_ACTIONS = ("redact", "ignore", "filter")
 
 def _is_whole_number(value, minimum: int) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= minimum
+
+
+# The SHIFT arguments a keyed shift cannot be combined with, by Phileas field.
+_FIXED_SHIFT_FIELDS = {"shiftDays": "days", "shiftMonths": "months", "shiftYears": "years", "shiftRandom": "random"}
+
+
+def _validate_shift_keys(policy_json: dict) -> None:
+    """Checks each keyed date shift (SHIFT with key) against the rest of the policy,
+    which the schema cannot: the filter it names must be configured, and the
+    classification it names must be a custom identifier's. Runs after every
+    statement, once identifiers is complete."""
+    identifiers = policy_json.get("identifiers") or {}
+    date = identifiers.get("date")
+    strategies = date.get("dateFilterStrategies") if isinstance(date, dict) else None
+    for strategy in strategies or []:
+        if not isinstance(strategy, dict) or "shiftKey" not in strategy:
+            continue
+        shift_key = strategy["shiftKey"]
+        if strategy.get("strategy") != "SHIFT":
+            raise CompileException(f"{strategy.get('strategy')} does not take a key; only SHIFT does")
+        if not isinstance(shift_key, dict):
+            raise CompileException("SHIFT key settings must be a setting list")
+        combined = [arg for field, arg in _FIXED_SHIFT_FIELDS.items() if field in strategy]
+        if combined:
+            raise CompileException(f"SHIFT with key cannot also take {', '.join(combined)}")
+        has_filter = "filter" in shift_key
+        has_classification = "classification" in shift_key
+        if has_filter == has_classification:
+            raise CompileException(
+                "SHIFT with key needs exactly one of filter and classification, and has "
+                + ("both" if has_filter else "neither"))
+        key = shift_key.get("key")
+        if not isinstance(key, str) or not key:
+            raise CompileException("SHIFT needs a non-empty key with filter or classification")
+        min_days = shift_key.get("minDays")
+        max_days = shift_key.get("maxDays")
+        if not _is_whole_number(min_days, 1) or not _is_whole_number(max_days, 1):
+            raise CompileException("SHIFT with key needs min_days and max_days, each at least 1")
+        if min_days > max_days:
+            raise CompileException(f"SHIFT min_days ({min_days}) is greater than max_days ({max_days})")
+        if has_filter and shift_key["filter"] not in identifiers:
+            raise CompileException(
+                f"SHIFT filter {shift_key['filter']} is not redacted by the policy; add a statement for it")
+        if has_classification and not any(
+                isinstance(i, dict) and i.get("classification") == shift_key["classification"]
+                for i in identifiers.get("identifiers") or []):
+            raise CompileException(
+                f"SHIFT classification '{shift_key['classification']}' is not a custom identifier the policy defines")
 
 
 def _validate_tabular(policy_json: dict, column_strategies: set, restricted: dict) -> None:

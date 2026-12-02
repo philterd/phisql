@@ -1,0 +1,2 @@
+REDACT SSN WITH REDACT;
+REDACT DATE WITH SHIFT(filter=SSN, min_days=30, max_days=365);

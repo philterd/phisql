@@ -1,0 +1,24 @@
+{
+  "identifiers": {
+    "ssn": {
+      "ssnFilterStrategies": [
+        {
+          "strategy": "REDACT"
+        }
+      ]
+    },
+    "date": {
+      "dateFilterStrategies": [
+        {
+          "strategy": "SHIFT",
+          "shiftKey": {
+            "key": "env:DATE_SHIFT_KEY",
+            "filter": "ssn",
+            "minDays": 30,
+            "maxDays": 365
+          }
+        }
+      ]
+    }
+  }
+}

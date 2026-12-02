@@ -1,0 +1,2 @@
+REDACT ZIP_CODE WITH REDACT;
+REDACT DATE WITH SHIFT(key='env:DATE_SHIFT_KEY', filter=ZIP_CODE, min_days=30, max_days=365);

@@ -27,9 +27,13 @@
 #                   passed-through name is not a property of that definition,
 #                   matched case-sensitively; the output is not changed.
 #       name       : PhiSQL argument name (case-insensitive).
-#       phileas_field : the property name on the strategy object.
-#       type       : "string" | "integer" | "boolean" | "enum"
-#       enum_values : optional, for type=enum.
+#       phileas_field : the property name on the strategy object. A dotted
+#                   name (shiftKey.key) sets a property of an object property,
+#                   creating the object when it is absent.
+#       type       : "string" | "integer" | "boolean" | "enum" | "entity"
+#       enum_values : for type=enum, the allowed values. For type=entity, the
+#                   entity type names allowed (entity-types.yaml); the value is
+#                   written as the entity type's phileas_field (SSN as ssn).
 #     description : human-readable description (informative).
 
 version: v1.0
@@ -116,8 +120,13 @@ strategies:
     phileas_enum: SHIFT
     phileas_strategy_def: dateFilterStrategy
     description: >
-      Shift a detected date by a fixed offset, or by a random offset when
-      random=TRUE. DATE entities only.
+      Shift a detected date by a fixed offset, by a random offset when
+      random=TRUE, or, with key, by an offset computed from an identifier
+      found with the date (shiftKey in the schema). With key, exactly one of
+      filter and classification, and min_days and max_days, are required;
+      days, months, years, and random cannot be given; the filter named must
+      be redacted by the policy, and the classification named must be a
+      custom identifier the policy defines. DATE entities only.
     args:
       - name: days
         phileas_field: shiftDays
@@ -131,6 +140,30 @@ strategies:
       - name: random
         phileas_field: shiftRandom
         type: boolean
+      - name: key
+        phileas_field: shiftKey.key
+        type: string
+      - name: filter
+        phileas_field: shiftKey.filter
+        type: entity
+        enum_values: [SSN, ITIN, CANADA_SIN, MEDICAL_RECORD_NUMBER, HEALTH_PLAN_MEMBER_ID, MBI, DRIVERS_LICENSE, PASSPORT_NUMBER]
+      - name: classification
+        phileas_field: shiftKey.classification
+        type: string
+      - name: min_days
+        phileas_field: shiftKey.minDays
+        type: integer
+      - name: max_days
+        phileas_field: shiftKey.maxDays
+        type: integer
+      - name: when_missing
+        phileas_field: shiftKey.whenMissing
+        type: enum
+        enum_values: [REDACT]
+      - name: when_ambiguous
+        phileas_field: shiftKey.whenAmbiguous
+        type: enum
+        enum_values: [REDACT, FIRST]
 
   - name: RELATIVE
     phileas_enum: RELATIVE

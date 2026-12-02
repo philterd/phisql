@@ -1,0 +1,17 @@
+-- Keyed date shift. Every date in a document moves by one offset computed from
+-- the medical record number found in the same document, with HMAC-SHA256 under
+-- a secret key read from the DATE_SHIFT_KEY environment variable, so one
+-- patient's dates move by the same number of days in every document, forward
+-- or back by 30 to 365 days, and different patients' dates by different amounts.
+-- Dates in a document with no medical record number, or with two different
+-- ones, are redacted. filter= names a built-in filter instead, such as SSN.
+-- Added to schema 1.4.0 as shiftKey on dateFilterStrategy.
+-- Compiles to keyed-date-shift.json.
+
+POLICY keyed_date_shift;
+
+DEFINE IDENTIFIER 'mrn' MATCHING '\bMRN[\s:#]*\d{5,}\b' CASE INSENSITIVE
+  WITH REDACT(format='[MRN]');
+
+REDACT DATE WITH SHIFT(key='env:DATE_SHIFT_KEY', classification='mrn', min_days=30, max_days=365,
+                       when_missing=REDACT, when_ambiguous=REDACT);

@@ -182,6 +182,7 @@ public sealed class Compiler
         var columnStrategies = new HashSet<string>(_catalog.StrategyEnums());
         columnStrategies.ExceptWith(restricted.Keys);
         ValidateTabular(policyJson, columnStrategies, restricted);
+        ValidateShiftKeys(policyJson);
 
         // DESCRIPTION travels in the policy itself, so it survives export and sharing.
         // It stays on CompileResult as well for callers that write it elsewhere.
@@ -399,6 +400,53 @@ public sealed class Compiler
         else if (v.TryGetValue(out int asInt)) number = asInt;
         else return false;
         return number >= minimum;
+    }
+
+    // The SHIFT arguments a keyed shift cannot be combined with, by Phileas field.
+    private static readonly (string Field, string Arg)[] FixedShiftFields =
+        { ("shiftDays", "days"), ("shiftMonths", "months"), ("shiftYears", "years"), ("shiftRandom", "random") };
+
+    // Checks each keyed date shift (SHIFT with key) against the rest of the policy,
+    // which the schema cannot: the filter it names must be configured, and the
+    // classification it names must be a custom identifier's. Runs after every
+    // statement, once identifiers is complete.
+    private static void ValidateShiftKeys(JsonObject policyJson)
+    {
+        if (policyJson["identifiers"] is not JsonObject identifiers) return;
+        if (identifiers["date"] is not JsonObject date || date["dateFilterStrategies"] is not JsonArray strategies) return;
+        foreach (JsonNode? node in strategies)
+        {
+            if (node is not JsonObject strategy || !strategy.ContainsKey("shiftKey")) continue;
+            string? name = AsString(strategy["strategy"]);
+            if (name != "SHIFT") throw new CompileException($"{name} does not take a key; only SHIFT does");
+            if (strategy["shiftKey"] is not JsonObject shiftKey)
+                throw new CompileException("SHIFT key settings must be a setting list");
+            var combined = FixedShiftFields.Where(f => strategy.ContainsKey(f.Field)).Select(f => f.Arg).ToList();
+            if (combined.Count > 0)
+                throw new CompileException("SHIFT with key cannot also take " + string.Join(", ", combined));
+            bool hasFilter = shiftKey.ContainsKey("filter");
+            bool hasClassification = shiftKey.ContainsKey("classification");
+            if (hasFilter == hasClassification)
+                throw new CompileException("SHIFT with key needs exactly one of filter and classification, and has "
+                    + (hasFilter ? "both" : "neither"));
+            if (AsString(shiftKey["key"]) is not { Length: > 0 })
+                throw new CompileException("SHIFT needs a non-empty key with filter or classification");
+            if (!IsWholeNumber(shiftKey["minDays"], 1, out long minDays) || !IsWholeNumber(shiftKey["maxDays"], 1, out long maxDays))
+                throw new CompileException("SHIFT with key needs min_days and max_days, each at least 1");
+            if (minDays > maxDays)
+                throw new CompileException($"SHIFT min_days ({minDays}) is greater than max_days ({maxDays})");
+            if (hasFilter && AsString(shiftKey["filter"]) is { } filter && !identifiers.ContainsKey(filter))
+                throw new CompileException($"SHIFT filter {filter} is not redacted by the policy; add a statement for it");
+            if (hasClassification)
+            {
+                string? classification = AsString(shiftKey["classification"]);
+                bool defined = identifiers["identifiers"] is JsonArray custom && custom.Any(i =>
+                    i is JsonObject o && AsString(o["classification"]) == classification);
+                if (!defined)
+                    throw new CompileException(
+                        $"SHIFT classification '{classification}' is not a custom identifier the policy defines");
+            }
+        }
     }
 
     // Checks the tabular sheets here rather than leaving it to schema validation,
@@ -921,18 +969,26 @@ public sealed class Compiler
     {
         string text = literal.Text;
         string type = arg.Type ?? "string";
+
+        // A dotted field (shiftKey.key) sets a property of an object property.
+        string[] path = arg.PhileasField!.Split('.');
+        JsonObject target = strategyObj;
+        for (int i = 0; i < path.Length - 1; i++) target = GetOrCreateObject(target, path[i]);
+        string field = path[^1];
+
         switch (type)
         {
             case "string":
-                strategyObj[arg.PhileasField!] = ParseStringLiteral(text);
+                target[field] = ParseStringLiteral(text);
                 break;
             case "integer":
-                strategyObj[arg.PhileasField!] = long.Parse(text, CultureInfo.InvariantCulture);
+                target[field] = long.Parse(text, CultureInfo.InvariantCulture);
                 break;
             case "boolean":
-                strategyObj[arg.PhileasField!] = string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);
+                target[field] = string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);
                 break;
             case "enum":
+            case "entity":
                 string val = StripQuotesIfPresent(text).ToUpperInvariant();
                 if (!arg.EnumValues.Contains(val))
                 {
@@ -940,7 +996,8 @@ public sealed class Compiler
                         $"Argument '{arg.Name}' must be one of [" +
                         string.Join(", ", arg.EnumValues) + $"]; got '{val}'");
                 }
-                strategyObj[arg.PhileasField!] = val;
+                // An entity argument is written as the entity type's Phileas key.
+                target[field] = type == "entity" ? _catalog.GetEntity(val)!.PhileasField : val;
                 break;
             default:
                 throw new CompileException("Unsupported argument type: " + type);

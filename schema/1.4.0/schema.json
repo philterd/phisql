@@ -1391,11 +1391,114 @@
           "type": "boolean",
           "default": false
         },
+        "shiftKey": {
+          "description": "Shifts every date by an offset computed from an identifier of the document's subject under a secret key (SHIFT strategy), so one subject's dates move by the same number of days in every document and different subjects' dates by different amounts. See dateShiftKey. Cannot be combined with shiftDays, shiftMonths, shiftYears, or shiftRandom, and applies only to the SHIFT strategy.",
+          "$ref": "#/$defs/dateShiftKey"
+        },
         "color": {
           "description": "Optional color of the bar drawn over a span redacted by this strategy when rendering a PDF or image. Overrides the policy-wide config.pdf.redactionColor for spans this strategy redacts; when unset, the policy-wide color (default black) applies. Accepts a named color (black, white, red, orange, yellow, green, blue, gray) or a 6-digit hex string matching ^#[0-9A-Fa-f]{6}$ (e.g. '#ff8800'); an unrecognized or malformed value renders as black. Has no effect on text redaction.",
           "type": "string"
         }
+      },
+      "dependentSchemas": {
+        "shiftKey": {
+          "required": [
+            "strategy"
+          ],
+          "properties": {
+            "strategy": {
+              "const": "SHIFT"
+            },
+            "shiftDays": {
+              "const": 0
+            },
+            "shiftMonths": {
+              "const": 0
+            },
+            "shiftYears": {
+              "const": 0
+            },
+            "shiftRandom": {
+              "const": false
+            }
+          }
+        }
       }
+    },
+    "dateShiftKey": {
+      "description": "A keyed date shift. Every date in a unit of a document is moved by one offset, computed from the value of an identifier found in the same unit under a secret key. A unit is the whole document, including an email's attachments and an Office document's embedded files, except that each row of a CSV document or an Excel worksheet is a unit of its own; a date in a workbook's content outside its cells is in no unit. The value is read from the original text, before any strategy runs, so the identifier is still handled by its own strategies. Ignored values do not count. The value is normalized: it is first converted with Unicode NFKC; then a value of ssn, itin, or canadaSin keeps only the ASCII digits 0 to 9; a value of medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, or passportNumber is upper-cased, with spaces (U+0020) and hyphens (U+002D) removed; and a custom identifier's value has surrounding whitespace removed, and is lowercased when every custom identifier with the classification has caseSensitive false. Values are compared after normalization. The offset is computed from the normalized value: compute HMAC-SHA256 of the value's UTF-8 bytes with the key's UTF-8 bytes as the HMAC key; read the first 8 bytes of the result as a big-endian unsigned integer n; let w = maxDays - minDays + 1; the offset is minDays + (n mod w) days, negated when n div w (integer division) is odd. For example, with the key test-key, minDays 1, and maxDays 365, the SSN 123-45-6789 (normalized 123456789) gives an offset of 332 days, and 234-56-7890 gives -6 days. Exactly one of filter and classification is required. The filter named must be configured in the policy's identifiers, and a custom identifier with the classification named must be defined in them; a runtime rejects a policy where either is not. minDays must not be greater than maxDays; a runtime rejects a policy where it is.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "filter": {
+          "description": "The built-in filter whose values identify the subject, by its key under identifiers. Only filters that identify one subject may be named.",
+          "type": "string",
+          "enum": [
+            "ssn",
+            "itin",
+            "canadaSin",
+            "medicalRecordNumber",
+            "healthPlanMemberId",
+            "mbi",
+            "driversLicense",
+            "passportNumber"
+          ]
+        },
+        "classification": {
+          "description": "The classification of a custom identifier in identifiers.identifiers whose values identify the subject. Several custom identifiers with the same classification share one set of values.",
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "description": "The secret key. A value of the form env:NAME is read from the environment variable NAME, as the crypto and FPE keys are; a runtime rejects a policy whose variable is not set or is empty. Anyone with the key and a subject's identifier can compute that subject's offset.",
+          "type": "string",
+          "minLength": 1
+        },
+        "minDays": {
+          "description": "The fewest days a date is moved. The offset is in [-maxDays, -minDays] or [minDays, maxDays].",
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxDays": {
+          "description": "The most days a date is moved. Must not be less than minDays.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "whenMissing": {
+          "description": "What happens to a date when no value of the identifier is found in its unit, or the date is in no unit: REDACT redacts it as the REDACT strategy does.",
+          "type": "string",
+          "enum": [
+            "REDACT"
+          ],
+          "default": "REDACT"
+        },
+        "whenAmbiguous": {
+          "description": "What happens to a date when two or more different values of the identifier are found in its unit: REDACT redacts it as the REDACT strategy does, and FIRST shifts it by the offset of the first value found.",
+          "type": "string",
+          "enum": [
+            "REDACT",
+            "FIRST"
+          ],
+          "default": "REDACT"
+        }
+      },
+      "required": [
+        "key",
+        "minDays",
+        "maxDays"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "filter"
+          ]
+        },
+        {
+          "required": [
+            "classification"
+          ]
+        }
+      ]
     },
     "generators": {
       "description": "Map of generator name to its definition. A MAP_REPLACE strategy references a generator by name to produce a replacement for a detected value absent from its lookup table.",

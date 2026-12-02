@@ -1,0 +1,4 @@
+REDACT SSN WITH REDACT;
+DEFINE IDENTIFIER 'mrn' MATCHING '\bMRN[\s:#]*\d{5,}\b' CASE INSENSITIVE
+  WITH REDACT(format='[MRN]');
+REDACT DATE WITH SHIFT(key='env:DATE_SHIFT_KEY', filter=SSN, classification='mrn', min_days=30, max_days=365);
