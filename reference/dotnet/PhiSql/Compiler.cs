@@ -787,6 +787,9 @@ public sealed class Compiler
 
     // --- REDACT --------------------------------------------------------------
 
+    // Compiles a REDACT statement. Without WITH, each entity's filter is created with
+    // no strategies, which every runtime redacts with the default format, and
+    // strategies from other statements are left as they are (RFC #106).
     private void CompileRedact(RedactStmt ctx, JsonObject identifiers)
     {
         JsonObject? strategyJson = null;
@@ -795,12 +798,17 @@ public sealed class Compiler
             strategyJson = BuildStrategyObject(ctx.Strategy);
             if (ctx.Predicate is not null) strategyJson["condition"] = CompilePredicate(ctx.Predicate);
         }
+        else if (ctx.Predicate is not null)
+        {
+            throw new CompileException("REDACT without WITH cannot have a WHERE clause: a condition belongs to a strategy, so write WITH REDACT WHERE ... or name another strategy");
+        }
         foreach (IEntityType entity in ctx.Entities)
         {
             if (strategyJson is not null)
                 AppendStrategy(identifiers, entity, (JsonObject)strategyJson.DeepClone());
+            JsonObject filter = ResolveFilterNode(identifiers, entity);
             if (ctx.Options is not null)
-                ApplyOptions(ResolveFilterNode(identifiers, entity), ctx.Options);
+                ApplyOptions(filter, ctx.Options);
         }
     }
 

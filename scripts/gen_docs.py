@@ -265,7 +265,10 @@ def page_verbs(rules: dict[str, str], examples: list[dict]) -> str:
          "tabular column settings."),
         ("redact", "REDACT", ["redact stmt"],
          "Applies a strategy to one or more entity types, optionally gated by "
-         "a `WHERE` predicate and tuned with per-filter `OPTIONS`."),
+         "a `WHERE` predicate and tuned with per-filter `OPTIONS`. Without "
+         "`WITH`, each entity's filter is created with no strategies and is "
+         "redacted with the default format, unless another statement gives it "
+         "a strategy. `WHERE` requires `WITH`."),
         ("deidentify", "DEIDENTIFY", ["deidentify stmt", "entity assignment"],
          "Assigns a strategy to each of several entity types in one statement "
          "using `<entity> AS <strategy>` pairs."),
@@ -488,7 +491,8 @@ def page_predicates(cat: dict) -> str:
         "strategy has a condition and none is satisfied, the value is left "
         "unchanged, not redacted. For example, `REDACT SSN WITH LAST_4 WHERE "
         "CONFIDENCE > 0.9;` on its own leaves lower-confidence SSNs as they "
-        "are; add `REDACT SSN WITH REDACT;` after it to redact them.\n\n"
+        "are; add `REDACT SSN WITH REDACT;` after it to redact them. A bare "
+        "`REDACT SSN;` does not, because it adds no strategy.\n\n"
     )
     compose = cat.get("compose", {})
     ops = ", ".join(f"`{o['logical']}`" for o in compose.get("operators", []))

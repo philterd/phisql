@@ -934,6 +934,11 @@ public final class Compiler {
     // REDACT
     // ------------------------------------------------------------------
 
+    /**
+     * Compiles a REDACT statement. Without WITH, each entity's filter is created
+     * with no strategies, which every runtime redacts with the default format,
+     * and strategies from other statements are left as they are (RFC #106).
+     */
     private void compileRedact(PhiSQLParser.RedactStmtContext ctx, ObjectNode identifiers) {
         ObjectNode strategyJson = null;
         if (ctx.strategyExpr() != null) {
@@ -941,13 +946,16 @@ public final class Compiler {
             if (ctx.predicate() != null) {
                 strategyJson.put("condition", compilePredicate(ctx.predicate()));
             }
+        } else if (ctx.predicate() != null) {
+            throw new CompileException("REDACT without WITH cannot have a WHERE clause: a condition belongs to a strategy, so write WITH REDACT WHERE ... or name another strategy");
         }
         for (PhiSQLParser.EntityTypeContext entityCtx : ctx.entityList().entityType()) {
             if (strategyJson != null) {
                 appendStrategy(identifiers, entityCtx, strategyJson.deepCopy());
             }
+            ObjectNode filter = resolveFilterNode(identifiers, entityCtx);
             if (ctx.optionsClause() != null) {
-                applyOptions(resolveFilterNode(identifiers, entityCtx), ctx.optionsClause());
+                applyOptions(filter, ctx.optionsClause());
             }
         }
     }

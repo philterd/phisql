@@ -112,6 +112,10 @@ optionsClause
     : OPTIONS '(' settingList ')'
     ;
 
+// Applies a strategy to the listed entity types. Without WITH, each entity's
+// filter is created with no strategies, which a runtime redacts with the
+// default format; strategies other statements give the entity are unchanged.
+// WHERE requires WITH, since a condition belongs to a strategy.
 redactStmt
     : REDACT entityList (WITH strategyExpr)? (WHERE predicate)? optionsClause?
     ;

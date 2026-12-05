@@ -1,0 +1,7 @@
+{
+  "identifiers": {
+    "ssn": {
+      "windowSize": 5
+    }
+  }
+}

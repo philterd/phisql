@@ -325,16 +325,22 @@ class Compiler:
     # --- REDACT --------------------------------------------------------------
 
     def _compile_redact(self, ctx: ast.RedactStmt, identifiers: dict):
+        """Compiles a REDACT statement. Without WITH, each entity's filter is created
+        with no strategies, which every runtime redacts with the default format, and
+        strategies from other statements are left as they are (RFC #106)."""
         strategy_json = None
         if ctx.strategy is not None:
             strategy_json = self._build_strategy_object(ctx.strategy)
             if ctx.predicate is not None:
                 strategy_json["condition"] = self._compile_predicate(ctx.predicate)
+        elif ctx.predicate is not None:
+            raise CompileException("REDACT without WITH cannot have a WHERE clause: a condition belongs to a strategy, so write WITH REDACT WHERE ... or name another strategy")
         for entity in ctx.entities:
             if strategy_json is not None:
                 self._append_strategy(identifiers, entity, copy.deepcopy(strategy_json))
+            filter_node = self._resolve_filter_node(identifiers, entity)
             if ctx.options is not None:
-                self._apply_options(self._resolve_filter_node(identifiers, entity), ctx.options)
+                self._apply_options(filter_node, ctx.options)
 
     # --- DEIDENTIFY ----------------------------------------------------------
 

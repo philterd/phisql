@@ -67,6 +67,10 @@ redact stmt      = "REDACT" , entity list
                  , [ "WITH" , strategy expr ]
                  , [ "WHERE" , predicate ]
                  , [ options clause ] ;
+(* Without WITH, each entity's filter is created with no strategies, which a
+   runtime redacts with the default format; strategies other statements give
+   the entity are unchanged. WHERE requires WITH, since a condition belongs to
+   a strategy, and a compiler rejects WHERE without it. *)
 
 deidentify stmt  = "DEIDENTIFY" , entity assignment
                  , { "," , entity assignment } ;
