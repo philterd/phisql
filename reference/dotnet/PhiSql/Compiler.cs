@@ -394,7 +394,18 @@ public sealed class Compiler
 
     private static readonly string[] SheetSettings =
         { "worksheet", "headerRows", "unlistedColumns", "unlistedStrategies", "columns" };
-    private static readonly string[] ColumnSettings = { "header", "index", "action", "strategies", "filters" };
+    private static readonly string[] ColumnSettings = { "header", "index", "action", "strategies", "filters", "filterType" };
+    // The identifiers keys a redact column rule's filterType can name: every key that
+    // holds a single filter (not pheyes, identifiers, dictionaries, or sections).
+    private static readonly HashSet<string> ColumnFilterTypes = new()
+    {
+        "age", "bankRoutingNumber", "bitcoinAddress", "canadaSin", "city", "county",
+        "creditCard", "currency", "date", "deaNumber", "deviceIdentifier", "driversLicense",
+        "ein", "emailAddress", "firstName", "healthPlanMemberId", "hospital", "ibanCode",
+        "ipAddress", "itin", "macAddress", "mbi", "medicalRecordNumber", "npi",
+        "passportNumber", "person", "phoneNumber", "phoneNumberExtension", "ssn", "state",
+        "streetAddress", "surname", "trackingNumber", "url", "vin", "zipCode",
+    };
 
     private static bool IsWholeNumber(JsonNode? node, long minimum, out long number)
     {
@@ -626,6 +637,13 @@ public sealed class Compiler
         else if (column.ContainsKey("filters"))
         {
             throw new CompileException("filters apply only to a filter column rule");
+        }
+        if (column.TryGetPropertyValue("filterType", out JsonNode? filterType))
+        {
+            if (action != "redact")
+                throw new CompileException("filterType applies only to a redact column rule");
+            if (AsString(filterType) is not { } name || !ColumnFilterTypes.Contains(name))
+                throw new CompileException("tabular column filterType must be the identifiers key of a single filter, such as ssn or driversLicense: " + Json(filterType));
         }
         return index;
     }

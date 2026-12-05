@@ -392,9 +392,19 @@ public final class Compiler {
 
     private static final Set<String> SHEET_SETTINGS =
             Set.of("worksheet", "headerRows", "unlistedColumns", "unlistedStrategies", "columns");
-    private static final Set<String> COLUMN_SETTINGS = Set.of("header", "index", "action", "strategies", "filters");
+    private static final Set<String> COLUMN_SETTINGS =
+            Set.of("header", "index", "action", "strategies", "filters", "filterType");
     private static final Set<String> UNLISTED_COLUMNS = Set.of("identifiers", "ignore", "redact");
     private static final Set<String> COLUMN_ACTIONS = Set.of("redact", "ignore", "filter");
+    // The identifiers keys a redact column rule's filterType can name: every key
+    // that holds a single filter (not pheyes, identifiers, dictionaries, or sections).
+    private static final Set<String> COLUMN_FILTER_TYPES = Set.of(
+            "age", "bankRoutingNumber", "bitcoinAddress", "canadaSin", "city", "county",
+            "creditCard", "currency", "date", "deaNumber", "deviceIdentifier", "driversLicense",
+            "ein", "emailAddress", "firstName", "healthPlanMemberId", "hospital", "ibanCode",
+            "ipAddress", "itin", "macAddress", "mbi", "medicalRecordNumber", "npi",
+            "passportNumber", "person", "phoneNumber", "phoneNumberExtension", "ssn", "state",
+            "streetAddress", "surname", "trackingNumber", "url", "vin", "zipCode");
 
     private static boolean isWholeNumber(JsonNode value, int minimum) {
         return value.isIntegralNumber() && value.canConvertToLong() && value.asLong() >= minimum;
@@ -672,6 +682,15 @@ public final class Compiler {
             }
         } else if (column.has("filters")) {
             throw new CompileException("filters apply only to a filter column rule");
+        }
+        if (column.has("filterType")) {
+            if (!"redact".equals(action)) {
+                throw new CompileException("filterType applies only to a redact column rule");
+            }
+            JsonNode filterType = column.get("filterType");
+            if (!filterType.isString() || !COLUMN_FILTER_TYPES.contains(filterType.asString())) {
+                throw new CompileException("tabular column filterType must be the identifiers key of a single filter, such as ssn or driversLicense: " + filterType);
+            }
         }
     }
 

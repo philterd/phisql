@@ -1,0 +1,10 @@
+CONFIGURE HMAC KEY FROM ENV 'HMAC_KEY';
+CONFIGURE TABULAR SHEET (
+  headerRows = 1,
+  columns = [
+    (header = 'SSN', action = 'redact', filterType = 'ssn',
+     strategies = [(strategy = 'HMAC_SHA256_REPLACE', hmacLength = 16, hmacFormat = '[%t-%h]')]),
+    (header = 'License', action = 'redact', filterType = 'driversLicense',
+     strategies = [(strategy = 'REDACT')])
+  ]
+);

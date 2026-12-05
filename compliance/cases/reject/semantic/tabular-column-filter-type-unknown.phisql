@@ -1,0 +1,1 @@
+CONFIGURE TABULAR SHEET (columns = [(header = 'License', action = 'redact', filterType = 'drivers-license-number', strategies = [(strategy = 'REDACT')])]);

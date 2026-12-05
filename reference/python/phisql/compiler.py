@@ -890,9 +890,19 @@ def _validate_csv(csv: dict) -> None:
 
 
 _SHEET_SETTINGS = ("worksheet", "headerRows", "unlistedColumns", "unlistedStrategies", "columns")
-_COLUMN_SETTINGS = ("header", "index", "action", "strategies", "filters")
+_COLUMN_SETTINGS = ("header", "index", "action", "strategies", "filters", "filterType")
 _UNLISTED_COLUMNS = ("identifiers", "ignore", "redact")
 _COLUMN_ACTIONS = ("redact", "ignore", "filter")
+# The identifiers keys a redact column rule's filterType can name: every key that
+# holds a single filter (not pheyes, identifiers, dictionaries, or sections).
+_COLUMN_FILTER_TYPES = frozenset({
+    "age", "bankRoutingNumber", "bitcoinAddress", "canadaSin", "city", "county",
+    "creditCard", "currency", "date", "deaNumber", "deviceIdentifier", "driversLicense",
+    "ein", "emailAddress", "firstName", "healthPlanMemberId", "hospital", "ibanCode",
+    "ipAddress", "itin", "macAddress", "mbi", "medicalRecordNumber", "npi",
+    "passportNumber", "person", "phoneNumber", "phoneNumberExtension", "ssn", "state",
+    "streetAddress", "surname", "trackingNumber", "url", "vin", "zipCode",
+})
 
 
 def _is_whole_number(value, minimum: int) -> bool:
@@ -1090,6 +1100,13 @@ def _validate_column(column, header_rows: int, identifiers: dict,
                 raise CompileException(f"column filter '{name}' is not defined in identifiers")
     elif "filters" in column:
         raise CompileException("filters apply only to a filter column rule")
+    if "filterType" in column:
+        if action != "redact":
+            raise CompileException("filterType applies only to a redact column rule")
+        filter_type = column["filterType"]
+        if not isinstance(filter_type, str) or filter_type not in _COLUMN_FILTER_TYPES:
+            raise CompileException(
+                "tabular column filterType must be the identifiers key of a single filter, such as ssn or driversLicense: " + json.dumps(filter_type))
 
 
 def _validate_column_strategies(where: str, strategies, column_strategies: set, restricted: dict) -> None:

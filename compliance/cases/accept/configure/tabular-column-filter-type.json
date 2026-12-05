@@ -1,0 +1,37 @@
+{
+  "identifiers": {},
+  "hmac": {
+    "key": "env:HMAC_KEY"
+  },
+  "tabular": {
+    "sheets": [
+      {
+        "headerRows": 1,
+        "columns": [
+          {
+            "header": "SSN",
+            "action": "redact",
+            "filterType": "ssn",
+            "strategies": [
+              {
+                "strategy": "HMAC_SHA256_REPLACE",
+                "hmacLength": 16,
+                "hmacFormat": "[%t-%h]"
+              }
+            ]
+          },
+          {
+            "header": "License",
+            "action": "redact",
+            "filterType": "driversLicense",
+            "strategies": [
+              {
+                "strategy": "REDACT"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -483,7 +483,7 @@
       "required": ["key", "tweak"]
     },
     "hmac": {
-      "description": "Keyed hash settings used by the HMAC_SHA256_REPLACE strategy, which replaces a value with a keyed hash of it, so the same value gets the same token in every document, run, and machine without storing a mapping, and a token cannot be looked up by hashing candidate values without the key. The replacement is computed in four steps. First, the value is normalized with the rules of the keyed date shift (dateShiftKey): it is converted with Unicode NFKC; then a value found by ssn, itin, or canadaSin keeps only the ASCII digits 0 to 9; a value found by medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, or passportNumber is upper-cased, with spaces (U+0020) and hyphens (U+002D) removed; and any other value has surrounding whitespace removed, and a custom identifier's value is then lowercased when every custom identifier with its classification has caseSensitive false. Second, HMAC-SHA256 is computed over the normalized value's UTF-8 bytes, with the key's UTF-8 bytes as the HMAC key. Third, the result is written as lowercase hexadecimal and its first hmacLength characters (default 64) are the token. Fourth, the replacement is hmacFormat (default %h) with its placeholders replaced in one pass, from left to right, so a substituted value is never scanned again: %h by the token; %t by the filter type and %l by the label, as redactionFormat's %t and %l give them (for example ssn, email-address, or person for %t, and a custom identifier's classification for %l), with %l replaced by nothing when there is no label; and any other character, including a % not followed by h, t, or l, is written as it is. A runtime rejects an hmacFormat without %h or with %v when the policy is loaded, since %v would write the original value. For example, with the key test-key, the SSNs 123-45-6789 and 123456789 (both normalized 123456789) are replaced by e14a1195aad4a72f97667b742568d0ee633965278be016a958608e486e3dc662, or by e14a1195aad4a72f with hmacLength 16, and 234-56-7890 by 9fa2a63f39129006175d3eff246f2297260701ac15fe21e066c6e3921021f17a. With hmacLength 16 and hmacFormat [%t-%h], 123-45-6789 found by ssn is replaced by [ssn-e14a1195aad4a72f]. Use a long random key, and not the key of a keyed date shift: that offset is computed from the first 8 bytes of the same HMAC, so a full token made under that key would reveal the offset of the identifier's dates. A runtime rejects a policy that uses HMAC_SHA256_REPLACE without hmac.",
+      "description": "Keyed hash settings used by the HMAC_SHA256_REPLACE strategy, which replaces a value with a keyed hash of it, so the same value gets the same token in every document, run, and machine without storing a mapping, and a token cannot be looked up by hashing candidate values without the key. The replacement is computed in four steps. First, the value is normalized with the rules of the keyed date shift (dateShiftKey): it is converted with Unicode NFKC; then a value found by ssn, itin, or canadaSin keeps only the ASCII digits 0 to 9; a value found by medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, or passportNumber is upper-cased, with spaces (U+0020) and hyphens (U+002D) removed; and any other value has surrounding whitespace removed, and a custom identifier's value is then lowercased when every custom identifier with its classification has caseSensitive false. A data cell a redact column rule replaces (tabularColumn) is normalized as a value found by the filter its filterType names, or as any other value when it has no filterType. Second, HMAC-SHA256 is computed over the normalized value's UTF-8 bytes, with the key's UTF-8 bytes as the HMAC key. Third, the result is written as lowercase hexadecimal and its first hmacLength characters (default 64) are the token. Fourth, the replacement is hmacFormat (default %h) with its placeholders replaced in one pass, from left to right, so a substituted value is never scanned again: %h by the token; %t by the filter type and %l by the label, as redactionFormat's %t and %l give them (for example ssn, email-address, or person for %t, and a custom identifier's classification for %l), with %l replaced by nothing when there is no label; and any other character, including a % not followed by h, t, or l, is written as it is. A runtime rejects an hmacFormat without %h or with %v when the policy is loaded, since %v would write the original value. For example, with the key test-key, the SSNs 123-45-6789 and 123456789 (both normalized 123456789) are replaced by e14a1195aad4a72f97667b742568d0ee633965278be016a958608e486e3dc662, or by e14a1195aad4a72f with hmacLength 16, and 234-56-7890 by 9fa2a63f39129006175d3eff246f2297260701ac15fe21e066c6e3921021f17a. With hmacLength 16 and hmacFormat [%t-%h], 123-45-6789 found by ssn is replaced by [ssn-e14a1195aad4a72f]. Use a long random key, and not the key of a keyed date shift: that offset is computed from the first 8 bytes of the same HMAC, so a full token made under that key would reveal the offset of the identifier's dates. A runtime rejects a policy that uses HMAC_SHA256_REPLACE without hmac.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -696,7 +696,7 @@
           "enum": ["redact", "ignore", "filter"]
         },
         "strategies": {
-          "description": "The strategies a redact rule replaces each data cell with. Required for redact and not allowed otherwise. The %t placeholder in redactionFormat expands to full-column.",
+          "description": "The strategies a redact rule replaces each data cell with. Required for redact and not allowed otherwise. The %t placeholder in redactionFormat and hmacFormat expands to full-column, or to the type of the filter filterType names.",
           "type": "array",
           "minItems": 1,
           "items": {
@@ -712,6 +712,48 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "filterType": {
+          "description": "The filter whose type of value the column holds, by its key in identifiers (for example ssn or driversLicense). Allowed only when action is redact. The filter does not need to be defined in identifiers, since a redact rule runs no detection. Each data cell is replaced as a match of that filter is: HMAC_SHA256_REPLACE normalizes it by that filter's rule (see hmac), and %t in redactionFormat and hmacFormat expands to that filter's type, as it does for the filter's matches, instead of full-column. So a value gets the same token in the column as in text. For example, with the key test-key, hmacLength 16, and hmacFormat [%t-%h], the cell 123-45-6789 in a column with filterType ssn is replaced by [ssn-e14a1195aad4a72f], as the ssn filter's match 123-45-6789 is. Without filterType, a cell is normalized as a value of no filter (surrounding whitespace removed) and %t expands to full-column.",
+          "type": "string",
+          "enum": [
+            "age",
+            "bankRoutingNumber",
+            "bitcoinAddress",
+            "canadaSin",
+            "city",
+            "county",
+            "creditCard",
+            "currency",
+            "date",
+            "deaNumber",
+            "deviceIdentifier",
+            "driversLicense",
+            "ein",
+            "emailAddress",
+            "firstName",
+            "healthPlanMemberId",
+            "hospital",
+            "ibanCode",
+            "ipAddress",
+            "itin",
+            "macAddress",
+            "mbi",
+            "medicalRecordNumber",
+            "npi",
+            "passportNumber",
+            "person",
+            "phoneNumber",
+            "phoneNumberExtension",
+            "ssn",
+            "state",
+            "streetAddress",
+            "surname",
+            "trackingNumber",
+            "url",
+            "vin",
+            "zipCode"
+          ]
         }
       },
       "oneOf": [
@@ -734,6 +776,14 @@
           },
           "then": { "required": ["filters"] },
           "else": { "not": { "required": ["filters"] } }
+        },
+        {
+          "if": {
+            "required": ["action"],
+            "properties": { "action": { "const": "redact" } }
+          },
+          "then": true,
+          "else": { "not": { "required": ["filterType"] } }
         }
       ]
     },

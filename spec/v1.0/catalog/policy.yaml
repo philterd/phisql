@@ -510,7 +510,8 @@ tabular:
       unlistedStrategies = [ ( strategy = '<STRATEGY>', ... ), ... ],
       columns = [
         ( header = '<text>' | index = <integer>,
-          action = 'redact', strategies = [ ( strategy = '<STRATEGY>', ... ), ... ] ),
+          action = 'redact', strategies = [ ( strategy = '<STRATEGY>', ... ), ... ]
+          [, filterType = '<identifiers key>'] ),
         ( header = '<text>' | index = <integer>, action = 'ignore' ),
         ( header = '<text>' | index = <integer>,
           action = 'filter', filters = [ '<identifiers key>', ... ] ),
@@ -597,6 +598,17 @@ tabular:
         not PhiSQL entity names. Each must be defined in identifiers. A key
         that holds several filters, such as pheyes (every DETECT PHEYE
         filter), uses all of them.
+    filterType:
+      effect: |
+        Allowed only for redact. The filter whose type of value the column
+        holds, by its key in identifiers (for example ssn or driversLicense):
+        any key that holds a single filter, so not pheyes, identifiers,
+        dictionaries, or sections. The filter does not need to be defined in
+        identifiers. Each data cell is then replaced as a match of that filter
+        is: HMAC_SHA256_REPLACE normalizes it by that filter's rule, and %t in
+        redactionFormat and hmacFormat expands to that filter's type instead
+        of full-column, so a value gets the same token in the column as in
+        text. Without it, a cell is only trimmed before hashing.
   sheet_selection: |
     At most one entry may name a given worksheet, and at most one entry may
     omit worksheet. An .xlsx worksheet follows the entry that names it, or
@@ -609,9 +621,10 @@ tabular:
     A redact rule never runs detection. With an empty identifiers and the
     default unlistedColumns, only columns with a rule are changed.
   runtime_contract: |
-    The %t placeholder in redactionFormat expands to full-column for a
-    whole-column replacement; the header name is not used, since a header can
-    itself be sensitive. A header that matches no column is reported as a
+    The %t placeholder in redactionFormat and hmacFormat expands to
+    full-column for a whole-column replacement, or to the type of the filter
+    the rule's filterType names; the header name is not used, since a header
+    can itself be sensitive. A header that matches no column is reported as a
     warning, not an error, since one policy may cover files whose columns
     differ. Per-request options that pick columns (an interactive column
     picker, for example) override the policy's rules for that request.
@@ -632,4 +645,5 @@ tabular:
     - A missing or unknown action.
     - A redact rule without strategies, or strategies on another action.
     - A filter rule without filters, a filters name not defined in identifiers, or filters on another action.
+    - A filterType on an action other than redact, or one that is not the identifiers key of a single filter.
     - A strategy with a condition, a date-only or ZIP code-only strategy, or an unknown strategy.
