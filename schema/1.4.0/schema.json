@@ -483,7 +483,7 @@
       "required": ["key", "tweak"]
     },
     "hmac": {
-      "description": "Keyed hash settings used by the HMAC_SHA256_REPLACE strategy, which replaces a value with a keyed hash of it, so the same value gets the same token in every document, run, and machine without storing a mapping, and a token cannot be looked up by hashing candidate values without the key. The replacement is computed in three steps. First, the value is normalized with the rules of the keyed date shift (dateShiftKey): it is converted with Unicode NFKC; then a value found by ssn, itin, or canadaSin keeps only the ASCII digits 0 to 9; a value found by medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, or passportNumber is upper-cased, with spaces (U+0020) and hyphens (U+002D) removed; and any other value has surrounding whitespace removed, and a custom identifier's value is then lowercased when every custom identifier with its classification has caseSensitive false. Second, HMAC-SHA256 is computed over the normalized value's UTF-8 bytes, with the key's UTF-8 bytes as the HMAC key. Third, the result is written as lowercase hexadecimal and its first hmacLength characters (default 64) are the replacement. For example, with the key test-key, the SSNs 123-45-6789 and 123456789 (both normalized 123456789) are replaced by e14a1195aad4a72f97667b742568d0ee633965278be016a958608e486e3dc662, or by e14a1195aad4a72f with hmacLength 16, and 234-56-7890 by 9fa2a63f39129006175d3eff246f2297260701ac15fe21e066c6e3921021f17a. Use a long random key, and not the key of a keyed date shift: that offset is computed from the first 8 bytes of the same HMAC, so a full token made under that key would reveal the offset of the identifier's dates. A runtime rejects a policy that uses HMAC_SHA256_REPLACE without hmac.",
+      "description": "Keyed hash settings used by the HMAC_SHA256_REPLACE strategy, which replaces a value with a keyed hash of it, so the same value gets the same token in every document, run, and machine without storing a mapping, and a token cannot be looked up by hashing candidate values without the key. The replacement is computed in four steps. First, the value is normalized with the rules of the keyed date shift (dateShiftKey): it is converted with Unicode NFKC; then a value found by ssn, itin, or canadaSin keeps only the ASCII digits 0 to 9; a value found by medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, or passportNumber is upper-cased, with spaces (U+0020) and hyphens (U+002D) removed; and any other value has surrounding whitespace removed, and a custom identifier's value is then lowercased when every custom identifier with its classification has caseSensitive false. Second, HMAC-SHA256 is computed over the normalized value's UTF-8 bytes, with the key's UTF-8 bytes as the HMAC key. Third, the result is written as lowercase hexadecimal and its first hmacLength characters (default 64) are the token. Fourth, the replacement is hmacFormat (default %h) with its placeholders replaced in one pass, from left to right, so a substituted value is never scanned again: %h by the token; %t by the filter type and %l by the label, as redactionFormat's %t and %l give them (for example ssn, email-address, or person for %t, and a custom identifier's classification for %l), with %l replaced by nothing when there is no label; and any other character, including a % not followed by h, t, or l, is written as it is. A runtime rejects an hmacFormat without %h or with %v when the policy is loaded, since %v would write the original value. For example, with the key test-key, the SSNs 123-45-6789 and 123456789 (both normalized 123456789) are replaced by e14a1195aad4a72f97667b742568d0ee633965278be016a958608e486e3dc662, or by e14a1195aad4a72f with hmacLength 16, and 234-56-7890 by 9fa2a63f39129006175d3eff246f2297260701ac15fe21e066c6e3921021f17a. With hmacLength 16 and hmacFormat [%t-%h], 123-45-6789 found by ssn is replaced by [ssn-e14a1195aad4a72f]. Use a long random key, and not the key of a keyed date shift: that offset is computed from the first 8 bytes of the same HMAC, so a full token made under that key would reveal the offset of the identifier's dates. A runtime rejects a policy that uses HMAC_SHA256_REPLACE without hmac.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -1092,11 +1092,26 @@
           "default": false
         },
         "hmacLength": {
-          "description": "The number of lowercase hexadecimal characters of the HMAC-SHA256 kept as the replacement (HMAC_SHA256_REPLACE). 64 keeps the whole HMAC. See hmac.",
+          "description": "The number of lowercase hexadecimal characters of the HMAC-SHA256 kept as the token (HMAC_SHA256_REPLACE). 64 keeps the whole HMAC. See hmac.",
           "type": "integer",
           "minimum": 16,
           "maximum": 64,
           "default": 64
+        },
+        "hmacFormat": {
+          "description": "The template of an HMAC_SHA256_REPLACE replacement: %h is the token, %t the filter type, and %l the label. It must contain %h and must not contain %v. The default %h writes the token alone. See hmac.",
+          "type": "string",
+          "default": "%h",
+          "allOf": [
+            {
+              "pattern": "%h"
+            },
+            {
+              "not": {
+                "pattern": "%v"
+              }
+            }
+          ]
         },
         "anonymizationMethod": {
           "description": "Method used for RANDOM_REPLACE anonymization.",
@@ -1159,6 +1174,30 @@
       },
       "dependentSchemas": {
         "hmacLength": {
+          "anyOf": [
+            {
+              "required": [
+                "strategy"
+              ],
+              "properties": {
+                "strategy": {
+                  "const": "HMAC_SHA256_REPLACE"
+                }
+              }
+            },
+            {
+              "required": [
+                "fallbackStrategy"
+              ],
+              "properties": {
+                "fallbackStrategy": {
+                  "const": "HMAC_SHA256_REPLACE"
+                }
+              }
+            }
+          ]
+        },
+        "hmacFormat": {
           "anyOf": [
             {
               "required": [
@@ -1267,11 +1306,26 @@
           "default": false
         },
         "hmacLength": {
-          "description": "The number of lowercase hexadecimal characters of the HMAC-SHA256 kept as the replacement (HMAC_SHA256_REPLACE). 64 keeps the whole HMAC. See hmac.",
+          "description": "The number of lowercase hexadecimal characters of the HMAC-SHA256 kept as the token (HMAC_SHA256_REPLACE). 64 keeps the whole HMAC. See hmac.",
           "type": "integer",
           "minimum": 16,
           "maximum": 64,
           "default": 64
+        },
+        "hmacFormat": {
+          "description": "The template of an HMAC_SHA256_REPLACE replacement: %h is the token, %t the filter type, and %l the label. It must contain %h and must not contain %v. The default %h writes the token alone. See hmac.",
+          "type": "string",
+          "default": "%h",
+          "allOf": [
+            {
+              "pattern": "%h"
+            },
+            {
+              "not": {
+                "pattern": "%v"
+              }
+            }
+          ]
         },
         "anonymizationMethod": {
           "description": "Method used for RANDOM_REPLACE anonymization.",
@@ -1334,6 +1388,30 @@
       },
       "dependentSchemas": {
         "hmacLength": {
+          "anyOf": [
+            {
+              "required": [
+                "strategy"
+              ],
+              "properties": {
+                "strategy": {
+                  "const": "HMAC_SHA256_REPLACE"
+                }
+              }
+            },
+            {
+              "required": [
+                "fallbackStrategy"
+              ],
+              "properties": {
+                "fallbackStrategy": {
+                  "const": "HMAC_SHA256_REPLACE"
+                }
+              }
+            }
+          ]
+        },
+        "hmacFormat": {
           "anyOf": [
             {
               "required": [
@@ -1442,11 +1520,26 @@
           "default": false
         },
         "hmacLength": {
-          "description": "The number of lowercase hexadecimal characters of the HMAC-SHA256 kept as the replacement (HMAC_SHA256_REPLACE). 64 keeps the whole HMAC. See hmac.",
+          "description": "The number of lowercase hexadecimal characters of the HMAC-SHA256 kept as the token (HMAC_SHA256_REPLACE). 64 keeps the whole HMAC. See hmac.",
           "type": "integer",
           "minimum": 16,
           "maximum": 64,
           "default": 64
+        },
+        "hmacFormat": {
+          "description": "The template of an HMAC_SHA256_REPLACE replacement: %h is the token, %t the filter type, and %l the label. It must contain %h and must not contain %v. The default %h writes the token alone. See hmac.",
+          "type": "string",
+          "default": "%h",
+          "allOf": [
+            {
+              "pattern": "%h"
+            },
+            {
+              "not": {
+                "pattern": "%v"
+              }
+            }
+          ]
         },
         "anonymizationMethod": {
           "description": "Method used for RANDOM_REPLACE anonymization.",
@@ -1497,6 +1590,16 @@
       },
       "dependentSchemas": {
         "hmacLength": {
+          "required": [
+            "strategy"
+          ],
+          "properties": {
+            "strategy": {
+              "const": "HMAC_SHA256_REPLACE"
+            }
+          }
+        },
+        "hmacFormat": {
           "required": [
             "strategy"
           ],

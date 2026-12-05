@@ -3,8 +3,12 @@
 -- environment variable, so the same value gets the same token in every document,
 -- run, and machine, and de-identified records stay joinable. 123-45-6789 and
 -- 123456789 get the same token. Medical record numbers keep the first 16
--- hexadecimal characters. Use a different key from any keyed date shift's.
--- Added to schema 1.4.0 as the hmac object and HMAC_SHA256_REPLACE.
+-- hexadecimal characters. Email addresses keep 16 characters too, written in a
+-- template that carries the filter type: under the key test-key,
+-- alice@example.com becomes <email-address:f4ec100211f13d19>. Use a different key
+-- from any keyed date shift's.
+-- Added to schema 1.4.0 as the hmac object, HMAC_SHA256_REPLACE, hmacLength,
+-- and hmacFormat.
 -- Compiles to keyed-tokens.json.
 
 POLICY keyed_tokens;
@@ -13,3 +17,4 @@ CONFIGURE HMAC KEY FROM ENV 'HMAC_KEY';
 
 REDACT SSN WITH HMAC_SHA256;
 REDACT MEDICAL_RECORD_NUMBER WITH HMAC_SHA256(length=16);
+REDACT EMAIL_ADDRESS WITH HMAC_SHA256(length=16, format='<%t:%h>');

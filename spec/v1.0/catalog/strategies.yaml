@@ -108,11 +108,18 @@ strategies:
       lowercase hexadecimal, under a secret key, so the same value gets the
       same token in every document without storing a mapping. Configure the
       key with "CONFIGURE HMAC KEY FROM ENV '<name>'". length keeps the first
-      16 to 64 hexadecimal characters (default 64).
+      16 to 64 hexadecimal characters (default 64). format places the token in
+      a template: %h is the token, %t the filter type, and %l the label. Under
+      the key test-key, length=16 and format='[%t-%h]' replace the SSN
+      123-45-6789 with [ssn-e14a1195aad4a72f]. format must contain %h and must
+      not contain %v (default %h).
     args:
       - name: length
         phileas_field: hmacLength
         type: integer
+      - name: format
+        phileas_field: hmacFormat
+        type: string
 
   - name: LAST_4
     phileas_enum: LAST_4

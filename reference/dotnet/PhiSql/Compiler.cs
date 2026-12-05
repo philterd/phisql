@@ -183,7 +183,7 @@ public sealed class Compiler
         columnStrategies.ExceptWith(restricted.Keys);
         ValidateTabular(policyJson, columnStrategies, restricted);
         ValidateShiftKeys(policyJson);
-        ValidateHmacLengths(policyJson);
+        ValidateHmacFields(policyJson);
 
         // DESCRIPTION travels in the policy itself, so it survives export and sharing.
         // It stays on CompileResult as well for callers that write it elsewhere.
@@ -408,30 +408,45 @@ public sealed class Compiler
     }
 
     // Schema objects whose keys are user-chosen names (a mapping's detected values,
-    // a generator's name), so a key there is never a strategy's hmacLength.
+    // a generator's name), so a key there is never a strategy's hmacLength or hmacFormat.
     private static readonly HashSet<string> FreeFormKeys =
         new() { "metadata", "mappings", "generators", "params", "thresholds" };
 
-    // Checks every hmacLength in the policy: it must be a whole number from 16 to
-    // 64, on a strategy whose strategy or fallbackStrategy is HMAC_SHA256_REPLACE.
-    private static void ValidateHmacLengths(JsonNode? node)
+    // Checks every hmacLength and hmacFormat in the policy. Each must be on a strategy
+    // whose strategy or fallbackStrategy is HMAC_SHA256_REPLACE; the length must be a
+    // whole number from 16 to 64, and the format a string that contains %h and not %v.
+    private static void ValidateHmacFields(JsonNode? node)
     {
         if (node is JsonArray array)
         {
-            foreach (JsonNode? item in array) ValidateHmacLengths(item);
+            foreach (JsonNode? item in array) ValidateHmacFields(item);
             return;
         }
         if (node is not JsonObject obj) return;
+        bool isHmac = AsString(obj["strategy"]) == "HMAC_SHA256_REPLACE" || AsString(obj["fallbackStrategy"]) == "HMAC_SHA256_REPLACE";
         if (obj.ContainsKey("hmacLength"))
         {
             JsonNode? length = obj["hmacLength"];
-            if (AsString(obj["strategy"]) != "HMAC_SHA256_REPLACE" && AsString(obj["fallbackStrategy"]) != "HMAC_SHA256_REPLACE")
+            if (!isHmac)
                 throw new CompileException($"{AsString(obj["strategy"])} does not take an HMAC length; only HMAC_SHA256 does");
             if (!IsWholeNumber(length, 16, out long value) || value > 64)
                 throw new CompileException($"HMAC_SHA256 length must be from 16 to 64; got {length?.ToJsonString() ?? "null"}");
         }
+        if (obj.ContainsKey("hmacFormat"))
+        {
+            JsonNode? format = obj["hmacFormat"];
+            string shown = format?.ToJsonString() ?? "null";
+            if (!isHmac)
+                throw new CompileException($"{AsString(obj["strategy"])} does not take an HMAC format; only HMAC_SHA256 does");
+            if (AsString(format) is not { } text)
+                throw new CompileException($"HMAC_SHA256 format must be a string; got {shown}");
+            if (!text.Contains("%h", StringComparison.Ordinal))
+                throw new CompileException($"HMAC_SHA256 format must contain %h, the token; got {shown}");
+            if (text.Contains("%v", StringComparison.Ordinal))
+                throw new CompileException($"HMAC_SHA256 format must not contain %v, which would write the original value; got {shown}");
+        }
         foreach (var property in obj)
-            if (!FreeFormKeys.Contains(property.Key)) ValidateHmacLengths(property.Value);
+            if (!FreeFormKeys.Contains(property.Key)) ValidateHmacFields(property.Value);
     }
 
     // The SHIFT arguments a keyed shift cannot be combined with, by Phileas field.

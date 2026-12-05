@@ -175,7 +175,7 @@ public final class Compiler {
         columnStrategies.removeAll(restricted.keySet());
         validateTabular(policyJson, columnStrategies, restricted);
         validateShiftKeys(policyJson);
-        validateHmacLengths(policyJson);
+        validateHmacFields(policyJson);
 
         // DESCRIPTION travels in the policy itself, so it survives export and sharing.
         // It stays on CompileResult as well for callers that write it elsewhere.
@@ -405,29 +405,32 @@ public final class Compiler {
             "shiftDays", "days", "shiftMonths", "months", "shiftYears", "years", "shiftRandom", "random"));
 
     // Schema objects whose keys are user-chosen names (a mapping's detected
-    // values, a generator's name), so a key there is never a strategy's hmacLength.
+    // values, a generator's name), so a key there is never a strategy's
+    // hmacLength or hmacFormat.
     private static final Set<String> FREE_FORM_KEYS =
             Set.of("metadata", "mappings", "generators", "params", "thresholds");
 
     /**
-     * Checks every {@code hmacLength} in the policy: it must be a whole number
-     * from 16 to 64, on a strategy whose {@code strategy} or
-     * {@code fallbackStrategy} is HMAC_SHA256_REPLACE.
+     * Checks every {@code hmacLength} and {@code hmacFormat} in the policy. Each
+     * must be on a strategy whose {@code strategy} or {@code fallbackStrategy}
+     * is HMAC_SHA256_REPLACE; the length must be a whole number from 16 to 64,
+     * and the format a string that contains %h and not %v.
      */
-    private static void validateHmacLengths(JsonNode node) {
+    private static void validateHmacFields(JsonNode node) {
         if (node.isArray()) {
             for (JsonNode item : node) {
-                validateHmacLengths(item);
+                validateHmacFields(item);
             }
             return;
         }
         if (!node.isObject()) {
             return;
         }
+        boolean isHmac = "HMAC_SHA256_REPLACE".equals(node.path("strategy").asText(null))
+                || "HMAC_SHA256_REPLACE".equals(node.path("fallbackStrategy").asText(null));
         if (node.has("hmacLength")) {
             JsonNode length = node.get("hmacLength");
-            if (!"HMAC_SHA256_REPLACE".equals(node.path("strategy").asText(null))
-                    && !"HMAC_SHA256_REPLACE".equals(node.path("fallbackStrategy").asText(null))) {
+            if (!isHmac) {
                 throw new CompileException(node.path("strategy").asText(null)
                         + " does not take an HMAC length; only HMAC_SHA256 does");
             }
@@ -435,9 +438,26 @@ public final class Compiler {
                 throw new CompileException("HMAC_SHA256 length must be from 16 to 64; got " + length);
             }
         }
+        if (node.has("hmacFormat")) {
+            JsonNode format = node.get("hmacFormat");
+            if (!isHmac) {
+                throw new CompileException(node.path("strategy").asText(null)
+                        + " does not take an HMAC format; only HMAC_SHA256 does");
+            }
+            if (!format.isTextual()) {
+                throw new CompileException("HMAC_SHA256 format must be a string; got " + format);
+            }
+            if (!format.asText().contains("%h")) {
+                throw new CompileException("HMAC_SHA256 format must contain %h, the token; got " + format);
+            }
+            if (format.asText().contains("%v")) {
+                throw new CompileException(
+                        "HMAC_SHA256 format must not contain %v, which would write the original value; got " + format);
+            }
+        }
         for (Map.Entry<String, JsonNode> entry : node.properties()) {
             if (!FREE_FORM_KEYS.contains(entry.getKey())) {
-                validateHmacLengths(entry.getValue());
+                validateHmacFields(entry.getValue());
             }
         }
     }
