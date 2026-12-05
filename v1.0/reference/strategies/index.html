@@ -3147,7 +3147,7 @@
 <p>Compiles to Phileas strategy <code>HASH_SHA256_REPLACE</code>.</p>
 <p><em>No arguments.</em></p>
 <h2 id="hmac_sha256">HMAC_SHA256<a class="headerlink" href="#hmac_sha256" title="Permanent link">&para;</a></h2>
-<p>Replace with the HMAC-SHA256 of the normalized detected value, as lowercase hexadecimal, under a secret key, so the same value gets the same token in every document without storing a mapping. Configure the key with "CONFIGURE HMAC KEY FROM ENV '<name>'". length keeps the first 16 to 64 hexadecimal characters (default 64).</p>
+<p>Replace with the HMAC-SHA256 of the normalized detected value, as lowercase hexadecimal, under a secret key, so the same value gets the same token in every document without storing a mapping. Configure the key with "CONFIGURE HMAC KEY FROM ENV '<name>'". length keeps the first 16 to 64 hexadecimal characters (default 64). format places the token in a template: %h is the token, %t the filter type, and %l the label. Under the key test-key, length=16 and format='[%t-%h]' replace the SSN 123-45-6789 with [ssn-e14a1195aad4a72f]. format must contain %h and must not contain %v (default %h).</p>
 <p>Compiles to Phileas strategy <code>HMAC_SHA256_REPLACE</code>.</p>
 <table>
 <thead>
@@ -3164,6 +3164,12 @@
 <td>integer</td>
 <td>no</td>
 <td><code>hmacLength</code></td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td>no</td>
+<td><code>hmacFormat</code></td>
 </tr>
 </tbody>
 </table>
