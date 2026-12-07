@@ -6,6 +6,8 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 1.2.0 is the initial release.
 
+## Unreleased
+
 ## 1.7.0 - 2026-12-07
 
 Implements PhiSQL 1.7.0. Targets policy schema 1.4.0, extended in place with `shiftKey`, `HMAC_SHA256_REPLACE`, `hmac`, `hmacLength`, `hmacFormat`, and `filterType` on column rules. Some input that compiled before is now rejected (the `HMAC` and `HMAC_SHA256` keywords, `WHERE` without `WITH`, `REDACT PERSON;`, and `SHIFT` with `scope` and without `random=TRUE`), and `REDACT` without `WITH` now compiles to a filter that redacts. See the repository [release notes](../../RELEASE_NOTES.md).

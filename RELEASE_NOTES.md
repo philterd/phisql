@@ -4,6 +4,8 @@ All notable changes to the PhiSQL specification are documented here: the languag
 
 As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): additive, backward-compatible changes bump the minor version, and changes that break existing PhiSQL or Phileas JSON require a new major version.
 
+## [Unreleased]
+
 ## [1.7.0] - 2026-12-07
 
 Keyed pseudonymization: the keyed hash strategy `HMAC_SHA256`, with a token template and a filter type for column rules, and the keyed date shift, which moves one subject's dates by the same offset in every document. These are additions to schema `1.4.0`, edited in place, so every policy valid against it before still validates. `SHIFT` also takes `scope` for a random shift kept per context, with no schema change.
