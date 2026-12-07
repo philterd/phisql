@@ -2371,6 +2371,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/context-date-shift/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    context-date-shift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/email-release/" class="md-nav__link">
         
   
@@ -3186,7 +3214,7 @@
 <p>Compiles to Phileas strategy <code>TRUNCATE_TO_YEAR</code>.</p>
 <p><em>No arguments.</em></p>
 <h2 id="shift">SHIFT<a class="headerlink" href="#shift" title="Permanent link">&para;</a></h2>
-<p>Shift a detected date by a fixed offset, by a random offset when random=TRUE, or, with key, by an offset computed from an identifier found with the date (shiftKey in the schema). With key, exactly one of filter and classification, and min_days and max_days, are required; days, months, years, and random cannot be given; the filter named must be redacted by the policy, and the classification named must be a custom identifier the policy defines. DATE entities only.</p>
+<p>Shift a detected date by a fixed offset, by a random offset when random=TRUE, or, with key, by an offset computed from an identifier found with the date (shiftKey in the schema). With key, exactly one of filter and classification, and min_days and max_days, are required; days, months, years, and random cannot be given; the filter named must be redacted by the policy, and the classification named must be a custom identifier the policy defines. scope keeps one random shift per document or per context (replacementScope in the schema) and needs random=TRUE. DATE entities only.</p>
 <p>Compiles to Phileas strategy <code>SHIFT</code>.</p>
 <table>
 <thead>
@@ -3221,6 +3249,12 @@
 <td>boolean</td>
 <td>no</td>
 <td><code>shiftRandom</code></td>
+</tr>
+<tr>
+<td><code>scope</code></td>
+<td>enum: DOCUMENT, CONTEXT</td>
+<td>no</td>
+<td><code>replacementScope</code></td>
 </tr>
 <tr>
 <td><code>key</code></td>

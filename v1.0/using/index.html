@@ -2276,6 +2276,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../examples/context-date-shift/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    context-date-shift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../examples/email-release/" class="md-nav__link">
         
   
@@ -2951,11 +2979,11 @@ under its own name, so any property of the strategy in the redaction policy sche
 set, such as <code>MAP_REPLACE(mappings = (...))</code>. When the name is not a property of that
 strategy in the schema, the compilers warn, because Phileas may reject the policy or ignore
 the setting. Names are matched case-sensitively.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">(</span><span class="n">random</span><span class="o">=</span><span class="k">TRUE</span><span class="p">,</span><span class="w"> </span><span class="k">scope</span><span class="o">=</span><span class="n">CONTEXT</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">MASK</span><span class="p">(</span><span class="n">mask_character</span><span class="o">=</span><span class="s1">'#'</span><span class="p">);</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>warning: SHIFT argument 'scope' at line 1 was passed through, but it is not a property of dateFilterStrategy in the redaction policy schema; Phileas may reject or ignore it.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>warning: MASK argument 'mask_character' at line 1 was passed through, but it is not a property of baseFilterStrategy in the redaction policy schema; Phileas may reject or ignore it.
 </code></pre></div>
-<p>Here the schema property is <code>replacementScope</code>: <code>SHIFT(random=TRUE, replacementScope=CONTEXT)</code>.</p>
+<p>Here the argument is <code>mask_char</code>, which compiles to the schema property <code>maskCharacter</code>: <code>MASK(mask_char='#')</code>.</p>
 <h2 id="checking-your-work">Checking your work<a class="headerlink" href="#checking-your-work" title="Permanent link">&para;</a></h2>
 <p>Every construct on this site has a
 <a href="../examples/">worked example</a> paired with the policy JSON it compiles to. When a
