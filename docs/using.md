@@ -132,14 +132,14 @@ strategy in the schema, the compilers warn, because Phileas may reject the polic
 the setting. Names are matched case-sensitively.
 
 ```sql
-REDACT DATE WITH SHIFT(random=TRUE, scope=CONTEXT);
+REDACT SSN WITH MASK(mask_character='#');
 ```
 
 ```text
-warning: SHIFT argument 'scope' at line 1 was passed through, but it is not a property of dateFilterStrategy in the redaction policy schema; Phileas may reject or ignore it.
+warning: MASK argument 'mask_character' at line 1 was passed through, but it is not a property of baseFilterStrategy in the redaction policy schema; Phileas may reject or ignore it.
 ```
 
-Here the schema property is `replacementScope`: `SHIFT(random=TRUE, replacementScope=CONTEXT)`.
+Here the argument is `mask_char`, which compiles to the schema property `maskCharacter`: `MASK(mask_char='#')`.
 
 ## Checking your work
 

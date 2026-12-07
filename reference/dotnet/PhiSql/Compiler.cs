@@ -1020,12 +1020,16 @@ public sealed class Compiler
         if (strategy is null) throw new CompileException("Unknown strategy: " + ctx.Name);
 
         var output = new JsonObject { ["strategy"] = strategy.PhileasEnum };
+        bool scopeGiven = false;
 
         foreach (NamedArg arg in ctx.Args)
         {
             StrategyArg? catArg = strategy.FindArg(arg.ArgName);
             if (catArg is not null && arg.Value.Literal is not null)
+            {
                 PlaceArgValue(output, catArg, arg.Value.Literal);
+                scopeGiven |= catArg.Name == "scope";
+            }
             else
                 SetOrMerge(output, arg.ArgName, BuildValue(arg.Value));
         }
@@ -1035,6 +1039,12 @@ public sealed class Compiler
         // rather than emitting a malformed strategy.
         if (strategy.PhileasEnum == "STATIC_REPLACE" && !output.ContainsKey("staticReplacement"))
             throw new CompileException("STATIC_REPLACE requires argument 'value'");
+        // A fixed or keyed shift is the same in every scope, so SHIFT's scope
+        // only means something with random=TRUE. The passthrough spelling
+        // (replacementScope=) is left alone.
+        if (strategy.PhileasEnum == "SHIFT" && scopeGiven
+            && !(output["shiftRandom"] is JsonValue random && random.TryGetValue(out bool isRandom) && isRandom))
+            throw new CompileException("SHIFT argument 'scope' needs random=TRUE");
         return output;
     }
 

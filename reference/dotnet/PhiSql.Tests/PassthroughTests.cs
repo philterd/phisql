@@ -41,16 +41,9 @@ public class PassthroughTests
         Assert.Contains("dateFilterStrategy", warning);
     }
 
-    [Fact]
-    public void ScopeOnShiftWarnsBecauseTheSchemaNamesItReplacementScope()
-    {
-        string warning = Assert.Single(PassthroughWarnings(
-            new Compiler().Compile("REDACT DATE WITH SHIFT(random=TRUE, scope=CONTEXT);")));
-        Assert.Contains("'scope'", warning);
-    }
-
     [Theory]
     [InlineData("REDACT DATE WITH SHIFT(random=TRUE, replacementScope=CONTEXT);")]
+    [InlineData("REDACT DATE WITH SHIFT(random=TRUE, scope=CONTEXT);")]
     [InlineData("REDACT SURNAME WITH MAP_REPLACE(mappings = ('Smith' = 'Jones'), caseSensitive = FALSE);")]
     [InlineData("REDACT EMAIL_ADDRESS WITH MASK(salt=TRUE);")]
     [InlineData("REDACT SSN WITH STATIC_REPLACE(value='X', scope=CONTEXT);")]

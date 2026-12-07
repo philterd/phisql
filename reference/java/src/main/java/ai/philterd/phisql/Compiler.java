@@ -1229,6 +1229,7 @@ public final class Compiler {
 
         ObjectNode out = MAPPER.createObjectNode();
         out.put("strategy", strategy.phileasEnum());
+        boolean scopeGiven = false;
 
         if (ctx.strategyArgs() != null) {
             for (PhiSQLParser.NamedArgContext argCtx : ctx.strategyArgs().namedArg()) {
@@ -1238,6 +1239,7 @@ public final class Compiler {
                     // Catalogued argument with a scalar value: validate and map it
                     // (handles aliases like days -> shiftDays and enum checks).
                     placeArgValue(out, arg, argCtx.settingValue().literal());
+                    scopeGiven |= "scope".equals(arg.name());
                 } else {
                     // Any other strategy property (salt, condition, truncateDirection,
                     // anonymizationCandidates, ...) passes through by its schema name.
@@ -1251,6 +1253,13 @@ public final class Compiler {
         // rather than emitting a malformed strategy.
         if ("STATIC_REPLACE".equals(strategy.phileasEnum()) && !out.has("staticReplacement")) {
             throw new CompileException("STATIC_REPLACE requires argument 'value'");
+        }
+        // A fixed or keyed shift is the same in every scope, so SHIFT's scope
+        // only means something with random=TRUE. The passthrough spelling
+        // (replacementScope=) is left alone.
+        if ("SHIFT".equals(strategy.phileasEnum()) && scopeGiven
+                && !out.path("shiftRandom").asBoolean(false)) {
+            throw new CompileException("SHIFT argument 'scope' needs random=TRUE");
         }
         return out;
     }

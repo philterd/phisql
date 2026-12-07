@@ -1,0 +1,13 @@
+-- Random date shift kept per context. Each date is shifted by a random offset,
+-- and with scope=CONTEXT every document filtered in the same context shares one
+-- offset, so intervals between dates survive across a patient's documents when
+-- each patient is filtered in their own context. scope=DOCUMENT (the default)
+-- keeps one offset per document. scope needs random=TRUE: a fixed or keyed
+-- shift is the same in every scope. Compiles to replacementScope on
+-- dateFilterStrategy, in schema 1.4.0. Phileas for Java applies it from the
+-- first release with philterd/phileas#514.
+-- Compiles to context-date-shift.json.
+
+POLICY context_date_shift;
+
+REDACT DATE WITH SHIFT(random=TRUE, scope=CONTEXT);

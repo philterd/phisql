@@ -45,14 +45,9 @@ def test_unknown_argument_on_a_date_strategy_names_its_definition():
     assert "dateFilterStrategy" in warnings[0]
 
 
-def test_scope_on_shift_warns_because_the_schema_names_it_replacementScope():
-    r = Compiler().compile("REDACT DATE WITH SHIFT(random=TRUE, scope=CONTEXT);")
-    assert len(_passthrough_warnings(r)) == 1
-    assert "'scope'" in _passthrough_warnings(r)[0]
-
-
 @pytest.mark.parametrize("source", [
     "REDACT DATE WITH SHIFT(random=TRUE, replacementScope=CONTEXT);",
+    "REDACT DATE WITH SHIFT(random=TRUE, scope=CONTEXT);",
     "REDACT SURNAME WITH MAP_REPLACE(mappings = ('Smith' = 'Jones'), caseSensitive = FALSE);",
     "REDACT EMAIL_ADDRESS WITH MASK(salt=TRUE);",
     "REDACT SSN WITH STATIC_REPLACE(value='X', scope=CONTEXT);",

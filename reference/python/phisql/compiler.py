@@ -499,6 +499,7 @@ class Compiler:
             raise CompileException("Unknown strategy: " + ctx.name)
 
         out = {"strategy": strategy.phileas_enum}
+        scope_given = False
 
         for arg in ctx.args:
             cat_arg = strategy.find_arg(arg.arg_name)
@@ -506,6 +507,7 @@ class Compiler:
                 # Catalogued argument with a scalar value: validate and map it
                 # (handles aliases like days -> shiftDays and enum checks).
                 self._place_arg_value(out, cat_arg, arg.value.literal)
+                scope_given |= cat_arg.name == "scope"
             else:
                 # Any other strategy property passes through by its schema name.
                 _set_or_merge(out, arg.arg_name, self._build_value(arg.value))
@@ -515,6 +517,11 @@ class Compiler:
         # rather than emitting a malformed strategy.
         if strategy.phileas_enum == "STATIC_REPLACE" and "staticReplacement" not in out:
             raise CompileException("STATIC_REPLACE requires argument 'value'")
+        # A fixed or keyed shift is the same in every scope, so SHIFT's scope
+        # only means something with random=TRUE. The passthrough spelling
+        # (replacementScope=) is left alone.
+        if strategy.phileas_enum == "SHIFT" and scope_given and out.get("shiftRandom") is not True:
+            raise CompileException("SHIFT argument 'scope' needs random=TRUE")
         return out
 
     def _passthrough_warnings(self, document: ast.Document) -> List[str]:

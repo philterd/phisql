@@ -146,7 +146,9 @@ strategies:
       filter and classification, and min_days and max_days, are required;
       days, months, years, and random cannot be given; the filter named must
       be redacted by the policy, and the classification named must be a
-      custom identifier the policy defines. DATE entities only.
+      custom identifier the policy defines. scope keeps one random shift per
+      document or per context (replacementScope in the schema) and needs
+      random=TRUE. DATE entities only.
     args:
       - name: days
         phileas_field: shiftDays
@@ -160,6 +162,10 @@ strategies:
       - name: random
         phileas_field: shiftRandom
         type: boolean
+      - name: scope
+        phileas_field: replacementScope
+        type: enum
+        enum_values: [DOCUMENT, CONTEXT]
       - name: key
         phileas_field: shiftKey.key
         type: string

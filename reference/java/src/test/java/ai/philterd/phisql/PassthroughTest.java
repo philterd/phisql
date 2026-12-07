@@ -61,17 +61,10 @@ class PassthroughTest {
         assertTrue(warnings.get(0).contains("dateFilterStrategy"), warnings.get(0));
     }
 
-    @Test
-    void scopeOnShiftWarnsBecauseTheSchemaNamesItReplacementScope() {
-        List<String> warnings = passthroughWarnings(
-                new Compiler().compile("REDACT DATE WITH SHIFT(random=TRUE, scope=CONTEXT);"));
-        assertEquals(1, warnings.size());
-        assertTrue(warnings.get(0).contains("'scope'"), warnings.get(0));
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {
             "REDACT DATE WITH SHIFT(random=TRUE, replacementScope=CONTEXT);",
+            "REDACT DATE WITH SHIFT(random=TRUE, scope=CONTEXT);",
             "REDACT SURNAME WITH MAP_REPLACE(mappings = ('Smith' = 'Jones'), caseSensitive = FALSE);",
             "REDACT EMAIL_ADDRESS WITH MASK(salt=TRUE);",
             "REDACT SSN WITH STATIC_REPLACE(value='X', scope=CONTEXT);",
