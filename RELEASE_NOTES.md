@@ -4,7 +4,17 @@ All notable changes to the PhiSQL specification are documented here: the languag
 
 As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): additive, backward-compatible changes bump the minor version, and changes that break existing PhiSQL or Phileas JSON require a new major version.
 
-## [Unreleased]
+## [1.7.0] - 2026-12-07
+
+Keyed pseudonymization: the keyed hash strategy `HMAC_SHA256`, with a token template and a filter type for column rules, and the keyed date shift, which moves one subject's dates by the same offset in every document. These are additions to schema `1.4.0`, edited in place, so every policy valid against it before still validates. `SHIFT` also takes `scope` for a random shift kept per context, with no schema change.
+
+**This release breaks existing input**, by maintainer decision on the `1.x` line:
+
+- `HMAC` and `HMAC_SHA256` are reserved keywords ([#105](https://github.com/philterd/phisql/issues/105)), so a policy named `hmac` or `hmac_sha256` no longer parses.
+- `WHERE` without `WITH` is rejected, and `REDACT PERSON;` is rejected as `REDACT PERSON WITH ...` already was ([#106](https://github.com/philterd/phisql/issues/106)). Both used to compile while dropping the statement's meaning.
+- `SHIFT` with `scope` and without `random=TRUE` is rejected ([#102](https://github.com/philterd/phisql/issues/102)).
+
+The compiled output changes, as defect fixes, for `REDACT` without `WITH`, which now redacts the entity, and for `SHIFT(scope=...)`, which now compiles to `replacementScope`. See Fixed below.
 
 ### Added
 

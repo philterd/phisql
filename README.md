@@ -36,11 +36,13 @@ Implementation versions are independent of the schema version. Use this table to
 | 1.3.0 (as tagged at spec `1.3.0`) | [1.4.0](https://central.sonatype.com/artifact/ai.philterd/phisql/1.4.0) | [1.3.0](https://pypi.org/project/phisql/1.3.0/) | [1.3.0](https://www.nuget.org/packages/Philterd.PhiSql/1.3.0) |
 | 1.3.0 (as amended in spec `1.4.0`: adds `itin` and `canadaSin`) | [1.5.0](https://central.sonatype.com/artifact/ai.philterd/phisql/1.5.0) | [1.4.0](https://pypi.org/project/phisql/1.4.0/) | [1.4.0](https://www.nuget.org/packages/Philterd.PhiSql/1.4.0) |
 | 1.3.0 (as amended in spec `1.5.0`: adds `phoneNumber.leniency`) | [1.6.0](https://central.sonatype.com/artifact/ai.philterd/phisql/1.6.0) | [1.5.0](https://pypi.org/project/phisql/1.5.0/) | [1.5.0](https://www.nuget.org/packages/Philterd.PhiSql/1.5.0) |
-| 1.4.0 (spec `1.6.0`) | [1.7.0](https://central.sonatype.com/artifact/ai.philterd/phisql/1.7.0) | [1.6.0](https://pypi.org/project/phisql/1.6.0/) | [1.6.0](https://www.nuget.org/packages/Philterd.PhiSql/1.6.0) |
+| 1.4.0 (as tagged at spec `1.6.0`) | [1.7.0](https://central.sonatype.com/artifact/ai.philterd/phisql/1.7.0) | [1.6.0](https://pypi.org/project/phisql/1.6.0/) | [1.6.0](https://www.nuget.org/packages/Philterd.PhiSql/1.6.0) |
+| 1.4.0 (as amended in spec `1.7.0`: adds `shiftKey`, `HMAC_SHA256_REPLACE`, `hmac`, `hmacLength`, `hmacFormat`, and `tabularColumn.filterType`) | [1.8.0](https://central.sonatype.com/artifact/ai.philterd/phisql/1.8.0) | [1.7.0](https://pypi.org/project/phisql/1.7.0/) | [1.7.0](https://www.nuget.org/packages/Philterd.PhiSql/1.7.0) |
 
 - The Python package was first published at 1.2.0 and the .NET package at 1.1.0. .NET 1.1.1 adds a .NET 8 target.
 - Schema `1.3.0` was extended in place, additively, in spec `1.4.0` and `1.5.0`, so the later implementations accept every policy the earlier ones do.
 - Schema `1.4.0` is a new version: it drops `stateAbbreviation` and `medicalCondition` and limits `config.splitting.method`, so a policy valid against `1.3.0` may not validate against it. See the [release notes](RELEASE_NOTES.md) for the migration.
+- Schema `1.4.0` was extended in place, additively, in spec `1.7.0`, so the later implementations accept every policy the earlier ones do.
 - Every push to `main` publishes the Java jar as a `-SNAPSHOT` to the [Maven Central snapshot repository](https://central.sonatype.com/repository/maven-snapshots/); see the [Java README](reference/java/README.md#snapshots). Snapshots are mutable and pruned, so pin a release for anything you need to reproduce.
 
 Specification releases are tagged with a bare version (`1.6.0`) and listed on [GitHub Releases](https://github.com/philterd/phisql/releases). Each package release is tagged `phisql-<language>-<version>` (`java`, `python`, or `dotnet`); the early Java `1.0.0` and `1.1.0` releases reused the specification tags.
