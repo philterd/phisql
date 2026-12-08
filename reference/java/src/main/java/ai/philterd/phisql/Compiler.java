@@ -195,6 +195,7 @@ public final class Compiler {
         if (policyJson.has("classifiers")) {
             warnings.add(CLASSIFIER_WARNING);
         }
+        warnings.addAll(shiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
 
@@ -545,6 +546,50 @@ public final class Compiler {
                 }
             }
         }
+    }
+
+    static final String LITERAL_SHIFT_KEY_WARNING = "SHIFT key is written into the policy, so anyone with the "
+            + "policy can compute each subject's date offset; read it from an environment variable with key='env:NAME'.";
+
+    static String sharedShiftKeyWarning(String key) {
+        return "SHIFT key " + key + " is also the HMAC key, so an HMAC_SHA256 token of the identifier "
+                + "the shift is computed from reveals how far its dates moved; give SHIFT its own key.";
+    }
+
+    /**
+     * Warns when a keyed date shift's key can leak: when it is written into the
+     * policy instead of read with env:, or when it is also the HMAC key, since
+     * the offset is computed from the first 8 bytes of the HMAC that
+     * HMAC_SHA256 writes as its token. Each warning is given once. Runs after
+     * {@link #validateShiftKeys}.
+     */
+    private static List<String> shiftKeyWarnings(ObjectNode policyJson) {
+        List<String> warnings = new ArrayList<>();
+        JsonNode strategies = policyJson.path("identifiers").path("date").path("dateFilterStrategies");
+        if (!strategies.isArray()) {
+            return warnings;
+        }
+        String hmacKey = policyJson.path("hmac").path("key").asText(null);
+        for (JsonNode strategy : strategies) {
+            JsonNode shiftKey = strategy.path("shiftKey");
+            if (!shiftKey.isObject()) {
+                continue;
+            }
+            String key = shiftKey.path("key").asText();
+            List<String> found = new ArrayList<>();
+            if (!key.startsWith("env:")) {
+                found.add(LITERAL_SHIFT_KEY_WARNING);
+            }
+            if (key.equals(hmacKey)) {
+                found.add(sharedShiftKeyWarning(key));
+            }
+            for (String warning : found) {
+                if (!warnings.contains(warning)) {
+                    warnings.add(warning);
+                }
+            }
+        }
+        return warnings;
     }
 
     /**
