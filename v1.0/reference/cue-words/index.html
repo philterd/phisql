@@ -724,6 +724,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#deciding-with-a-decision-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deciding with a decision model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#matching-whole-words" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2261,6 +2272,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/address-classifier/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    address-classifier
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/canada-sin/" class="md-nav__link">
         
   
@@ -2950,6 +2989,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#deciding-with-a-decision-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deciding with a decision model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#matching-whole-words" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2979,7 +3029,7 @@
 
 <h1 id="cue-words">Cue words<a class="headerlink" href="#cue-words" title="Permanent link">&para;</a></h1>
 <p><em>This page is generated from the PhiSQL <a href="https://github.com/philterd/phisql/blob/main/spec/v1.0">spec artifacts</a> for <code>v1.0</code>. Do not edit it by hand; change the artifact and rebuild.</em></p>
-<p>A condition such as <code>token is "birthdate"</code> tests the class of a detected value. The class is decided by cue words near the value. This page lists every default cue word and how it is matched. The defaults are in English.</p>
+<p>A condition such as <code>token is "birthdate"</code> tests the class of a detected value. The class is decided by cue words near the value, or by a <a href="#deciding-with-a-decision-model">decision model</a>. This page lists every default cue word and how it is matched. The defaults are in English.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>No Phileas runtime supports the address classes or <code>classCues</code> yet (<a href="https://github.com/philterd/phileas/issues/395">phileas#395</a>).</p>
@@ -3072,6 +3122,34 @@
 <li><strong>Street addresses:</strong> an address has exactly one class. <code>residential</code> wins when both kinds of cue apply.</li>
 <li><strong>ZIP codes:</strong> a ZIP code takes the class of the street address before it, when exactly one ends within the ZIP code filter's <code>windowSize</code> words before it. Otherwise it is <code>role-unknown</code>.</li>
 </ul>
+<h2 id="deciding-with-a-decision-model">Deciding with a decision model<a class="headerlink" href="#deciding-with-a-decision-model" title="Permanent link">&para;</a></h2>
+<p>A street address the cue words leave <code>role-unknown</code> can be sent to a decision model: a local model that chooses one answer from a fixed set and returns its confidence. <code>DEFINE CLASSIFIER</code> declares the model server, and the filter's <code>classifications</code> names it, asks it a question, and gives the answer text for each class:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">DEFINE</span><span class="w"> </span><span class="n">CLASSIFIER</span><span class="w"> </span><span class="s1">'decider'</span><span class="w"> </span><span class="k">TYPE</span><span class="w"> </span><span class="s1">'decision-model'</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="k">OPTIONS</span><span class="w"> </span><span class="p">(</span><span class="s1">'endpoint'</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'http://decider:8000'</span><span class="p">,</span><span class="w"> </span><span class="s1">'model'</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'strands-decider'</span><span class="p">,</span><span class="w"> </span><span class="n">timeoutMs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2000</span><span class="p">);</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">STREET_ADDRESS</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">REDACT</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">TOKEN</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="n">ORGANIZATIONAL</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="k">OPTIONS</span><span class="w"> </span><span class="p">(</span><span class="n">classifications</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[(</span><span class="n">classifier</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'decider'</span><span class="p">,</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">    </span><span class="n">question</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'Whose address is in double brackets?'</span><span class="p">,</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="n">answers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">residential</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'an individual\'</span><span class="n">s</span><span class="w"> </span><span class="n">home</span><span class="s1">', organizational = '</span><span class="n">a</span><span class="w"> </span><span class="n">business</span><span class="p">,</span><span class="w"> </span><span class="n">law</span><span class="w"> </span><span class="n">office</span><span class="p">,</span><span class="w"> </span><span class="n">court</span><span class="p">,</span><span class="w"> </span><span class="k">or</span><span class="w"> </span><span class="n">agency</span><span class="s1">',</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="s1">               '</span><span class="k">role</span><span class="o">-</span><span class="k">unknown</span><span class="s1">' = '</span><span class="n">cannot</span><span class="w"> </span><span class="n">tell</span><span class="err">'</span><span class="p">),</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">    </span><span class="n">thresholds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">residential</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">organizational</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">95</span><span class="p">))]);</span>
+</code></pre></div>
+<ul>
+<li><strong>Classifier options:</strong> <code>endpoint</code> and <code>model</code> (quoted, since they are keywords) and <code>timeoutMs</code> are required. <code>windowCharacters</code>, the text sent on each side of the value, defaults to 300. <code>bearerToken</code> names the environment variable holding a token for the server, as <code>env:</code> and its name, such as <code>bearerToken = 'env:DECIDER_TOKEN'</code>; the runtime sends it as <code>Authorization: Bearer</code>. A token itself cannot be written in the policy.</li>
+<li><strong><code>mode</code>:</strong> <code>cues-then-model</code>, the default, sends only the addresses the cue words do not settle. <code>model</code> sends every address.</li>
+<li><strong><code>answers</code>:</strong> must include <code>role-unknown</code> and at least one other class. Class names are written as the policy spells them, so <code>'role-unknown'</code> is quoted.</li>
+<li><strong><code>thresholds</code>:</strong> the minimum confidence, from 0 to 1, for each class. An answer below it, a timeout, or an error gives <code>role-unknown</code>.</li>
+<li><strong>ZIP codes</strong> take the class of the street address before them, so they have no <code>classifications</code> of their own.</li>
+</ul>
+<p>Redact with <code>TOKEN IS NOT ORGANIZATIONAL</code>, so <code>role-unknown</code> is redacted, and give <code>organizational</code> a high threshold, since an organizational address is left in the text. A model's answers can be wrong: check the results on your own documents.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>The value of the variable <code>bearerToken</code> names is sent to the policy's <code>endpoint</code>, so a runtime resolves only variables the deployment has listed as allowed, and none when it has listed none. Otherwise a policy could send any of them to a server of its choosing.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>No Phileas runtime supports classifiers yet (<a href="https://github.com/philterd/phileas/issues/564">phileas#564</a>), and the compilers warn when a policy declares one.</p>
+</div>
 <h2 id="matching-whole-words">Matching whole words<a class="headerlink" href="#matching-whole-words" title="Permanent link">&para;</a></h2>
 <p>Text is split into words at whitespace, and punctuation and symbols are ignored, so <code>LLP</code> also matches <code>L.L.P.,</code>. The words of a cue must be together and in order.</p>
 <p>A name after a cue, as in "Law Offices of Dana Cole", has 1 to 7 words on one line. Each starts with an uppercase letter or is <code>and</code> or <code>&amp;</code>. These words are never part of a name: <code>for</code>, <code>on</code>, <code>representing</code>, <code>counsel</code>, <code>attorney</code>, <code>attorneys</code>, <code>client</code>. Punctuation other than a period, an apostrophe, or a hyphen ends it.</p>

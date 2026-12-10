@@ -666,6 +666,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#define-classifier-stmt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        define classifier stmt
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#detect-stmt" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2811,6 +2822,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/address-classifier/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    address-classifier
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/canada-sin/" class="md-nav__link">
         
   
@@ -3638,6 +3677,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#define-classifier-stmt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        define classifier stmt
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#detect-stmt" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4167,6 +4217,10 @@
 <td>EBNF</td>
 </tr>
 <tr>
+<td><a href="#define-classifier-stmt"><code>define classifier stmt</code></a></td>
+<td>EBNF</td>
+</tr>
+<tr>
 <td><a href="#detect-stmt"><code>detect stmt</code></a></td>
 <td>EBNF</td>
 </tr>
@@ -4334,8 +4388,9 @@
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>                 <span class="p">|</span> <span class="k">define dictionary stmt</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>                 <span class="p">|</span> <span class="k">define section stmt</span>
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>                 <span class="p">|</span> <span class="k">define generator stmt</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>                 <span class="p">|</span> <span class="k">detect stmt</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>                 <span class="p">|</span> <span class="k">discovery stmt </span><span class="p">;</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>                 <span class="p">|</span> <span class="k">define classifier stmt</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>                 <span class="p">|</span> <span class="k">detect stmt</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>                 <span class="p">|</span> <span class="k">discovery stmt </span><span class="p">;</span>
 </code></pre></div>
 <h3 id="policy-decl">policy decl<a class="headerlink" href="#policy-decl" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">policy decl      </span><span class="o">=</span> <span class="s2">"POLICY"</span> <span class="p">,</span> <span class="k">id </span><span class="p">,</span> <span class="p">[</span> <span class="s2">"DESCRIPTION"</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">]</span> <span class="p">;</span>
@@ -4425,166 +4480,172 @@
 <a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>                 <span class="p">,</span> <span class="s2">"TYPE"</span> <span class="p">,</span> <span class="k">string literal</span>
 <a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>                 <span class="p">,</span> <span class="k">options clause </span><span class="p">;</span>
 </code></pre></div>
+<h3 id="define-classifier-stmt">define classifier stmt<a class="headerlink" href="#define-classifier-stmt" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="k">define classifier stmt</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>                 <span class="o">=</span> <span class="s2">"DEFINE"</span> <span class="p">,</span> <span class="k">id </span><span class="p">,</span> <span class="k">string literal</span>
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>                 <span class="p">,</span> <span class="s2">"TYPE"</span> <span class="p">,</span> <span class="k">string literal</span>
+<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>                 <span class="p">,</span> <span class="k">options clause </span><span class="p">;</span>
+</code></pre></div>
 <h3 id="detect-stmt">detect stmt<a class="headerlink" href="#detect-stmt" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="k">detect stmt      </span><span class="o">=</span> <span class="s2">"DETECT"</span> <span class="p">,</span> <span class="s2">"PHEYE"</span>
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="s2">"LABELS"</span> <span class="p">,</span> <span class="k">string list </span><span class="p">]</span>
-<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="s2">"ENDPOINT"</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">]</span>
-<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="s2">"MODEL"</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">]</span>
-<a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>                 <span class="p">,</span> <span class="s2">"WITH"</span> <span class="p">,</span> <span class="k">strategy expr</span>
-<a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="s2">"WHERE"</span> <span class="p">,</span> <span class="k">predicate </span><span class="p">]</span>
-<a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="k">options clause </span><span class="p">]</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="k">detect stmt      </span><span class="o">=</span> <span class="s2">"DETECT"</span> <span class="p">,</span> <span class="s2">"PHEYE"</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="s2">"LABELS"</span> <span class="p">,</span> <span class="k">string list </span><span class="p">]</span>
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="s2">"ENDPOINT"</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">]</span>
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="s2">"MODEL"</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">]</span>
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>                 <span class="p">,</span> <span class="s2">"WITH"</span> <span class="p">,</span> <span class="k">strategy expr</span>
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="s2">"WHERE"</span> <span class="p">,</span> <span class="k">predicate </span><span class="p">]</span>
+<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="k">options clause </span><span class="p">]</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="discovery-stmt">discovery stmt<a class="headerlink" href="#discovery-stmt" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="k">discovery stmt   </span><span class="o">=</span> <span class="p">(</span> <span class="s2">"FIND"</span> <span class="p">,</span> <span class="s2">"PII"</span> <span class="p">,</span> <span class="k">in clause </span><span class="p">,</span> <span class="p">[</span> <span class="k">where discovery </span><span class="p">]</span> <span class="p">)</span>
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="s2">"DISCOVER"</span> <span class="p">,</span> <span class="s2">"ENTITIES"</span> <span class="p">,</span> <span class="k">in clause </span><span class="p">,</span> <span class="p">[</span> <span class="k">where discovery </span><span class="p">]</span> <span class="p">)</span>
-<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="s2">"SCAN"</span> <span class="p">,</span> <span class="k">in clause </span><span class="p">,</span> <span class="p">[</span> <span class="k">where discovery </span><span class="p">]</span> <span class="p">)</span>
-<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="s2">"SELECT"</span> <span class="p">,</span> <span class="k">projection list </span><span class="p">,</span> <span class="s2">"FROM"</span> <span class="p">,</span> <span class="k">findings ref</span>
-<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>                   <span class="p">,</span> <span class="p">[</span> <span class="k">where discovery </span><span class="p">]</span>
-<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>                   <span class="p">,</span> <span class="p">[</span> <span class="k">group by clause </span><span class="p">]</span>
-<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>                   <span class="p">,</span> <span class="p">[</span> <span class="k">limit clause </span><span class="p">]</span> <span class="p">)</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="k">discovery stmt   </span><span class="o">=</span> <span class="p">(</span> <span class="s2">"FIND"</span> <span class="p">,</span> <span class="s2">"PII"</span> <span class="p">,</span> <span class="k">in clause </span><span class="p">,</span> <span class="p">[</span> <span class="k">where discovery </span><span class="p">]</span> <span class="p">)</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="s2">"DISCOVER"</span> <span class="p">,</span> <span class="s2">"ENTITIES"</span> <span class="p">,</span> <span class="k">in clause </span><span class="p">,</span> <span class="p">[</span> <span class="k">where discovery </span><span class="p">]</span> <span class="p">)</span>
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="s2">"SCAN"</span> <span class="p">,</span> <span class="k">in clause </span><span class="p">,</span> <span class="p">[</span> <span class="k">where discovery </span><span class="p">]</span> <span class="p">)</span>
+<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="s2">"SELECT"</span> <span class="p">,</span> <span class="k">projection list </span><span class="p">,</span> <span class="s2">"FROM"</span> <span class="p">,</span> <span class="k">findings ref</span>
+<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>                   <span class="p">,</span> <span class="p">[</span> <span class="k">where discovery </span><span class="p">]</span>
+<a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>                   <span class="p">,</span> <span class="p">[</span> <span class="k">group by clause </span><span class="p">]</span>
+<a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>                   <span class="p">,</span> <span class="p">[</span> <span class="k">limit clause </span><span class="p">]</span> <span class="p">)</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="in-clause">in clause<a class="headerlink" href="#in-clause" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="k">in clause        </span><span class="o">=</span> <span class="s2">"IN"</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="k">in clause        </span><span class="o">=</span> <span class="s2">"IN"</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">;</span>
 </code></pre></div>
 <h3 id="where-discovery">where discovery<a class="headerlink" href="#where-discovery" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="k">where discovery  </span><span class="o">=</span> <span class="s2">"WHERE"</span> <span class="p">,</span> <span class="k">discovery predicate </span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="k">where discovery  </span><span class="o">=</span> <span class="s2">"WHERE"</span> <span class="p">,</span> <span class="k">discovery predicate </span><span class="p">;</span>
 </code></pre></div>
 <h3 id="discovery-predicate">discovery predicate<a class="headerlink" href="#discovery-predicate" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="k">discovery predicate</span>
-<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>                 <span class="o">=</span> <span class="p">(</span> <span class="k">column ref </span><span class="p">,</span> <span class="s2">"IN"</span> <span class="p">,</span> <span class="k">string list </span><span class="p">)</span>
-<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="k">column ref </span><span class="p">,</span> <span class="k">compare op </span><span class="p">,</span> <span class="p">(</span> <span class="k">string literal </span><span class="p">|</span> <span class="k">numeric literal </span><span class="p">|</span> <span class="k">boolean literal </span><span class="p">)</span> <span class="p">)</span>
-<a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="s2">"("</span> <span class="p">,</span> <span class="k">discovery predicate </span><span class="p">,</span> <span class="s2">")"</span> <span class="p">)</span>
-<a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="k">discovery predicate </span><span class="p">,</span> <span class="p">(</span> <span class="s2">"AND"</span> <span class="p">|</span> <span class="s2">"OR"</span> <span class="p">)</span> <span class="p">,</span> <span class="k">discovery predicate </span><span class="p">)</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="k">discovery predicate</span>
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>                 <span class="o">=</span> <span class="p">(</span> <span class="k">column ref </span><span class="p">,</span> <span class="s2">"IN"</span> <span class="p">,</span> <span class="k">string list </span><span class="p">)</span>
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="k">column ref </span><span class="p">,</span> <span class="k">compare op </span><span class="p">,</span> <span class="p">(</span> <span class="k">string literal </span><span class="p">|</span> <span class="k">numeric literal </span><span class="p">|</span> <span class="k">boolean literal </span><span class="p">)</span> <span class="p">)</span>
+<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="s2">"("</span> <span class="p">,</span> <span class="k">discovery predicate </span><span class="p">,</span> <span class="s2">")"</span> <span class="p">)</span>
+<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a>                 <span class="p">|</span> <span class="p">(</span> <span class="k">discovery predicate </span><span class="p">,</span> <span class="p">(</span> <span class="s2">"AND"</span> <span class="p">|</span> <span class="s2">"OR"</span> <span class="p">)</span> <span class="p">,</span> <span class="k">discovery predicate </span><span class="p">)</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="projection-list">projection list<a class="headerlink" href="#projection-list" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="k">projection list  </span><span class="o">=</span> <span class="k">projection </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">projection </span><span class="p">}</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="k">projection list  </span><span class="o">=</span> <span class="k">projection </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">projection </span><span class="p">}</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="projection">projection<a class="headerlink" href="#projection" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="k">projection       </span><span class="o">=</span> <span class="s2">"*"</span>
-<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>                 <span class="p">|</span> <span class="k">aggregate</span>
-<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>                 <span class="p">|</span> <span class="k">column ref </span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="k">projection       </span><span class="o">=</span> <span class="s2">"*"</span>
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>                 <span class="p">|</span> <span class="k">aggregate</span>
+<a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>                 <span class="p">|</span> <span class="k">column ref </span><span class="p">;</span>
 </code></pre></div>
 <h3 id="aggregate">aggregate<a class="headerlink" href="#aggregate" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="k">aggregate        </span><span class="o">=</span> <span class="p">(</span> <span class="s2">"COUNT"</span> <span class="p">|</span> <span class="s2">"AVG"</span> <span class="p">|</span> <span class="s2">"SUM"</span> <span class="p">|</span> <span class="s2">"MIN"</span> <span class="p">|</span> <span class="s2">"MAX"</span> <span class="p">)</span>
-<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>                 <span class="p">,</span> <span class="s2">"("</span> <span class="p">,</span> <span class="p">(</span> <span class="s2">"*"</span> <span class="p">|</span> <span class="k">column ref </span><span class="p">)</span> <span class="p">,</span> <span class="s2">")"</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="k">aggregate        </span><span class="o">=</span> <span class="p">(</span> <span class="s2">"COUNT"</span> <span class="p">|</span> <span class="s2">"AVG"</span> <span class="p">|</span> <span class="s2">"SUM"</span> <span class="p">|</span> <span class="s2">"MIN"</span> <span class="p">|</span> <span class="s2">"MAX"</span> <span class="p">)</span>
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>                 <span class="p">,</span> <span class="s2">"("</span> <span class="p">,</span> <span class="p">(</span> <span class="s2">"*"</span> <span class="p">|</span> <span class="k">column ref </span><span class="p">)</span> <span class="p">,</span> <span class="s2">")"</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="column-ref">column ref<a class="headerlink" href="#column-ref" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="k">column ref       </span><span class="o">=</span> <span class="k">id </span><span class="p">|</span> <span class="s2">"CONFIDENCE"</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="k">column ref       </span><span class="o">=</span> <span class="k">id </span><span class="p">|</span> <span class="s2">"CONFIDENCE"</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="findings-ref">findings ref<a class="headerlink" href="#findings-ref" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="k">findings ref     </span><span class="o">=</span> <span class="p">[</span> <span class="k">id </span><span class="p">,</span> <span class="s2">"."</span> <span class="p">]</span> <span class="p">,</span> <span class="k">id </span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="k">findings ref     </span><span class="o">=</span> <span class="p">[</span> <span class="k">id </span><span class="p">,</span> <span class="s2">"."</span> <span class="p">]</span> <span class="p">,</span> <span class="k">id </span><span class="p">;</span>
 </code></pre></div>
 <h3 id="group-by-clause">group by clause<a class="headerlink" href="#group-by-clause" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="k">group by clause  </span><span class="o">=</span> <span class="s2">"GROUP"</span> <span class="p">,</span> <span class="s2">"BY"</span> <span class="p">,</span> <span class="k">column ref </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">column ref </span><span class="p">}</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="k">group by clause  </span><span class="o">=</span> <span class="s2">"GROUP"</span> <span class="p">,</span> <span class="s2">"BY"</span> <span class="p">,</span> <span class="k">column ref </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">column ref </span><span class="p">}</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="limit-clause">limit clause<a class="headerlink" href="#limit-clause" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="k">limit clause     </span><span class="o">=</span> <span class="s2">"LIMIT"</span> <span class="p">,</span> <span class="k">numeric literal </span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="k">limit clause     </span><span class="o">=</span> <span class="s2">"LIMIT"</span> <span class="p">,</span> <span class="k">numeric literal </span><span class="p">;</span>
 </code></pre></div>
 <h3 id="entity-list">entity list<a class="headerlink" href="#entity-list" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="k">entity list      </span><span class="o">=</span> <span class="k">entity type </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">entity type </span><span class="p">}</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="k">entity list      </span><span class="o">=</span> <span class="k">entity type </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">entity type </span><span class="p">}</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="entity-type">entity type<a class="headerlink" href="#entity-type" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="k">entity type      </span><span class="o">=</span> <span class="k">id</span>
-<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>                 <span class="p">|</span> <span class="s2">"IDENTIFIER"</span> <span class="p">,</span> <span class="s2">"("</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">,</span> <span class="s2">")"</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="k">entity type      </span><span class="o">=</span> <span class="k">id</span>
+<a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>                 <span class="p">|</span> <span class="s2">"IDENTIFIER"</span> <span class="p">,</span> <span class="s2">"("</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">,</span> <span class="s2">")"</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="strategy-expr">strategy expr<a class="headerlink" href="#strategy-expr" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="k">strategy expr    </span><span class="o">=</span> <span class="k">strategy name </span><span class="p">,</span> <span class="p">[</span> <span class="s2">"("</span> <span class="p">,</span> <span class="k">strategy args </span><span class="p">,</span> <span class="s2">")"</span> <span class="p">]</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="k">strategy expr    </span><span class="o">=</span> <span class="k">strategy name </span><span class="p">,</span> <span class="p">[</span> <span class="s2">"("</span> <span class="p">,</span> <span class="k">strategy args </span><span class="p">,</span> <span class="s2">")"</span> <span class="p">]</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="strategy-name">strategy name<a class="headerlink" href="#strategy-name" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a><span class="k">strategy name    </span><span class="o">=</span> <span class="s2">"MASK"</span>
-<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a>                 <span class="p">|</span> <span class="s2">"REDACT"</span>
-<a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a>                 <span class="p">|</span> <span class="s2">"ENCRYPT"</span>
-<a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a>                 <span class="p">|</span> <span class="s2">"FPE_ENCRYPT"</span>
-<a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a>                 <span class="p">|</span> <span class="s2">"HASH_SHA256"</span>
-<a id="__codelineno-34-6" name="__codelineno-34-6" href="#__codelineno-34-6"></a>                 <span class="p">|</span> <span class="s2">"HMAC_SHA256"</span>
-<a id="__codelineno-34-7" name="__codelineno-34-7" href="#__codelineno-34-7"></a>                 <span class="p">|</span> <span class="s2">"RANDOM_REPLACE"</span>
-<a id="__codelineno-34-8" name="__codelineno-34-8" href="#__codelineno-34-8"></a>                 <span class="p">|</span> <span class="s2">"STATIC_REPLACE"</span>
-<a id="__codelineno-34-9" name="__codelineno-34-9" href="#__codelineno-34-9"></a>                 <span class="p">|</span> <span class="s2">"LAST_4"</span>
-<a id="__codelineno-34-10" name="__codelineno-34-10" href="#__codelineno-34-10"></a>                 <span class="p">|</span> <span class="s2">"TRUNCATE"</span>
-<a id="__codelineno-34-11" name="__codelineno-34-11" href="#__codelineno-34-11"></a>                 <span class="p">|</span> <span class="s2">"TRUNCATE_TO_YEAR"</span>
-<a id="__codelineno-34-12" name="__codelineno-34-12" href="#__codelineno-34-12"></a>                 <span class="p">|</span> <span class="s2">"SHIFT"</span>
-<a id="__codelineno-34-13" name="__codelineno-34-13" href="#__codelineno-34-13"></a>                 <span class="p">|</span> <span class="s2">"RELATIVE"</span>
-<a id="__codelineno-34-14" name="__codelineno-34-14" href="#__codelineno-34-14"></a>                 <span class="p">|</span> <span class="s2">"ABBREVIATE"</span>
-<a id="__codelineno-34-15" name="__codelineno-34-15" href="#__codelineno-34-15"></a>                 <span class="p">|</span> <span class="s2">"MAP_REPLACE"</span>
-<a id="__codelineno-34-16" name="__codelineno-34-16" href="#__codelineno-34-16"></a>                 <span class="p">|</span> <span class="s2">"ZERO_LEADING"</span>
-<a id="__codelineno-34-17" name="__codelineno-34-17" href="#__codelineno-34-17"></a>                 <span class="p">|</span> <span class="s2">"SAFE_HARBOR"</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="k">strategy name    </span><span class="o">=</span> <span class="s2">"MASK"</span>
+<a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>                 <span class="p">|</span> <span class="s2">"REDACT"</span>
+<a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a>                 <span class="p">|</span> <span class="s2">"ENCRYPT"</span>
+<a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a>                 <span class="p">|</span> <span class="s2">"FPE_ENCRYPT"</span>
+<a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a>                 <span class="p">|</span> <span class="s2">"HASH_SHA256"</span>
+<a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a>                 <span class="p">|</span> <span class="s2">"HMAC_SHA256"</span>
+<a id="__codelineno-35-7" name="__codelineno-35-7" href="#__codelineno-35-7"></a>                 <span class="p">|</span> <span class="s2">"RANDOM_REPLACE"</span>
+<a id="__codelineno-35-8" name="__codelineno-35-8" href="#__codelineno-35-8"></a>                 <span class="p">|</span> <span class="s2">"STATIC_REPLACE"</span>
+<a id="__codelineno-35-9" name="__codelineno-35-9" href="#__codelineno-35-9"></a>                 <span class="p">|</span> <span class="s2">"LAST_4"</span>
+<a id="__codelineno-35-10" name="__codelineno-35-10" href="#__codelineno-35-10"></a>                 <span class="p">|</span> <span class="s2">"TRUNCATE"</span>
+<a id="__codelineno-35-11" name="__codelineno-35-11" href="#__codelineno-35-11"></a>                 <span class="p">|</span> <span class="s2">"TRUNCATE_TO_YEAR"</span>
+<a id="__codelineno-35-12" name="__codelineno-35-12" href="#__codelineno-35-12"></a>                 <span class="p">|</span> <span class="s2">"SHIFT"</span>
+<a id="__codelineno-35-13" name="__codelineno-35-13" href="#__codelineno-35-13"></a>                 <span class="p">|</span> <span class="s2">"RELATIVE"</span>
+<a id="__codelineno-35-14" name="__codelineno-35-14" href="#__codelineno-35-14"></a>                 <span class="p">|</span> <span class="s2">"ABBREVIATE"</span>
+<a id="__codelineno-35-15" name="__codelineno-35-15" href="#__codelineno-35-15"></a>                 <span class="p">|</span> <span class="s2">"MAP_REPLACE"</span>
+<a id="__codelineno-35-16" name="__codelineno-35-16" href="#__codelineno-35-16"></a>                 <span class="p">|</span> <span class="s2">"ZERO_LEADING"</span>
+<a id="__codelineno-35-17" name="__codelineno-35-17" href="#__codelineno-35-17"></a>                 <span class="p">|</span> <span class="s2">"SAFE_HARBOR"</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="strategy-args">strategy args<a class="headerlink" href="#strategy-args" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="k">strategy args    </span><span class="o">=</span> <span class="k">named arg </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">named arg </span><span class="p">}</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="k">strategy args    </span><span class="o">=</span> <span class="k">named arg </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">named arg </span><span class="p">}</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="named-arg">named arg<a class="headerlink" href="#named-arg" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a><span class="k">named arg        </span><span class="o">=</span> <span class="p">(</span> <span class="k">id </span><span class="p">|</span> <span class="s2">"GENERATOR"</span> <span class="p">|</span> <span class="s2">"TYPE"</span> <span class="p">|</span> <span class="s2">"KEY"</span> <span class="p">)</span> <span class="p">,</span> <span class="s2">"="</span> <span class="p">,</span> <span class="k">setting value </span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="k">named arg        </span><span class="o">=</span> <span class="p">(</span> <span class="k">id </span><span class="p">|</span> <span class="s2">"GENERATOR"</span> <span class="p">|</span> <span class="s2">"TYPE"</span> <span class="p">|</span> <span class="s2">"KEY"</span> <span class="p">)</span> <span class="p">,</span> <span class="s2">"="</span> <span class="p">,</span> <span class="k">setting value </span><span class="p">;</span>
 </code></pre></div>
 <h3 id="predicate">predicate<a class="headerlink" href="#predicate" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a><span class="k">predicate        </span><span class="o">=</span> <span class="k">confidence predicate</span>
-<a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a>                 <span class="p">|</span> <span class="k">field predicate</span>
-<a id="__codelineno-37-3" name="__codelineno-37-3" href="#__codelineno-37-3"></a>                 <span class="p">|</span> <span class="k">class predicate</span>
-<a id="__codelineno-37-4" name="__codelineno-37-4" href="#__codelineno-37-4"></a>                 <span class="p">|</span> <span class="s2">"("</span> <span class="p">,</span> <span class="k">predicate </span><span class="p">,</span> <span class="s2">")"</span>
-<a id="__codelineno-37-5" name="__codelineno-37-5" href="#__codelineno-37-5"></a>                 <span class="p">|</span> <span class="k">predicate </span><span class="p">,</span> <span class="p">(</span> <span class="s2">"AND"</span> <span class="p">|</span> <span class="s2">"OR"</span> <span class="p">)</span> <span class="p">,</span> <span class="k">predicate </span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="k">predicate        </span><span class="o">=</span> <span class="k">confidence predicate</span>
+<a id="__codelineno-38-2" name="__codelineno-38-2" href="#__codelineno-38-2"></a>                 <span class="p">|</span> <span class="k">field predicate</span>
+<a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a>                 <span class="p">|</span> <span class="k">class predicate</span>
+<a id="__codelineno-38-4" name="__codelineno-38-4" href="#__codelineno-38-4"></a>                 <span class="p">|</span> <span class="s2">"("</span> <span class="p">,</span> <span class="k">predicate </span><span class="p">,</span> <span class="s2">")"</span>
+<a id="__codelineno-38-5" name="__codelineno-38-5" href="#__codelineno-38-5"></a>                 <span class="p">|</span> <span class="k">predicate </span><span class="p">,</span> <span class="p">(</span> <span class="s2">"AND"</span> <span class="p">|</span> <span class="s2">"OR"</span> <span class="p">)</span> <span class="p">,</span> <span class="k">predicate </span><span class="p">;</span>
 </code></pre></div>
 <h3 id="confidence-predicate">confidence predicate<a class="headerlink" href="#confidence-predicate" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a><span class="k">confidence predicate </span><span class="o">=</span> <span class="s2">"CONFIDENCE"</span> <span class="p">,</span> <span class="k">compare op </span><span class="p">,</span> <span class="k">numeric literal </span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="k">confidence predicate </span><span class="o">=</span> <span class="s2">"CONFIDENCE"</span> <span class="p">,</span> <span class="k">compare op </span><span class="p">,</span> <span class="k">numeric literal </span><span class="p">;</span>
 </code></pre></div>
 <h3 id="field-predicate">field predicate<a class="headerlink" href="#field-predicate" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a><span class="k">field predicate  </span><span class="o">=</span> <span class="k">id </span><span class="p">,</span> <span class="k">field op </span><span class="p">,</span> <span class="p">(</span> <span class="k">numeric literal </span><span class="p">|</span> <span class="k">string literal </span><span class="p">)</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="k">field predicate  </span><span class="o">=</span> <span class="k">id </span><span class="p">,</span> <span class="k">field op </span><span class="p">,</span> <span class="p">(</span> <span class="k">numeric literal </span><span class="p">|</span> <span class="k">string literal </span><span class="p">)</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="field-op">field op<a class="headerlink" href="#field-op" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="k">field op         </span><span class="o">=</span> <span class="k">compare op </span><span class="p">|</span> <span class="s2">"!="</span> <span class="p">|</span> <span class="k">id </span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="k">field op         </span><span class="o">=</span> <span class="k">compare op </span><span class="p">|</span> <span class="s2">"!="</span> <span class="p">|</span> <span class="k">id </span><span class="p">;</span>
 </code></pre></div>
 <h3 id="class-predicate">class predicate<a class="headerlink" href="#class-predicate" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a><span class="k">class predicate  </span><span class="o">=</span> <span class="k">id </span><span class="p">,</span> <span class="k">id </span><span class="p">,</span> <span class="p">[</span> <span class="k">id </span><span class="p">]</span> <span class="p">,</span> <span class="k">condition class </span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="k">class predicate  </span><span class="o">=</span> <span class="k">id </span><span class="p">,</span> <span class="k">id </span><span class="p">,</span> <span class="p">[</span> <span class="k">id </span><span class="p">]</span> <span class="p">,</span> <span class="k">condition class </span><span class="p">;</span>
 </code></pre></div>
 <h3 id="condition-class">condition class<a class="headerlink" href="#condition-class" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a><span class="k">condition class  </span><span class="o">=</span> <span class="k">id </span><span class="p">,</span> <span class="p">{</span> <span class="s2">"OR"</span> <span class="p">,</span> <span class="k">id </span><span class="p">}</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="k">condition class  </span><span class="o">=</span> <span class="k">id </span><span class="p">,</span> <span class="p">{</span> <span class="s2">"OR"</span> <span class="p">,</span> <span class="k">id </span><span class="p">}</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="compare-op">compare op<a class="headerlink" href="#compare-op" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-43-1" name="__codelineno-43-1" href="#__codelineno-43-1"></a><span class="k">compare op       </span><span class="o">=</span> <span class="s2">"&gt;"</span> <span class="p">|</span> <span class="s2">"&gt;="</span> <span class="p">|</span> <span class="s2">"&lt;"</span> <span class="p">|</span> <span class="s2">"&lt;="</span> <span class="p">|</span> <span class="s2">"="</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="k">compare op       </span><span class="o">=</span> <span class="s2">"&gt;"</span> <span class="p">|</span> <span class="s2">"&gt;="</span> <span class="p">|</span> <span class="s2">"&lt;"</span> <span class="p">|</span> <span class="s2">"&lt;="</span> <span class="p">|</span> <span class="s2">"="</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="string-list">string list<a class="headerlink" href="#string-list" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-44-1" name="__codelineno-44-1" href="#__codelineno-44-1"></a><span class="k">string list      </span><span class="o">=</span> <span class="s2">"("</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">}</span> <span class="p">,</span> <span class="s2">")"</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a><span class="k">string list      </span><span class="o">=</span> <span class="s2">"("</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">,</span> <span class="p">{</span> <span class="s2">","</span> <span class="p">,</span> <span class="k">string literal </span><span class="p">}</span> <span class="p">,</span> <span class="s2">")"</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="literal">literal<a class="headerlink" href="#literal" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-45-1" name="__codelineno-45-1" href="#__codelineno-45-1"></a><span class="k">literal          </span><span class="o">=</span> <span class="k">string literal </span><span class="p">|</span> <span class="k">numeric literal </span><span class="p">|</span> <span class="k">boolean literal </span><span class="p">|</span> <span class="k">id </span><span class="p">|</span> <span class="s2">"REDACT"</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="k">literal          </span><span class="o">=</span> <span class="k">string literal </span><span class="p">|</span> <span class="k">numeric literal </span><span class="p">|</span> <span class="k">boolean literal </span><span class="p">|</span> <span class="k">id </span><span class="p">|</span> <span class="s2">"REDACT"</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="id">id<a class="headerlink" href="#id" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="k">id               </span><span class="o">=</span> <span class="k">letter </span><span class="p">,</span> <span class="p">{</span> <span class="k">letter </span><span class="p">|</span> <span class="k">digit </span><span class="p">|</span> <span class="s2">"_"</span> <span class="p">}</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a><span class="k">id               </span><span class="o">=</span> <span class="k">letter </span><span class="p">,</span> <span class="p">{</span> <span class="k">letter </span><span class="p">|</span> <span class="k">digit </span><span class="p">|</span> <span class="s2">"_"</span> <span class="p">}</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="string-literal">string literal<a class="headerlink" href="#string-literal" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a><span class="k">string literal   </span><span class="o">=</span> <span class="s2">"'"</span> <span class="p">,</span> <span class="p">{</span> <span class="k">string char </span><span class="p">|</span> <span class="k">string escape </span><span class="p">}</span> <span class="p">,</span> <span class="s2">"'"</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-48-1" name="__codelineno-48-1" href="#__codelineno-48-1"></a><span class="k">string literal   </span><span class="o">=</span> <span class="s2">"'"</span> <span class="p">,</span> <span class="p">{</span> <span class="k">string char </span><span class="p">|</span> <span class="k">string escape </span><span class="p">}</span> <span class="p">,</span> <span class="s2">"'"</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="string-char">string char<a class="headerlink" href="#string-char" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-48-1" name="__codelineno-48-1" href="#__codelineno-48-1"></a><span class="k">string char      </span><span class="o">=</span> <span class="ni">? any character except "'" or "\" or newline ?</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a><span class="k">string char      </span><span class="o">=</span> <span class="ni">? any character except "'" or "\" or newline ?</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="string-escape">string escape<a class="headerlink" href="#string-escape" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a><span class="k">string escape    </span><span class="o">=</span> <span class="s2">"\"</span> <span class="p">,</span> <span class="ni">? any character ?</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a><span class="k">string escape    </span><span class="o">=</span> <span class="s2">"\"</span> <span class="p">,</span> <span class="ni">? any character ?</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="numeric-literal">numeric literal<a class="headerlink" href="#numeric-literal" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-50-1" name="__codelineno-50-1" href="#__codelineno-50-1"></a><span class="k">numeric literal  </span><span class="o">=</span> <span class="p">[</span> <span class="s2">"-"</span> <span class="p">]</span> <span class="p">,</span> <span class="k">digit </span><span class="p">,</span> <span class="p">{</span> <span class="k">digit </span><span class="p">}</span>
-<a id="__codelineno-50-2" name="__codelineno-50-2" href="#__codelineno-50-2"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="s2">"."</span> <span class="p">,</span> <span class="k">digit </span><span class="p">,</span> <span class="p">{</span> <span class="k">digit </span><span class="p">}</span> <span class="p">]</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-51-1" name="__codelineno-51-1" href="#__codelineno-51-1"></a><span class="k">numeric literal  </span><span class="o">=</span> <span class="p">[</span> <span class="s2">"-"</span> <span class="p">]</span> <span class="p">,</span> <span class="k">digit </span><span class="p">,</span> <span class="p">{</span> <span class="k">digit </span><span class="p">}</span>
+<a id="__codelineno-51-2" name="__codelineno-51-2" href="#__codelineno-51-2"></a>                 <span class="p">,</span> <span class="p">[</span> <span class="s2">"."</span> <span class="p">,</span> <span class="k">digit </span><span class="p">,</span> <span class="p">{</span> <span class="k">digit </span><span class="p">}</span> <span class="p">]</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="boolean-literal">boolean literal<a class="headerlink" href="#boolean-literal" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-51-1" name="__codelineno-51-1" href="#__codelineno-51-1"></a><span class="k">boolean literal  </span><span class="o">=</span> <span class="s2">"TRUE"</span> <span class="p">|</span> <span class="s2">"FALSE"</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-52-1" name="__codelineno-52-1" href="#__codelineno-52-1"></a><span class="k">boolean literal  </span><span class="o">=</span> <span class="s2">"TRUE"</span> <span class="p">|</span> <span class="s2">"FALSE"</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="letter">letter<a class="headerlink" href="#letter" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-52-1" name="__codelineno-52-1" href="#__codelineno-52-1"></a><span class="k">letter           </span><span class="o">=</span> <span class="s2">"A"</span> <span class="p">|</span> <span class="s2">"B"</span> <span class="p">|</span> <span class="s2">"C"</span> <span class="p">|</span> <span class="s2">"D"</span> <span class="p">|</span> <span class="s2">"E"</span> <span class="p">|</span> <span class="s2">"F"</span> <span class="p">|</span> <span class="s2">"G"</span> <span class="p">|</span> <span class="s2">"H"</span> <span class="p">|</span> <span class="s2">"I"</span> <span class="p">|</span> <span class="s2">"J"</span>
-<a id="__codelineno-52-2" name="__codelineno-52-2" href="#__codelineno-52-2"></a>                 <span class="p">|</span> <span class="s2">"K"</span> <span class="p">|</span> <span class="s2">"L"</span> <span class="p">|</span> <span class="s2">"M"</span> <span class="p">|</span> <span class="s2">"N"</span> <span class="p">|</span> <span class="s2">"O"</span> <span class="p">|</span> <span class="s2">"P"</span> <span class="p">|</span> <span class="s2">"Q"</span> <span class="p">|</span> <span class="s2">"R"</span> <span class="p">|</span> <span class="s2">"S"</span> <span class="p">|</span> <span class="s2">"T"</span>
-<a id="__codelineno-52-3" name="__codelineno-52-3" href="#__codelineno-52-3"></a>                 <span class="p">|</span> <span class="s2">"U"</span> <span class="p">|</span> <span class="s2">"V"</span> <span class="p">|</span> <span class="s2">"W"</span> <span class="p">|</span> <span class="s2">"X"</span> <span class="p">|</span> <span class="s2">"Y"</span> <span class="p">|</span> <span class="s2">"Z"</span>
-<a id="__codelineno-52-4" name="__codelineno-52-4" href="#__codelineno-52-4"></a>                 <span class="p">|</span> <span class="s2">"a"</span> <span class="p">|</span> <span class="s2">"b"</span> <span class="p">|</span> <span class="s2">"c"</span> <span class="p">|</span> <span class="s2">"d"</span> <span class="p">|</span> <span class="s2">"e"</span> <span class="p">|</span> <span class="s2">"f"</span> <span class="p">|</span> <span class="s2">"g"</span> <span class="p">|</span> <span class="s2">"h"</span> <span class="p">|</span> <span class="s2">"i"</span> <span class="p">|</span> <span class="s2">"j"</span>
-<a id="__codelineno-52-5" name="__codelineno-52-5" href="#__codelineno-52-5"></a>                 <span class="p">|</span> <span class="s2">"k"</span> <span class="p">|</span> <span class="s2">"l"</span> <span class="p">|</span> <span class="s2">"m"</span> <span class="p">|</span> <span class="s2">"n"</span> <span class="p">|</span> <span class="s2">"o"</span> <span class="p">|</span> <span class="s2">"p"</span> <span class="p">|</span> <span class="s2">"q"</span> <span class="p">|</span> <span class="s2">"r"</span> <span class="p">|</span> <span class="s2">"s"</span> <span class="p">|</span> <span class="s2">"t"</span>
-<a id="__codelineno-52-6" name="__codelineno-52-6" href="#__codelineno-52-6"></a>                 <span class="p">|</span> <span class="s2">"u"</span> <span class="p">|</span> <span class="s2">"v"</span> <span class="p">|</span> <span class="s2">"w"</span> <span class="p">|</span> <span class="s2">"x"</span> <span class="p">|</span> <span class="s2">"y"</span> <span class="p">|</span> <span class="s2">"z"</span>
-<a id="__codelineno-52-7" name="__codelineno-52-7" href="#__codelineno-52-7"></a>                 <span class="p">|</span> <span class="s2">"_"</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-53-1" name="__codelineno-53-1" href="#__codelineno-53-1"></a><span class="k">letter           </span><span class="o">=</span> <span class="s2">"A"</span> <span class="p">|</span> <span class="s2">"B"</span> <span class="p">|</span> <span class="s2">"C"</span> <span class="p">|</span> <span class="s2">"D"</span> <span class="p">|</span> <span class="s2">"E"</span> <span class="p">|</span> <span class="s2">"F"</span> <span class="p">|</span> <span class="s2">"G"</span> <span class="p">|</span> <span class="s2">"H"</span> <span class="p">|</span> <span class="s2">"I"</span> <span class="p">|</span> <span class="s2">"J"</span>
+<a id="__codelineno-53-2" name="__codelineno-53-2" href="#__codelineno-53-2"></a>                 <span class="p">|</span> <span class="s2">"K"</span> <span class="p">|</span> <span class="s2">"L"</span> <span class="p">|</span> <span class="s2">"M"</span> <span class="p">|</span> <span class="s2">"N"</span> <span class="p">|</span> <span class="s2">"O"</span> <span class="p">|</span> <span class="s2">"P"</span> <span class="p">|</span> <span class="s2">"Q"</span> <span class="p">|</span> <span class="s2">"R"</span> <span class="p">|</span> <span class="s2">"S"</span> <span class="p">|</span> <span class="s2">"T"</span>
+<a id="__codelineno-53-3" name="__codelineno-53-3" href="#__codelineno-53-3"></a>                 <span class="p">|</span> <span class="s2">"U"</span> <span class="p">|</span> <span class="s2">"V"</span> <span class="p">|</span> <span class="s2">"W"</span> <span class="p">|</span> <span class="s2">"X"</span> <span class="p">|</span> <span class="s2">"Y"</span> <span class="p">|</span> <span class="s2">"Z"</span>
+<a id="__codelineno-53-4" name="__codelineno-53-4" href="#__codelineno-53-4"></a>                 <span class="p">|</span> <span class="s2">"a"</span> <span class="p">|</span> <span class="s2">"b"</span> <span class="p">|</span> <span class="s2">"c"</span> <span class="p">|</span> <span class="s2">"d"</span> <span class="p">|</span> <span class="s2">"e"</span> <span class="p">|</span> <span class="s2">"f"</span> <span class="p">|</span> <span class="s2">"g"</span> <span class="p">|</span> <span class="s2">"h"</span> <span class="p">|</span> <span class="s2">"i"</span> <span class="p">|</span> <span class="s2">"j"</span>
+<a id="__codelineno-53-5" name="__codelineno-53-5" href="#__codelineno-53-5"></a>                 <span class="p">|</span> <span class="s2">"k"</span> <span class="p">|</span> <span class="s2">"l"</span> <span class="p">|</span> <span class="s2">"m"</span> <span class="p">|</span> <span class="s2">"n"</span> <span class="p">|</span> <span class="s2">"o"</span> <span class="p">|</span> <span class="s2">"p"</span> <span class="p">|</span> <span class="s2">"q"</span> <span class="p">|</span> <span class="s2">"r"</span> <span class="p">|</span> <span class="s2">"s"</span> <span class="p">|</span> <span class="s2">"t"</span>
+<a id="__codelineno-53-6" name="__codelineno-53-6" href="#__codelineno-53-6"></a>                 <span class="p">|</span> <span class="s2">"u"</span> <span class="p">|</span> <span class="s2">"v"</span> <span class="p">|</span> <span class="s2">"w"</span> <span class="p">|</span> <span class="s2">"x"</span> <span class="p">|</span> <span class="s2">"y"</span> <span class="p">|</span> <span class="s2">"z"</span>
+<a id="__codelineno-53-7" name="__codelineno-53-7" href="#__codelineno-53-7"></a>                 <span class="p">|</span> <span class="s2">"_"</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="digit">digit<a class="headerlink" href="#digit" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-53-1" name="__codelineno-53-1" href="#__codelineno-53-1"></a><span class="k">digit            </span><span class="o">=</span> <span class="s2">"0"</span> <span class="p">|</span> <span class="s2">"1"</span> <span class="p">|</span> <span class="s2">"2"</span> <span class="p">|</span> <span class="s2">"3"</span> <span class="p">|</span> <span class="s2">"4"</span> <span class="p">|</span> <span class="s2">"5"</span> <span class="p">|</span> <span class="s2">"6"</span> <span class="p">|</span> <span class="s2">"7"</span> <span class="p">|</span> <span class="s2">"8"</span> <span class="p">|</span> <span class="s2">"9"</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-54-1" name="__codelineno-54-1" href="#__codelineno-54-1"></a><span class="k">digit            </span><span class="o">=</span> <span class="s2">"0"</span> <span class="p">|</span> <span class="s2">"1"</span> <span class="p">|</span> <span class="s2">"2"</span> <span class="p">|</span> <span class="s2">"3"</span> <span class="p">|</span> <span class="s2">"4"</span> <span class="p">|</span> <span class="s2">"5"</span> <span class="p">|</span> <span class="s2">"6"</span> <span class="p">|</span> <span class="s2">"7"</span> <span class="p">|</span> <span class="s2">"8"</span> <span class="p">|</span> <span class="s2">"9"</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="line-comment">line comment<a class="headerlink" href="#line-comment" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-54-1" name="__codelineno-54-1" href="#__codelineno-54-1"></a><span class="k">line comment     </span><span class="o">=</span> <span class="s2">"--"</span> <span class="p">,</span> <span class="p">{</span> <span class="ni">? any character except newline ?</span> <span class="p">}</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a><span class="k">line comment     </span><span class="o">=</span> <span class="s2">"--"</span> <span class="p">,</span> <span class="p">{</span> <span class="ni">? any character except newline ?</span> <span class="p">}</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="block-comment">block comment<a class="headerlink" href="#block-comment" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a><span class="k">block comment    </span><span class="o">=</span> <span class="s2">"/*"</span> <span class="p">,</span> <span class="p">{</span> <span class="ni">? any character ?</span> <span class="p">}</span> <span class="p">,</span> <span class="s2">"*/"</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a><span class="k">block comment    </span><span class="o">=</span> <span class="s2">"/*"</span> <span class="p">,</span> <span class="p">{</span> <span class="ni">? any character ?</span> <span class="p">}</span> <span class="p">,</span> <span class="s2">"*/"</span> <span class="p">;</span>
 </code></pre></div>
 <h3 id="whitespace">whitespace<a class="headerlink" href="#whitespace" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a><span class="k">whitespace       </span><span class="o">=</span> <span class="ni">? space, tab, carriage return, or newline ?</span> <span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a><span class="k">whitespace       </span><span class="o">=</span> <span class="ni">? space, tab, carriage return, or newline ?</span> <span class="p">;</span>
 </code></pre></div>
 
 
