@@ -25,7 +25,8 @@ These checks run, in order:
 7. The validator catalog lists the same names as the schema's enum.
 8. The predicate catalog's entities, operators, and classes resolve.
 9. The classifier cue catalog is consistent, and lists the same classes for the
-   same filters as the predicate catalog and the schema's classCues.
+   same filters as the predicate catalog, the schema's classCues, and the answers
+   and thresholds of the schema's classifications.
 
 CI runs this script on every push and pull request. PRs that break the
 relationship with the Phileas schema or the findings catalog fail here.
@@ -101,7 +102,9 @@ TOPLEVEL_EXPOSED = {
     "generators": "DEFINE GENERATOR '<name>' TYPE '<type>' OPTIONS ( ... )",
     "metadata": "POLICY <name> DESCRIPTION '<text>'",
 }
-TOPLEVEL_DEFERRED: dict[str, str] = {}
+TOPLEVEL_DEFERRED: dict[str, str] = {
+    "classifiers": "DEFINE CLASSIFIER, RFC #56; the compilers do not author it yet",
+}
 
 # ---------------------------------------------------------------------------
 # Field-level coverage (check 6). Check 5 works at the granularity of types,
@@ -229,7 +232,43 @@ def check_classifier_cues(schema: dict) -> list[str]:
     return (
         classifier_cue_errors(catalog, predicates, set(schema["$defs"]["identifiers"]["properties"]))
         + class_filter_errors(catalog, predicates, {e["name"]: e["phileas_field"] for e in entities}, schema)
+        + classification_errors(catalog, schema)
     )
+
+
+def classification_errors(catalog: dict, schema: dict) -> list[str]:
+    """Each filter whose classifications name other classes than the cue catalog gives it.
+
+    answers takes every class of the filter and requires its default (unknown) class;
+    thresholds takes every class but the default, since a low answer becomes the default.
+    """
+    errors = []
+    classes: dict[str, set[str]] = {}
+    defaults: dict[str, str] = {}
+    for c in catalog["classes"]:
+        for f in c["filters"]:
+            classes.setdefault(f, set()).add(c["name"])
+            if c.get("default"):
+                defaults[f] = c["name"]
+
+    for name, node in schema["$defs"]["identifiers"]["properties"].items():
+        entries = _leaf_fields(schema, node.get("$ref", "").split("/")[-1]).get("classifications")
+        if not entries:
+            continue
+        where = f"schema: classifications of '{name}'"
+        entry = _leaf_fields(schema, entries["items"]["$ref"].split("/")[-1])
+        answers = entry.get("answers", {})
+        thresholds = entry.get("thresholds", {})
+        expected = classes.get(name, set())
+        if set(answers.get("properties", {})) != expected:
+            errors.append(f"{where}: answers lists {sorted(answers.get('properties', {}))}, "
+                          f"but classifier-cues.yaml has {sorted(expected)}")
+        if answers.get("required") != [defaults.get(name)]:
+            errors.append(f"{where}: answers must require only the default class '{defaults.get(name)}'")
+        if set(thresholds.get("properties", {})) != expected - {defaults.get(name)}:
+            errors.append(f"{where}: thresholds lists {sorted(thresholds.get('properties', {}))}, "
+                          f"but should list every class except the default '{defaults.get(name)}'")
+    return errors
 
 
 def class_filter_errors(catalog: dict, predicates: dict, fields: dict[str, str], schema: dict) -> list[str]:

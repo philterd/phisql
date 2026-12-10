@@ -107,3 +107,85 @@ def test_class_missing_from_class_cues_is_reported():
 def test_schema_accepts_class_cues_only_where_they_apply(filter_name, class_cues, valid):
     policy = {"identifiers": {filter_name: {"classCues": class_cues}}}
     assert validate_spec.Draft202012Validator(SCHEMA).is_valid(policy) is valid
+
+
+def test_classifications_agree_with_the_cue_catalog():
+    assert validate_spec.classification_errors(CATALOG, SCHEMA) == []
+
+
+def test_classification_answer_missing_from_the_schema_is_reported():
+    schema = copy.deepcopy(SCHEMA)
+    del schema["$defs"]["streetAddressClassification"]["properties"]["answers"]["properties"]["residential"]
+    errors = validate_spec.classification_errors(CATALOG, schema)
+    assert len(errors) == 1 and "answers lists ['organizational', 'role-unknown']" in errors[0]
+
+
+def test_threshold_on_the_default_class_is_reported():
+    schema = copy.deepcopy(SCHEMA)
+    schema["$defs"]["streetAddressClassification"]["properties"]["thresholds"]["properties"]["role-unknown"] = {}
+    errors = validate_spec.classification_errors(CATALOG, schema)
+    assert len(errors) == 1 and "every class except the default 'role-unknown'" in errors[0]
+
+
+DECIDER = {"type": "decision-model", "endpoint": "http://localhost:8000", "model": "decider", "timeoutMs": 2000}
+ROLE = {
+    "classifier": "decider",
+    "question": "Whose address is in double brackets?",
+    "answers": {"residential": "a home", "organizational": "a business", "role-unknown": "cannot tell"},
+    "thresholds": {"residential": 0.3, "organizational": 0.95},
+}
+
+
+def _with(entry=None, **changes):
+    entry = copy.deepcopy(ROLE if entry is None else entry)
+    for key, value in changes.items():
+        if value is None:
+            entry.pop(key, None)
+        else:
+            entry[key] = value
+    return entry
+
+
+@pytest.mark.parametrize("filter_name, classifications, valid", [
+    ("streetAddress", [ROLE], True),
+    ("streetAddress", [_with(mode="model")], True),
+    ("streetAddress", [_with(thresholds=None)], True),
+    ("streetAddress", [_with(answers={"organizational": "a business", "role-unknown": "cannot tell"},
+                             thresholds={"organizational": 0.95})], True),
+    ("streetAddress", [], False),
+    ("streetAddress", [ROLE, ROLE], False),
+    ("streetAddress", [_with(classifier=None)], False),
+    ("streetAddress", [_with(question=None)], False),
+    ("streetAddress", [_with(mode="cues")], False),
+    ("streetAddress", [_with(answers={"residential": "a home", "organizational": "a business"})], False),
+    ("streetAddress", [_with(answers={"role-unknown": "cannot tell"}, thresholds=None)], False),
+    ("streetAddress", [_with(answers={"minor": "a child", "role-unknown": "cannot tell"}, thresholds=None)], False),
+    ("streetAddress", [_with(thresholds={"organizational": 1.5})], False),
+    ("streetAddress", [_with(thresholds={"role-unknown": 0.5})], False),
+    ("streetAddress", [_with(answers={"residential": "a home", "role-unknown": "cannot tell"})], False),
+    ("streetAddress", [_with(scope="person")], False),
+    ("zipCode", [ROLE], False),
+    ("date", [ROLE], False),
+])
+def test_schema_accepts_classifications_only_where_they_apply(filter_name, classifications, valid):
+    policy = {"classifiers": {"decider": DECIDER},
+              "identifiers": {filter_name: {"classifications": classifications}}}
+    assert validate_spec.Draft202012Validator(SCHEMA).is_valid(policy) is valid
+
+
+@pytest.mark.parametrize("classifier, valid", [
+    (DECIDER, True),
+    ({**DECIDER, "windowCharacters": 500}, True),
+    ({k: v for k, v in DECIDER.items() if k != "endpoint"}, False),
+    ({k: v for k, v in DECIDER.items() if k != "model"}, False),
+    ({k: v for k, v in DECIDER.items() if k != "timeoutMs"}, False),
+    ({k: v for k, v in DECIDER.items() if k != "type"}, False),
+    ({**DECIDER, "type": "cues"}, False),
+    ({**DECIDER, "type": "ollama"}, False),
+    ({**DECIDER, "timeoutMs": 0}, False),
+    ({**DECIDER, "windowCharacters": 0}, False),
+    ({**DECIDER, "prompt": "Classify {{token}}"}, False),
+])
+def test_schema_validates_classifiers(classifier, valid):
+    policy = {"classifiers": {"decider": classifier}}
+    assert validate_spec.Draft202012Validator(SCHEMA).is_valid(policy) is valid

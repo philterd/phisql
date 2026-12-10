@@ -56,6 +56,10 @@
     "generators": {
       "description": "Named, reusable replacement generators referenced by the MAP_REPLACE strategy's generator property.",
       "$ref": "#/$defs/generators"
+    },
+    "classifiers": {
+      "description": "Named decision models that decide the class of a detected value, as tested by a condition such as 'token is \"organizational\"'. A filter's classifications reference a classifier by name.",
+      "$ref": "#/$defs/classifiers"
     }
   },
   "$defs": {
@@ -1166,7 +1170,7 @@
           "default": "LEADING"
         },
         "condition": {
-          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Supports fields: token, context, confidence, population. Operators: startswith, ==, !=, >, <, >=, <=, is, is not. Multiple conditions joined with and. Example: 'confidence > 0.9', 'confidence > 0.5 and confidence < 0.9', 'token startswith \"5\"', 'population < 4500'. Street address and ZIP code filters also support a class in double quotes: 'token is \"residential\"', 'token is \"organizational\"', 'token is \"role-unknown\"', and 'is not' with each. An address with no cue word is role-unknown, so a policy should redact with 'token is not \"organizational\"' rather than 'token is \"residential\"'. The default cue words are in spec/v1.0/catalog/classifier-cues.yaml. A class on any other filter is a policy load error.",
+          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Supports fields: token, context, confidence, population. Operators: startswith, ==, !=, >, <, >=, <=, is, is not. Multiple conditions joined with and. Example: 'confidence > 0.9', 'confidence > 0.5 and confidence < 0.9', 'token startswith \"5\"', 'population < 4500'. Street address and ZIP code filters also support a class in double quotes: 'token is \"residential\"', 'token is \"organizational\"', 'token is \"role-unknown\"', and 'is not' with each. Without classifications, an address with no cue word is role-unknown. With them, a decision model decides it, and an answer of role-unknown, an answer below its class's threshold, a timeout, or an error gives role-unknown. So a policy should redact with 'token is not \"organizational\"' rather than 'token is \"residential\"'. The default cue words are in spec/v1.0/catalog/classifier-cues.yaml. A class on any other filter is a policy load error.",
           "type": "string"
         },
         "salt": {
@@ -1380,7 +1384,7 @@
           "default": "LEADING"
         },
         "condition": {
-          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Supports fields: token, context, confidence, population. Operators: startswith, ==, !=, >, <, >=, <=, is, is not. Multiple conditions joined with and. Example: 'confidence > 0.9', 'confidence > 0.5 and confidence < 0.9', 'token startswith \"5\"', 'population < 4500'. Street address and ZIP code filters also support a class in double quotes: 'token is \"residential\"', 'token is \"organizational\"', 'token is \"role-unknown\"', and 'is not' with each. An address with no cue word is role-unknown, so a policy should redact with 'token is not \"organizational\"' rather than 'token is \"residential\"'. The default cue words are in spec/v1.0/catalog/classifier-cues.yaml. A class on any other filter is a policy load error.",
+          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Supports fields: token, context, confidence, population. Operators: startswith, ==, !=, >, <, >=, <=, is, is not. Multiple conditions joined with and. Example: 'confidence > 0.9', 'confidence > 0.5 and confidence < 0.9', 'token startswith \"5\"', 'population < 4500'. Street address and ZIP code filters also support a class in double quotes: 'token is \"residential\"', 'token is \"organizational\"', 'token is \"role-unknown\"', and 'is not' with each. Without classifications, an address with no cue word is role-unknown. With them, a decision model decides it, and an answer of role-unknown, an answer below its class's threshold, a timeout, or an error gives role-unknown. So a policy should redact with 'token is not \"organizational\"' rather than 'token is \"residential\"'. The default cue words are in spec/v1.0/catalog/classifier-cues.yaml. A class on any other filter is a policy load error.",
           "type": "string"
         },
         "salt": {
@@ -1835,6 +1839,146 @@
           },
           "then": {
             "required": ["endpoint", "model", "prompt"]
+          }
+        }
+      ]
+    },
+    "classifiers": {
+      "description": "Map of classifier name to its definition. A filter's classifications entry references a classifier by name.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/classifier"
+      }
+    },
+    "classifier": {
+      "description": "A named decision model: a model that chooses one answer from a fixed set and returns its confidence. Targets a local endpoint inside the deployment boundary so document text is not sent to a third party.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "Classifier backend. 'decision-model' calls a decision model server that takes a choice question, such as Strands Decider's.",
+          "type": "string",
+          "enum": [
+            "decision-model"
+          ]
+        },
+        "endpoint": {
+          "description": "Base URL of the decision model server (e.g. 'http://localhost:8000'). Must resolve inside the deployment boundary.",
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "description": "Model identifier the server should use. It is recorded with each class the classifier decides.",
+          "type": "string",
+          "minLength": 1
+        },
+        "timeoutMs": {
+          "description": "Maximum time in milliseconds to wait for an answer. On a timeout or an error the value gets the unknown class of the question asked, such as role-unknown, never a confident class. Required so a classifier can never block the pipeline indefinitely.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "windowCharacters": {
+          "description": "Characters of text sent on each side of the value, with the value marked in double brackets. Short inputs suit decision models best.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 300
+        }
+      },
+      "required": [
+        "type",
+        "timeoutMs"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "decision-model"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "endpoint",
+              "model"
+            ]
+          }
+        }
+      ]
+    },
+    "streetAddressClassification": {
+      "description": "Decides the role of a street address with a decision model: residential, organizational, or role-unknown. A ZIP code takes the class of the street address before it, so this applies to ZIP codes too.",
+      "type": "object",
+      "properties": {
+        "classifier": {
+          "description": "Name of a classifier in the top-level classifiers. A name that is not declared there is a policy load error.",
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "description": "'cues-then-model': an address the cue words settle keeps that class, and only the others are sent to the model. 'model': every address is sent to the model.",
+          "type": "string",
+          "enum": [
+            "cues-then-model",
+            "model"
+          ],
+          "default": "cues-then-model"
+        },
+        "question": {
+          "description": "The question put to the model, such as 'Whose address is in double brackets?'.",
+          "type": "string",
+          "minLength": 1
+        },
+        "answers": {
+          "description": "The answers the model chooses between: each class mapped to the text the model sees for it. Must include role-unknown, the answer for when the model cannot tell.",
+          "type": "object",
+          "properties": {
+            "residential": { "type": "string", "minLength": 1 },
+            "organizational": { "type": "string", "minLength": 1 },
+            "role-unknown": { "type": "string", "minLength": 1 }
+          },
+          "required": [
+            "role-unknown"
+          ],
+          "minProperties": 2,
+          "additionalProperties": false
+        },
+        "thresholds": {
+          "description": "Minimum confidence, from 0 to 1, for each class. An answer below its class's threshold becomes role-unknown, and a class with no threshold is accepted at any confidence. Each class here must also be in answers. An organizational address can be left unredacted, so give organizational a high threshold.",
+          "type": "object",
+          "properties": {
+            "residential": { "type": "number", "minimum": 0, "maximum": 1 },
+            "organizational": { "type": "number", "minimum": 0, "maximum": 1 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "classifier",
+        "question",
+        "answers"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": { "thresholds": { "required": ["residential"] } },
+            "required": ["thresholds"]
+          },
+          "then": {
+            "properties": { "answers": { "required": ["residential"] } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "thresholds": { "required": ["organizational"] } },
+            "required": ["thresholds"]
+          },
+          "then": {
+            "properties": { "answers": { "required": ["organizational"] } }
           }
         }
       ]
@@ -2968,6 +3112,15 @@
             "organizational": { "$ref": "#/$defs/classCueWords" }
           },
           "additionalProperties": false
+        },
+        "classifications": {
+          "description": "Decision models that decide the class of an address where cue words alone would not. One entry, for the address's role. Without it, cue words decide the class.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/streetAddressClassification"
+          },
+          "minItems": 1,
+          "maxItems": 1
         }
       },
       "additionalProperties": false
