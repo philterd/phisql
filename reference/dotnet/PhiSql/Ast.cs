@@ -196,6 +196,14 @@ public sealed class DefineGeneratorStmt : IStatement
     public List<Setting>? Options { get; init; }    // OPTIONS settings (endpoint, model, prompt, timeoutMs)
 }
 
+public sealed class DefineClassifierStmt : IStatement
+{
+    public required string Keyword { get; init; }   // the identifier after DEFINE; must be CLASSIFIER
+    public required string NameRaw { get; init; }   // raw STRING_LITERAL (classifier name)
+    public required string TypeRaw { get; init; }   // raw STRING_LITERAL (classifier type)
+    public List<Setting>? Options { get; init; }    // OPTIONS settings (endpoint, model, timeoutMs, windowCharacters)
+}
+
 public sealed class DetectStmt : IStatement
 {
     public List<string>? Labels { get; init; }   // raw STRING_LITERALs or null

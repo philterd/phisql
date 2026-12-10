@@ -222,6 +222,16 @@ public interface IPhiSQLListener : IParseTreeListener {
 	/// <param name="context">The parse tree.</param>
 	void ExitDefineGeneratorStmt([NotNull] PhiSQLParser.DefineGeneratorStmtContext context);
 	/// <summary>
+	/// Enter a parse tree produced by <see cref="PhiSQLParser.defineClassifierStmt"/>.
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	void EnterDefineClassifierStmt([NotNull] PhiSQLParser.DefineClassifierStmtContext context);
+	/// <summary>
+	/// Exit a parse tree produced by <see cref="PhiSQLParser.defineClassifierStmt"/>.
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	void ExitDefineClassifierStmt([NotNull] PhiSQLParser.DefineClassifierStmtContext context);
+	/// <summary>
 	/// Enter a parse tree produced by <see cref="PhiSQLParser.detectStmt"/>.
 	/// </summary>
 	/// <param name="context">The parse tree.</param>

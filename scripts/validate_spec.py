@@ -27,6 +27,9 @@ These checks run, in order:
 9. The classifier cue catalog is consistent, and lists the same classes for the
    same filters as the predicate catalog, the schema's classCues, and the answers
    and thresholds of the schema's classifications.
+10. The classifier catalog lists the same types, options, filters, classes, and
+    entry keys as the schema's classifiers and classifications, and the same
+    classes as the classifier cue catalog.
 
 CI runs this script on every push and pull request. PRs that break the
 relationship with the Phileas schema or the findings catalog fail here.
@@ -100,11 +103,10 @@ TOPLEVEL_EXPOSED = {
     "graphical": "CONFIGURE GRAPHICAL BOX ( ... )",
     "tabular": "CONFIGURE TABULAR SHEET ( ... )",
     "generators": "DEFINE GENERATOR '<name>' TYPE '<type>' OPTIONS ( ... )",
+    "classifiers": "DEFINE CLASSIFIER '<name>' TYPE '<type>' OPTIONS ( ... )",
     "metadata": "POLICY <name> DESCRIPTION '<text>'",
 }
-TOPLEVEL_DEFERRED: dict[str, str] = {
-    "classifiers": "DEFINE CLASSIFIER, RFC #56; the compilers do not author it yet",
-}
+TOPLEVEL_DEFERRED: dict[str, str] = {}
 
 # ---------------------------------------------------------------------------
 # Field-level coverage (check 6). Check 5 works at the granularity of types,
@@ -131,6 +133,9 @@ FIELD_PASSTHROUGH_CONTAINERS = {
     # A generator's leaves are reachable by name through DEFINE GENERATOR's
     # OPTIONS ( ... ) passthrough (with `type` also set by the dedicated TYPE clause).
     "generator",
+    # Likewise a classifier's, through DEFINE CLASSIFIER's OPTIONS, and a
+    # classifications entry's, through the filter's OPTIONS.
+    "classifier", "streetAddressClassification",
 }
 
 # Objects with no passthrough: every leaf must be listed here with its mechanism.
@@ -177,6 +182,7 @@ def check_catalog_well_formed() -> list[str]:
         "sources.yaml": ["version", "schemes"],
         "validators.yaml": ["version", "validators"],
         "classifier-cues.yaml": ["version", "language", "name_rule", "classes"],
+        "classifiers.yaml": ["version", "types", "classifications", "entry", "errors"],
     }
     for name, keys in required.items():
         path = SPEC_DIR / "catalog" / name
@@ -221,6 +227,96 @@ def check_predicates_catalog() -> list[str]:
         for entity in c["entities"]:
             if entity not in entities:
                 errors.append(f"{where}: unknown entity '{entity}'")
+    return errors
+
+
+def check_classifiers(schema: dict) -> list[str]:
+    """The classifier catalog against the schema and the cue catalog."""
+    return classifiers_catalog_errors(
+        load_yaml(SPEC_DIR / "catalog" / "classifiers.yaml"),
+        load_yaml(SPEC_DIR / "catalog" / "classifier-cues.yaml"),
+        schema,
+    )
+
+
+def classifiers_catalog_errors(catalog: dict, cues: dict, schema: dict) -> list[str]:
+    """Each way classifiers.yaml disagrees with the schema or with classifier-cues.yaml."""
+    errors = []
+    where = "classifiers.yaml"
+    defs = schema["$defs"]
+    classifier = defs["classifier"]
+
+    types = {t["name"]: t for t in catalog["types"]}
+    if set(types) != set(classifier["properties"]["type"]["enum"]):
+        errors.append(f"{where}: types {sorted(types)} do not match the schema's classifier types "
+                      f"{sorted(classifier['properties']['type']['enum'])}")
+    options = set(classifier["properties"]) - {"type"}
+    for name, t in types.items():
+        listed = {o["name"] for o in t["options"]}
+        if listed != options:
+            errors.append(f"{where}: type {name} lists options {sorted(listed)}, the schema has {sorted(options)}")
+        required = set(classifier.get("required", [])) - {"type"}
+        for rule in classifier.get("allOf", []):
+            if rule.get("if", {}).get("properties", {}).get("type", {}).get("const") == name:
+                required |= set(rule["then"].get("required", []))
+        marked = {o["name"] for o in t["options"] if o.get("required")}
+        if marked != required:
+            errors.append(f"{where}: type {name} requires {sorted(marked)}, the schema requires {sorted(required)}")
+        for o in t["options"]:
+            prop = classifier["properties"].get(o["name"], {})
+            if o.get("type") not in ("string", "integer") or prop.get("type") != o.get("type"):
+                errors.append(f"{where}: option {o['name']} has type {o.get('type')!r}, "
+                              f"the schema has {prop.get('type')!r}")
+            if o.get("pattern") != prop.get("pattern"):
+                errors.append(f"{where}: option {o['name']} has pattern {o.get('pattern')!r}, "
+                              f"the schema has {prop.get('pattern')!r}")
+            if o.get("pattern") and not o.get("must"):
+                errors.append(f"{where}: option {o['name']} has a pattern but no `must` wording")
+            if o.get("type") == "integer" and o.get("minimum") != prop.get("minimum"):
+                errors.append(f"{where}: option {o['name']} has minimum {o.get('minimum')}, "
+                              f"the schema has {prop.get('minimum')}")
+
+    in_schema = {}
+    for name, node in defs["identifiers"]["properties"].items():
+        entries = _leaf_fields(schema, node.get("$ref", "").split("/")[-1]).get("classifications")
+        if entries:
+            in_schema[name] = _leaf_fields(schema, entries["items"]["$ref"].split("/")[-1])
+    filters = {f["filter"]: f for f in catalog["classifications"]}
+    if set(filters) != set(in_schema):
+        errors.append(f"{where}: classifications lists {sorted(filters)}, the schema has {sorted(in_schema)}")
+
+    cue_classes: dict[str, set[str]] = {}
+    cue_defaults: dict[str, str] = {}
+    for c in cues["classes"]:
+        for f in c["filters"]:
+            cue_classes.setdefault(f, set()).add(c["name"])
+            if c.get("default"):
+                cue_defaults[f] = c["name"]
+    entry = catalog["entry"]
+    for name, f in filters.items():
+        if f["unknown"] != cue_defaults.get(name):
+            errors.append(f"{where}: {name} has unknown '{f['unknown']}', "
+                          f"classifier-cues.yaml has default '{cue_defaults.get(name)}'")
+        if set(f["classes"]) | {f["unknown"]} != cue_classes.get(name, set()):
+            errors.append(f"{where}: {name} lists {sorted(set(f['classes']) | {f['unknown']})}, "
+                          f"classifier-cues.yaml has {sorted(cue_classes.get(name, set()))}")
+        props = in_schema.get(name)
+        if props is None:
+            continue
+        keys = set(entry["required"]) | set(entry["optional"])
+        if keys != set(props):
+            errors.append(f"{where}: entry keys {sorted(keys)} do not match the schema's {sorted(props)} for {name}")
+        node = defs[defs["identifiers"]["properties"][name]["$ref"].split("/")[-1]]["properties"]
+        item = defs[node["classifications"]["items"]["$ref"].split("/")[-1]]
+        if set(entry["required"]) != set(item.get("required", [])):
+            errors.append(f"{where}: entry requires {sorted(entry['required'])}, "
+                          f"the schema requires {sorted(item.get('required', []))} for {name}")
+        if set(entry["modes"]) != set(props.get("mode", {}).get("enum", [])):
+            errors.append(f"{where}: modes {entry['modes']} do not match the schema's for {name}")
+
+    for e in catalog["errors"]:
+        if set(e) != {"rule", "message"} or not e["message"].strip():
+            errors.append(f"{where}: an error needs a rule and a message: {e!r}")
     return errors
 
 
@@ -816,6 +912,12 @@ def main() -> int:
     errors = check_classifier_cues(schema)
     print("PASS" if not errors else f"FAIL ({len(errors)})")
     all_errors.append(("classifier-cues", errors))
+    print()
+
+    section("10. Classifier catalog matches the schema and the cue words")
+    errors = check_classifiers(schema)
+    print("PASS" if not errors else f"FAIL ({len(errors)})")
+    all_errors.append(("classifiers", errors))
     print()
 
     has_errors = any(errors for _, errors in all_errors)

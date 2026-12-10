@@ -201,6 +201,14 @@ class DefineGeneratorStmt:
 
 
 @dataclass
+class DefineClassifierStmt:
+    keyword: str                           # the identifier after DEFINE; must be CLASSIFIER
+    name_raw: str                          # raw STRING_LITERAL (classifier name)
+    type_raw: str                          # raw STRING_LITERAL (classifier type)
+    options: Optional[List] = None         # OPTIONS settings (endpoint, model, timeoutMs, windowCharacters)
+
+
+@dataclass
 class DetectStmt:
     labels: Optional[List] = None          # list[raw STRING_LITERAL] or None
     endpoint_raw: Optional[str] = None     # raw STRING_LITERAL or None

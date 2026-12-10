@@ -275,6 +275,17 @@ public sealed class Parser
                 Options = OptionsOf(ctx.optionsClause()),
             };
 
+        // --- defineClassifierStmt --------------------------------------------
+
+        public override object? VisitDefineClassifierStmt(PhiSQLParser.DefineClassifierStmtContext ctx)
+            => new DefineClassifierStmt
+            {
+                Keyword = ctx.classifierKeyword.Text,
+                NameRaw = ctx.classifierName.Text,
+                TypeRaw = ctx.classifierType.Text,
+                Options = OptionsOf(ctx.optionsClause()),
+            };
+
         // --- detectStmt ------------------------------------------------------
 
         public override object? VisitDetectStmt(PhiSQLParser.DetectStmtContext ctx)

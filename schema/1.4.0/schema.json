@@ -1882,6 +1882,11 @@
           "type": "integer",
           "minimum": 1,
           "default": 300
+        },
+        "bearerToken": {
+          "description": "The environment variable holding a bearer token for the decision model server, written 'env:' and its name (e.g. 'env:DECIDER_TOKEN'). The runtime reads the variable and sends its value as 'Authorization: Bearer <token>'. A token cannot be written in the policy itself. The variable's value is sent to the endpoint the policy names, so a runtime resolves only variables its deployment has listed as allowed, and none when it has listed none.",
+          "type": "string",
+          "pattern": "^env:[A-Za-z_][A-Za-z0-9_]*$"
         }
       },
       "required": [

@@ -43,6 +43,7 @@ statement
     | defineDictionaryStmt
     | defineSectionStmt
     | defineGeneratorStmt
+    | defineClassifierStmt
     | detectStmt
     | discoveryStmt
     ;
@@ -174,6 +175,17 @@ defineSectionStmt
 defineGeneratorStmt
     : DEFINE GENERATOR generatorName=STRING_LITERAL
       TYPE generatorType=STRING_LITERAL
+      optionsClause
+    ;
+
+// Defines a named decision model at the top level (RFC #56), referenced by name
+// from a filter's classifications OPTIONS. CLASSIFIER is matched as an
+// identifier, so it is not a reserved keyword; the compiler rejects any other
+// word in its place as a semantic error. TYPE is the backend ('decision-model');
+// the OPTIONS carry its settings (endpoint, model, timeoutMs, windowCharacters).
+defineClassifierStmt
+    : DEFINE classifierKeyword=ID classifierName=STRING_LITERAL
+      TYPE classifierType=STRING_LITERAL
       optionsClause
     ;
 

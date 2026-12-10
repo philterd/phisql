@@ -29,6 +29,7 @@ statement        = policy decl
                  | define dictionary stmt
                  | define section stmt
                  | define generator stmt
+                 | define classifier stmt
                  | detect stmt
                  | discovery stmt ;
 
@@ -109,6 +110,13 @@ define section stmt
 
 define generator stmt
                  = "DEFINE" , "GENERATOR" , string literal
+                 , "TYPE" , string literal
+                 , options clause ;
+
+(* "CLASSIFIER" is matched as an id, not reserved; any other id is a
+   compile error. *)
+define classifier stmt
+                 = "DEFINE" , id , string literal
                  , "TYPE" , string literal
                  , options clause ;
 

@@ -1,0 +1,30 @@
+{
+  "identifiers": {
+    "streetAddress": {
+      "streetAddressFilterStrategies": [
+        {
+          "strategy": "REDACT",
+          "condition": "token is not \"organizational\""
+        }
+      ],
+      "classifications": [
+        {
+          "classifier": "decider",
+          "question": "Whose address is in double brackets?",
+          "answers": {
+            "organizational": "a business",
+            "role-unknown": "cannot tell"
+          }
+        }
+      ]
+    }
+  },
+  "classifiers": {
+    "decider": {
+      "type": "decision-model",
+      "endpoint": "http://localhost:8000",
+      "model": "strands-decider",
+      "timeoutMs": 2000
+    }
+  }
+}

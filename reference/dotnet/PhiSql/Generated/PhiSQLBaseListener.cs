@@ -265,6 +265,18 @@ public partial class PhiSQLBaseListener : IPhiSQLListener {
 	/// <param name="context">The parse tree.</param>
 	public virtual void ExitDefineGeneratorStmt([NotNull] PhiSQLParser.DefineGeneratorStmtContext context) { }
 	/// <summary>
+	/// Enter a parse tree produced by <see cref="PhiSQLParser.defineClassifierStmt"/>.
+	/// <para>The default implementation does nothing.</para>
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	public virtual void EnterDefineClassifierStmt([NotNull] PhiSQLParser.DefineClassifierStmtContext context) { }
+	/// <summary>
+	/// Exit a parse tree produced by <see cref="PhiSQLParser.defineClassifierStmt"/>.
+	/// <para>The default implementation does nothing.</para>
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	public virtual void ExitDefineClassifierStmt([NotNull] PhiSQLParser.DefineClassifierStmtContext context) { }
+	/// <summary>
 	/// Enter a parse tree produced by <see cref="PhiSQLParser.detectStmt"/>.
 	/// <para>The default implementation does nothing.</para>
 	/// </summary>

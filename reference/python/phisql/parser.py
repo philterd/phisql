@@ -216,6 +216,14 @@ class _AstBuilder(PhiSQLVisitor):
             options=self._options(ctx),
         )
 
+    def visitDefineClassifierStmt(self, ctx) -> ast.DefineClassifierStmt:
+        return ast.DefineClassifierStmt(
+            keyword=ctx.classifierKeyword.text,
+            name_raw=ctx.classifierName.text,
+            type_raw=ctx.classifierType.text,
+            options=self._options(ctx),
+        )
+
     # --- detectStmt ----------------------------------------------------------
 
     def visitDetectStmt(self, ctx) -> ast.DetectStmt:

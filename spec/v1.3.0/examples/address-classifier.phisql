@@ -1,0 +1,28 @@
+-- Redacts street addresses and ZIP codes, except business addresses such as a law
+-- firm's, with a decision model deciding the addresses that cue words leave
+-- ROLE_UNKNOWN (RFC #56). No Phileas runtime supports classifiers yet
+-- (philterd/phileas#564).
+--
+-- DEFINE CLASSIFIER declares a decision model server inside the deployment
+-- boundary. The address filter's classifications name it, ask it a question, and
+-- give the answer text for each class. Cue words settle the clear cases first;
+-- only the others are sent to the model. An answer below its class's threshold,
+-- a timeout, or an error gives ROLE_UNKNOWN, which this policy redacts. The
+-- threshold for ORGANIZATIONAL is high because an organizational address is left
+-- in the text. A ZIP code takes the class of the street address before it.
+-- Compiles to address-classifier.json.
+
+POLICY address_classifier;
+
+DEFINE CLASSIFIER 'decider' TYPE 'decision-model'
+  OPTIONS ('endpoint' = 'http://decider:8000', 'model' = 'strands-decider', timeoutMs = 2000);
+
+REDACT STREET_ADDRESS WITH REDACT WHERE TOKEN IS NOT ORGANIZATIONAL
+  OPTIONS (classifications = [(
+    classifier = 'decider',
+    question = 'Whose address is in double brackets?',
+    answers = (residential = 'an individual\'s home',
+               organizational = 'a business, law office, court, or agency',
+               'role-unknown' = 'cannot tell'),
+    thresholds = (residential = 0.3, organizational = 0.95))]);
+REDACT ZIP_CODE WITH REDACT WHERE TOKEN IS NOT ORGANIZATIONAL;

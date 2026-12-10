@@ -1,0 +1,43 @@
+{
+  "identifiers": {
+    "streetAddress": {
+      "streetAddressFilterStrategies": [
+        {
+          "strategy": "REDACT",
+          "condition": "token is not \"organizational\""
+        }
+      ],
+      "classifications": [
+        {
+          "classifier": "decider",
+          "question": "Whose address is in double brackets?",
+          "answers": {
+            "residential": "an individual's home",
+            "organizational": "a business, law office, court, or agency",
+            "role-unknown": "cannot tell"
+          },
+          "thresholds": {
+            "residential": 0.3,
+            "organizational": 0.95
+          }
+        }
+      ]
+    },
+    "zipCode": {
+      "zipCodeFilterStrategies": [
+        {
+          "strategy": "REDACT",
+          "condition": "token is not \"organizational\""
+        }
+      ]
+    }
+  },
+  "classifiers": {
+    "decider": {
+      "type": "decision-model",
+      "endpoint": "http://decider:8000",
+      "model": "strands-decider",
+      "timeoutMs": 2000
+    }
+  }
+}

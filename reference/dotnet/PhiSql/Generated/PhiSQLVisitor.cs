@@ -147,6 +147,12 @@ public interface IPhiSQLVisitor<Result> : IParseTreeVisitor<Result> {
 	/// <return>The visitor result.</return>
 	Result VisitDefineGeneratorStmt([NotNull] PhiSQLParser.DefineGeneratorStmtContext context);
 	/// <summary>
+	/// Visit a parse tree produced by <see cref="PhiSQLParser.defineClassifierStmt"/>.
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	/// <return>The visitor result.</return>
+	Result VisitDefineClassifierStmt([NotNull] PhiSQLParser.DefineClassifierStmtContext context);
+	/// <summary>
 	/// Visit a parse tree produced by <see cref="PhiSQLParser.detectStmt"/>.
 	/// </summary>
 	/// <param name="context">The parse tree.</param>

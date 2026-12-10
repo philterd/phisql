@@ -120,11 +120,13 @@ class Catalog:
 
     def __init__(self, entities_by_name: dict, strategies_by_name: dict,
                  predicates_by_name: Optional[dict] = None,
-                 classes_by_name: Optional[dict] = None):
+                 classes_by_name: Optional[dict] = None,
+                 classifiers: Optional[dict] = None):
         self._entities_by_name = entities_by_name
         self._strategies_by_name = strategies_by_name
         self._predicates_by_name = predicates_by_name or {}
         self._classes_by_name = classes_by_name or {}
+        self._classifiers = classifiers or {"types": [], "classifications": [], "entry": {}}
 
     @classmethod
     def load_default(cls) -> "Catalog":
@@ -193,7 +195,10 @@ class Catalog:
                 entities=tuple(item["entities"]),
             )
 
-        return cls(entities, strategies, predicates, classes)
+        with (catalog_dir / "classifiers.yaml").open(encoding="utf-8") as fh:
+            classifiers = yaml.safe_load(fh)
+
+        return cls(entities, strategies, predicates, classes, classifiers)
 
     def get_entity(self, name: Optional[str]) -> Optional[EntityType]:
         """Returns the entity type with the given (case-insensitive) name, or None."""
@@ -216,6 +221,21 @@ class Catalog:
     def get_class(self, predicate: str, name: str) -> Optional[ConditionClass]:
         """Returns the class a predicate accepts under the given (case-insensitive) name, or None."""
         return self._classes_by_name.get((predicate.upper(), name.upper()))
+
+    def classifier_type(self, name: str) -> Optional[dict]:
+        """The classifier type of that name in classifiers.yaml, or None."""
+        return next((t for t in self._classifiers["types"] if t["name"] == name), None)
+
+    def classifier_type_names(self) -> list:
+        return [t["name"] for t in self._classifiers["types"]]
+
+    def classification_filter(self, field: str) -> Optional[dict]:
+        """The classifications entry of classifiers.yaml for a Phileas filter field, or None."""
+        return next((f for f in self._classifiers["classifications"] if f["filter"] == field), None)
+
+    def classification_entry(self) -> dict:
+        """The required and optional keys and the modes of a classifications entry."""
+        return self._classifiers["entry"]
 
     def strategies(self) -> list:
         """Every strategy in the catalog."""

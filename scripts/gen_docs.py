@@ -111,6 +111,7 @@ _VERB_BY_LEAD = {
     ("DEFINE", "DICTIONARY"): "define-dictionary",
     ("DEFINE", "SECTION"): "define-section",
     ("DEFINE", "GENERATOR"): "define-generator",
+    ("DEFINE", "CLASSIFIER"): "define-classifier",
     ("DETECT",): "detect",
     ("FIND",): "discovery",
     ("DISCOVER",): "discovery",
@@ -287,6 +288,11 @@ def page_verbs(rules: dict[str, str], examples: list[dict]) -> str:
          "Declares a named, reusable replacement generator (a local model "
          "endpoint) that the `MAP_REPLACE` strategy invokes for a detected "
          "value absent from its lookup table."),
+        ("define-classifier", "DEFINE CLASSIFIER", ["define classifier stmt"],
+         "Declares a named decision model that decides the class of a value "
+         "tested by `TOKEN IS`, for the values cue words leave unsettled. A "
+         "filter names it in its `classifications`. See "
+         "[Cue words](cue-words.md#deciding-with-a-decision-model)."),
         ("detect", "DETECT PHEYE", ["detect stmt"],
          "Runs PhEye (AI/NER) detection -- for example, person-name detection "
          "-- with optional labels and a custom endpoint."),
@@ -537,7 +543,8 @@ def page_cue_words(cat: dict) -> str:
     out += GENERATED_NOTE
     out += (
         "A condition such as `token is \"birthdate\"` tests the class of a "
-        "detected value. The class is decided by cue words near the value. This "
+        "detected value. The class is decided by cue words near the value, or by "
+        "a [decision model](#deciding-with-a-decision-model). This "
         "page lists every default cue word and how it is matched. The defaults "
         "are in English.\n\n"
         "!!! note\n\n"
@@ -600,6 +607,52 @@ def page_cue_words(cat: dict) -> str:
         "- **ZIP codes:** a ZIP code takes the class of the street address before "
         "it, when exactly one ends within the ZIP code filter's `windowSize` "
         "words before it. Otherwise it is `role-unknown`.\n\n"
+    )
+    out += "## Deciding with a decision model\n\n"
+    out += (
+        "A street address the cue words leave `role-unknown` can be sent to a "
+        "decision model: a local model that chooses one answer from a fixed set "
+        "and returns its confidence. `DEFINE CLASSIFIER` declares the model "
+        "server, and the filter's `classifications` names it, asks it a question, "
+        "and gives the answer text for each class:\n\n"
+        "```sql\n"
+        "DEFINE CLASSIFIER 'decider' TYPE 'decision-model'\n"
+        "  OPTIONS ('endpoint' = 'http://decider:8000', 'model' = 'strands-decider', timeoutMs = 2000);\n\n"
+        "REDACT STREET_ADDRESS WITH REDACT WHERE TOKEN IS NOT ORGANIZATIONAL\n"
+        "  OPTIONS (classifications = [(classifier = 'decider',\n"
+        "    question = 'Whose address is in double brackets?',\n"
+        "    answers = (residential = 'an individual\\'s home', organizational = 'a business, law office, court, or agency',\n"
+        "               'role-unknown' = 'cannot tell'),\n"
+        "    thresholds = (residential = 0.3, organizational = 0.95))]);\n"
+        "```\n\n"
+        "- **Classifier options:** `endpoint` and `model` (quoted, since they are "
+        "keywords) and `timeoutMs` are required. `windowCharacters`, the text sent "
+        "on each side of the value, defaults to 300. `bearerToken` names the "
+        "environment variable holding a token for the server, as `env:` and its "
+        "name, such as `bearerToken = 'env:DECIDER_TOKEN'`; the runtime sends it as "
+        "`Authorization: Bearer`. A token itself cannot be written in the policy.\n"
+        "- **`mode`:** `cues-then-model`, the default, sends only the addresses the "
+        "cue words do not settle. `model` sends every address.\n"
+        "- **`answers`:** must include `role-unknown` and at least one other class. "
+        "Class names are written as the policy spells them, so `'role-unknown'` is "
+        "quoted.\n"
+        "- **`thresholds`:** the minimum confidence, from 0 to 1, for each class. "
+        "An answer below it, a timeout, or an error gives `role-unknown`.\n"
+        "- **ZIP codes** take the class of the street address before them, so they "
+        "have no `classifications` of their own.\n\n"
+        "Redact with `TOKEN IS NOT ORGANIZATIONAL`, so `role-unknown` is redacted, "
+        "and give `organizational` a high threshold, since an organizational "
+        "address is left in the text. A model's answers can be wrong: check the "
+        "results on your own documents.\n\n"
+        "!!! warning\n\n"
+        "    The value of the variable `bearerToken` names is sent to the "
+        "policy's `endpoint`, so a runtime resolves only variables the deployment "
+        "has listed as allowed, and none when it has listed none. Otherwise a "
+        "policy could send any of them to a server of its choosing.\n\n"
+        "!!! note\n\n"
+        "    No Phileas runtime supports classifiers yet "
+        "([phileas#564](https://github.com/philterd/phileas/issues/564)), and the "
+        "compilers warn when a policy declares one.\n\n"
     )
     out += "## Matching whole words\n\n"
     out += (

@@ -1,0 +1,2 @@
+DEFINE CLASSIFIER 'decider' TYPE 'decision-model' OPTIONS ('endpoint' = 'http://localhost:8000', 'model' = 'strands-decider', timeoutMs = 2000);
+REDACT ZIP_CODE WITH REDACT OPTIONS (classifications = [(classifier = 'decider', question = 'Whose address is in double brackets?', answers = (organizational = 'a business', 'role-unknown' = 'cannot tell'))]);

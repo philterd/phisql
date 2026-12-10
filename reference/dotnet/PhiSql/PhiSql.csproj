@@ -66,6 +66,9 @@
     <EmbeddedResource Include="../../../spec/v1.0/catalog/strategies.yaml">
       <LogicalName>PhiSql.Data.catalog.strategies.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="../../../spec/v1.0/catalog/classifiers.yaml">
+      <LogicalName>PhiSql.Data.catalog.classifiers.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="../../../spec/v1.0/catalog/validators.yaml">
       <LogicalName>PhiSql.Data.catalog.validators.yaml</LogicalName>
     </EmbeddedResource>

@@ -52,6 +52,7 @@ public final class Catalog {
     private final Map<String, Predicate> predicatesByName;
     /** Upper-cased predicate name, then upper-cased class name, to the class. */
     private final Map<String, Map<String, ConditionClass>> classesByPredicate;
+    private final Classifiers classifiers;
 
     /** The schema $def a strategy uses when the catalog names none. */
     public static final String DEFAULT_STRATEGY_DEF = "baseFilterStrategy";
@@ -61,13 +62,15 @@ public final class Catalog {
                     java.util.Set<String> zipCodeOnlyEnums,
                     Map<String, String> strategyDefsByName,
                     Map<String, Predicate> predicatesByName,
-                    Map<String, Map<String, ConditionClass>> classesByPredicate) {
+                    Map<String, Map<String, ConditionClass>> classesByPredicate,
+                    Classifiers classifiers) {
         this.entitiesByName = entitiesByName;
         this.strategiesByName = strategiesByName;
         this.zipCodeOnlyEnums = zipCodeOnlyEnums;
         this.strategyDefsByName = strategyDefsByName;
         this.predicatesByName = predicatesByName;
         this.classesByPredicate = classesByPredicate;
+        this.classifiers = classifiers;
     }
 
     /** Loads the v1.0 catalog from JAR resources. */
@@ -178,13 +181,43 @@ public final class Catalog {
             }
         }
 
+        Classifiers classifiers;
+        try (InputStream in = open(prefix + "classifiers.yaml")) {
+            Map<?, ?> root = mapper.readValue(in, Map.class);
+            Map<String, ClassifierType> types = new LinkedHashMap<>();
+            for (Object item : (List<?>) root.get("types")) {
+                Map<?, ?> m = (Map<?, ?>) item;
+                Map<String, ClassifierOption> options = new LinkedHashMap<>();
+                for (Object o : (List<?>) m.get("options")) {
+                    Map<?, ?> om = (Map<?, ?>) o;
+                    ClassifierOption option = new ClassifierOption((String) om.get("name"), (String) om.get("type"),
+                            om.get("minimum") == null ? null : ((Number) om.get("minimum")).longValue(),
+                            Boolean.TRUE.equals(om.get("required")), (String) om.get("pattern"),
+                            (String) om.get("must"));
+                    options.put(option.name(), option);
+                }
+                types.put((String) m.get("name"), new ClassifierType((String) m.get("name"),
+                        Collections.unmodifiableMap(options)));
+            }
+            Map<String, ClassificationFilter> filters = new LinkedHashMap<>();
+            for (Object item : (List<?>) root.get("classifications")) {
+                Map<?, ?> m = (Map<?, ?>) item;
+                filters.put((String) m.get("filter"), new ClassificationFilter((String) m.get("filter"),
+                        strings(m.get("classes")), (String) m.get("unknown")));
+            }
+            Map<?, ?> entry = (Map<?, ?>) root.get("entry");
+            classifiers = new Classifiers(Collections.unmodifiableMap(types), Collections.unmodifiableMap(filters),
+                    strings(entry.get("required")), strings(entry.get("optional")), strings(entry.get("modes")));
+        }
+
         return new Catalog(
                 Collections.unmodifiableMap(entities),
                 Collections.unmodifiableMap(strategies),
                 Collections.unmodifiableSet(zipCodeOnly),
                 Collections.unmodifiableMap(strategyDefs),
                 Collections.unmodifiableMap(predicates),
-                Collections.unmodifiableMap(classes)
+                Collections.unmodifiableMap(classes),
+                classifiers
         );
     }
 
@@ -308,6 +341,26 @@ public final class Catalog {
     }
 
     /** A class that a predicate's class operators accept, and the entity types it applies to. */
+    /** The classifier types, the filters that take classifications, and the keys of an entry (classifiers.yaml). */
+    public Classifiers classifiers() {
+        return classifiers;
+    }
+
+    public record Classifiers(Map<String, ClassifierType> types, Map<String, ClassificationFilter> filters,
+                              List<String> entryRequired, List<String> entryOptional, List<String> modes) {}
+
+    public record ClassifierType(String name, Map<String, ClassifierOption> options) {}
+
+    /**
+     * An option of a classifier type: {@code type} is string or integer; {@code minimum} applies to integers;
+     * a string with a {@code pattern} must match it whole, and {@code must} words the error when it does not.
+     */
+    public record ClassifierOption(String name, String type, Long minimum, boolean required, String pattern,
+                                   String must) {}
+
+    /** A filter that takes classifications: the classes a model can answer, and the unknown class. */
+    public record ClassificationFilter(String filter, List<String> classes, String unknown) {}
+
     public record ConditionClass(String name, String phileasClass, List<String> entities) {}
 
     /** A named argument allowed on a strategy. */

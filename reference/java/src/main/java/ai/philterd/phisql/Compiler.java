@@ -148,6 +148,8 @@ public final class Compiler {
                 compileDefineSection(stmt.defineSectionStmt(), identifiers);
             } else if (stmt.defineGeneratorStmt() != null) {
                 compileDefineGenerator(stmt.defineGeneratorStmt(), policyJson);
+            } else if (stmt.defineClassifierStmt() != null) {
+                compileDefineClassifier(stmt.defineClassifierStmt(), policyJson);
             } else if (stmt.detectStmt() != null) {
                 compileDetect(stmt.detectStmt(), identifiers);
             } else if (stmt.configureStmt() != null) {
@@ -176,6 +178,7 @@ public final class Compiler {
         validateTabular(policyJson, columnStrategies, restricted);
         validateShiftKeys(policyJson);
         validateHmacFields(policyJson);
+        validateClassifications(policyJson);
 
         // DESCRIPTION travels in the policy itself, so it survives export and sharing.
         // It stays on CompileResult as well for callers that write it elsewhere.
@@ -189,6 +192,9 @@ public final class Compiler {
         }
         warnings.addAll(conditionWarnings(document));
         warnings.addAll(passthroughWarnings(document));
+        if (policyJson.has("classifiers")) {
+            warnings.add(CLASSIFIER_WARNING);
+        }
         return new CompileResult(policyName, description, policyJson, warnings);
     }
 
@@ -418,7 +424,7 @@ public final class Compiler {
     // values, a generator's name), so a key there is never a strategy's
     // hmacLength or hmacFormat.
     private static final Set<String> FREE_FORM_KEYS =
-            Set.of("metadata", "mappings", "generators", "params", "thresholds");
+            Set.of("metadata", "mappings", "generators", "classifiers", "params", "thresholds");
 
     /**
      * Checks every {@code hmacLength} and {@code hmacFormat} in the policy. Each
@@ -1177,6 +1183,178 @@ public final class Compiler {
         ObjectNode generator = generators.putObject(name);
         generator.put("type", unquoteString(ctx.generatorType.getText()));
         applyOptions(generator, ctx.optionsClause());
+    }
+
+    // ------------------------------------------------------------------
+    // DEFINE CLASSIFIER (named decision model, RFC #56)
+    // ------------------------------------------------------------------
+
+    static final String CLASSIFIER_WARNING = "DEFINE CLASSIFIER declares a decision model, which no Phileas "
+            + "runtime supports yet (philterd/phileas#564).";
+
+    /**
+     * Compiles DEFINE CLASSIFIER into the top-level classifiers, checking its type
+     * and options against spec/v1.0/catalog/classifiers.yaml. CLASSIFIER is matched
+     * as an identifier, so any other word in its place is rejected here.
+     */
+    private void compileDefineClassifier(PhiSQLParser.DefineClassifierStmtContext ctx, ObjectNode policyJson) {
+        String keyword = ctx.classifierKeyword.getText();
+        if (!"CLASSIFIER".equalsIgnoreCase(keyword)) {
+            throw new CompileException("Unknown DEFINE statement '" + keyword
+                    + "': DEFINE takes CLASSIFIER, DICTIONARY, GENERATOR, IDENTIFIER, or SECTION");
+        }
+        ObjectNode classifiers = getOrCreateObject(policyJson, "classifiers");
+        String name = unquoteString(ctx.classifierName.getText());
+        if (classifiers.has(name)) {
+            throw new CompileException("Duplicate classifier name: '" + name + "'");
+        }
+        String typeName = unquoteString(ctx.classifierType.getText());
+        Catalog.ClassifierType type = catalog.classifiers().types().get(typeName);
+        if (type == null) {
+            throw new CompileException("Unknown classifier type '" + typeName + "' for classifier '" + name
+                    + "'; the types are: " + String.join(", ", catalog.classifiers().types().keySet()));
+        }
+        ObjectNode classifier = classifiers.putObject(name);
+        classifier.put("type", typeName);
+        applyOptions(classifier, ctx.optionsClause());
+        // A quoted 'type' in OPTIONS would replace the TYPE clause's value.
+        if (!typeName.equals(classifier.path("type").asString(null))) {
+            throw new CompileException("Unsupported classifier option 'type' on classifier '" + name + "'");
+        }
+
+        for (Map.Entry<String, JsonNode> option : classifier.properties()) {
+            if (option.getKey().equals("type")) {
+                continue;
+            }
+            Catalog.ClassifierOption spec = type.options().get(option.getKey());
+            if (spec == null) {
+                throw new CompileException("Unsupported classifier option '" + option.getKey()
+                        + "' on classifier '" + name + "'");
+            }
+            JsonNode value = option.getValue();
+            boolean valid = "integer".equals(spec.type())
+                    ? isWholeNumber(value, spec.minimum() == null ? Integer.MIN_VALUE : spec.minimum().intValue())
+                    : value.isString() && !value.asString().isBlank();
+            if (!valid) {
+                throw new CompileException("Invalid classifier option '" + option.getKey() + "' on classifier '"
+                        + name + "': must be " + ("integer".equals(spec.type())
+                        ? "a whole number of at least " + spec.minimum() : "a non-empty string"));
+            }
+            if (spec.pattern() != null && !value.asString().matches(spec.pattern())) {
+                throw new CompileException("Invalid classifier option '" + option.getKey() + "' on classifier '"
+                        + name + "': must be " + spec.must());
+            }
+        }
+        for (Catalog.ClassifierOption spec : type.options().values()) {
+            if (spec.required() && !classifier.has(spec.name())) {
+                throw new CompileException("Missing classifier option '" + spec.name() + "' on classifier '"
+                        + name + "'");
+            }
+        }
+    }
+
+    /**
+     * Checks every filter's classifications against spec/v1.0/catalog/classifiers.yaml,
+     * after all statements, so a classifier may be defined after the filter that names it.
+     */
+    private void validateClassifications(ObjectNode policyJson) {
+        Catalog.Classifiers spec = catalog.classifiers();
+        JsonNode declared = policyJson.path("classifiers");
+        for (Map.Entry<String, JsonNode> identifier : policyJson.path("identifiers").properties()) {
+            List<JsonNode> filters = new ArrayList<>();
+            if (identifier.getValue().isArray()) identifier.getValue().forEach(filters::add);
+            else filters.add(identifier.getValue());
+            for (JsonNode filter : filters) {
+                if (filter.isObject() && filter.has("classifications")) {
+                    validateClassifications(identifier.getKey(), filter.get("classifications"), spec, declared);
+                }
+            }
+        }
+    }
+
+    private static void validateClassifications(String field, JsonNode classifications, Catalog.Classifiers spec,
+                                                JsonNode declared) {
+        Catalog.ClassificationFilter filter = spec.filters().get(field);
+        if (filter == null) {
+            throw new CompileException("Filter '" + field + "' does not support classifications");
+        }
+        String invalid = "Invalid classifications on '" + field + "': ";
+        if (!classifications.isArray() || classifications.size() != 1 || !classifications.get(0).isObject()) {
+            throw new CompileException(invalid + "must be a list of one entry, written classifications = [( ... )]");
+        }
+        JsonNode entry = classifications.get(0);
+        for (String key : entry.propertyNames()) {
+            if (!spec.entryRequired().contains(key) && !spec.entryOptional().contains(key)) {
+                throw new CompileException(invalid + "unsupported key '" + key + "'");
+            }
+        }
+        for (String key : spec.entryRequired()) {
+            if (!entry.has(key)) {
+                throw new CompileException(invalid + "missing '" + key + "'");
+            }
+        }
+        for (String key : List.of("classifier", "question")) {
+            if (!entry.get(key).isString() || entry.get(key).asString().isBlank()) {
+                throw new CompileException(invalid + "'" + key + "' must be a non-empty string");
+            }
+        }
+        if (entry.has("mode") && !entry.get("mode").isString()) {
+            throw new CompileException(invalid + "'mode' must be one of: " + String.join(", ", spec.modes()));
+        }
+        if (entry.has("mode") && !spec.modes().contains(entry.get("mode").asString())) {
+            throw new CompileException(invalid + "unknown mode '" + entry.get("mode").asString()
+                    + "'; the modes are: " + String.join(", ", spec.modes()));
+        }
+
+        List<String> classes = new ArrayList<>(filter.classes());
+        classes.add(filter.unknown());
+        JsonNode answers = entry.get("answers");
+        if (!answers.isObject()) {
+            throw new CompileException(invalid + "'answers' must be a setting list");
+        }
+        for (Map.Entry<String, JsonNode> answer : answers.properties()) {
+            if (!classes.contains(answer.getKey())) {
+                throw new CompileException(invalid + "answers has a class '" + answer.getKey() + "' that "
+                        + field + " does not have; its classes are: " + String.join(", ", classes));
+            }
+            if (!answer.getValue().isString() || answer.getValue().asString().isBlank()) {
+                throw new CompileException(invalid + "the answer for '" + answer.getKey()
+                        + "' must be a non-empty string");
+            }
+        }
+        if (!answers.has(filter.unknown())) {
+            throw new CompileException(invalid + "answers must include '" + filter.unknown() + "'");
+        }
+        if (answers.size() < 2) {
+            throw new CompileException(invalid + "answers needs a class other than '" + filter.unknown() + "'");
+        }
+
+        if (entry.has("thresholds")) {
+            JsonNode thresholds = entry.get("thresholds");
+            if (!thresholds.isObject()) {
+                throw new CompileException(invalid + "'thresholds' must be a setting list");
+            }
+            for (Map.Entry<String, JsonNode> threshold : thresholds.properties()) {
+                String cls = threshold.getKey();
+                if (cls.equals(filter.unknown())) {
+                    throw new CompileException(invalid + "'" + cls + "' takes no threshold");
+                }
+                if (!answers.has(cls)) {
+                    throw new CompileException(invalid + "the threshold for '" + cls + "' has no answer");
+                }
+                JsonNode value = threshold.getValue();
+                if (!value.isNumber() || value.asDouble() < 0 || value.asDouble() > 1) {
+                    throw new CompileException(invalid + "the threshold for '" + cls
+                            + "' must be a number from 0 to 1");
+                }
+            }
+        }
+
+        String classifier = entry.get("classifier").asString();
+        if (!declared.has(classifier)) {
+            throw new CompileException("Undeclared classifier '" + classifier + "' in the classifications of '"
+                    + field + "'");
+        }
     }
 
     // ------------------------------------------------------------------

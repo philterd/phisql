@@ -34,6 +34,8 @@ internal static class Resources
 
     internal static string PredicatesYaml() => Read("PhiSql.Data.catalog.predicates.yaml");
 
+    internal static string ClassifiersYaml() => Read("PhiSql.Data.catalog.classifiers.yaml");
+
     internal static string Schema(string version) => Read($"PhiSql.Data.schema.{version}.schema.json");
 
     private static string Read(string logicalName)

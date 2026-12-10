@@ -1,0 +1,1 @@
+DEFINE CLASSIFIER 'decider' TYPE 'decision-model' OPTIONS ('endpoint' = 'http://localhost:8000', 'model' = 'strands-decider', timeoutMs = 2000, bearerToken = 'not-an-env-reference');

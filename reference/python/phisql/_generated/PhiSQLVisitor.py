@@ -104,6 +104,11 @@ class PhiSQLVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by PhiSQLParser#defineClassifierStmt.
+    def visitDefineClassifierStmt(self, ctx:PhiSQLParser.DefineClassifierStmtContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by PhiSQLParser#detectStmt.
     def visitDetectStmt(self, ctx:PhiSQLParser.DetectStmtContext):
         return self.visitChildren(ctx)

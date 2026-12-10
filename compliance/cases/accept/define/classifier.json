@@ -1,0 +1,38 @@
+{
+  "identifiers": {
+    "streetAddress": {
+      "streetAddressFilterStrategies": [
+        {
+          "strategy": "REDACT",
+          "condition": "token is not \"organizational\""
+        }
+      ],
+      "classifications": [
+        {
+          "classifier": "decider",
+          "mode": "cues-then-model",
+          "question": "Whose address is in double brackets?",
+          "answers": {
+            "residential": "an individual's home",
+            "organizational": "a business, law office, court, or agency",
+            "role-unknown": "cannot tell"
+          },
+          "thresholds": {
+            "residential": 0.3,
+            "organizational": 0.95
+          }
+        }
+      ]
+    }
+  },
+  "classifiers": {
+    "decider": {
+      "type": "decision-model",
+      "endpoint": "http://localhost:8000",
+      "model": "strands-decider",
+      "timeoutMs": 2000,
+      "windowCharacters": 300,
+      "bearerToken": "env:DECIDER_TOKEN"
+    }
+  }
+}

@@ -1,0 +1,2 @@
+REDACT STREET_ADDRESS WITH REDACT WHERE TOKEN IS NOT ORGANIZATIONAL OPTIONS (classifications = [(classifier = 'decider', question = 'Whose address is in double brackets?', answers = (organizational = 'a business', 'role-unknown' = 'cannot tell'))]);
+DEFINE CLASSIFIER 'decider' TYPE 'decision-model' OPTIONS ('endpoint' = 'http://localhost:8000', 'model' = 'strands-decider', timeoutMs = 2000);

@@ -1,0 +1,105 @@
+# PhiSQL v1.0 classifier catalog (RFC #56).
+#
+# A classifier is a decision model that decides the class of a detected value,
+# as tested by `WHERE TOKEN IS <class>`, where cue words alone would not.
+#
+#   DEFINE CLASSIFIER '<name>' TYPE '<type>' OPTIONS ( ... )
+#
+# compiles to the policy's top-level `classifiers`. CLASSIFIER is matched as an
+# identifier, not reserved. A filter names a classifier in its `classifications`,
+# set with OPTIONS:
+#
+#   REDACT STREET_ADDRESS WITH REDACT WHERE TOKEN IS NOT ORGANIZATIONAL
+#     OPTIONS (classifications = [(classifier = 'decider', question = '...',
+#       answers = (residential = '...', organizational = '...', 'role-unknown' = '...'),
+#       thresholds = (organizational = 0.95))]);
+#
+# The compilers check the compiled policy against this file, however the
+# classifications were set. Each rule under `errors` is a compile error, and
+# the message of a conforming compiler contains its `message` text.
+#
+# Fields:
+#   types           : the classifier types DEFINE CLASSIFIER accepts.
+#     name          : the TYPE string.
+#     options       : the OPTIONS keys the type takes. Any other key is an error.
+#       type        : string (not empty) or integer (with `minimum`).
+#       pattern     : for a string, a regular expression the whole value must match,
+#                     and `must`, the wording of the compile error when it does not.
+#   classifications : the filters that take `classifications`, one entry per
+#                     class set. Any other filter is an error.
+#     filter        : the Phileas filter field.
+#     classes       : the classes a model can answer, other than `unknown`.
+#                     Must match the filter's classes in classifier-cues.yaml.
+#     unknown       : the class a value gets when the model cannot tell, answers
+#                     below a threshold, times out, or fails. Required in answers.
+#   entry           : the keys of one classifications entry.
+#
+# Status: Draft (RFC #56). No Phileas runtime implements classifiers yet
+# (philterd/phileas#564).
+
+version: v1.0
+
+types:
+  - name: decision-model
+    description: |
+      A decision model server inside the deployment boundary that takes a
+      choice question, such as Strands Decider's.
+    options:
+      - name: endpoint
+        type: string
+        required: true
+      - name: model
+        type: string
+        required: true
+      - name: timeoutMs
+        type: integer
+        minimum: 1
+        required: true
+      - name: windowCharacters
+        type: integer
+        minimum: 1
+        required: false
+      - name: bearerToken
+        type: string
+        pattern: "^env:[A-Za-z_][A-Za-z0-9_]*$"
+        must: "env: and the name of an environment variable, such as env:DECIDER_TOKEN"
+        required: false
+
+classifications:
+  - filter: streetAddress
+    classes: [residential, organizational]
+    unknown: role-unknown
+
+entry:
+  required: [classifier, question, answers]
+  optional: [mode, thresholds]
+  modes: [cues-then-model, model]
+
+errors:
+  - rule: A DEFINE whose word is not CLASSIFIER (or another DEFINE form).
+    message: "Unknown DEFINE statement"
+  - rule: Two DEFINE CLASSIFIER statements with the same name.
+    message: "Duplicate classifier name"
+  - rule: A TYPE not listed under types.
+    message: "Unknown classifier type"
+  - rule: An OPTIONS key the type does not take.
+    message: "Unsupported classifier option"
+  - rule: A required option of the type is missing.
+    message: "Missing classifier option"
+  - rule: |
+      An option of the wrong type, an empty string, a string that does not match
+      its pattern (a bearerToken that is not env: and a variable name), or a
+      number below its minimum.
+    message: "Invalid classifier option"
+  - rule: classifications on a filter not listed under classifications.
+    message: "does not support classifications"
+  - rule: |
+      classifications that are not a list of exactly one entry, or an entry
+      with an unsupported or missing key, an unknown mode, an empty question,
+      an answer class the filter does not have, answers without the unknown
+      class or with no other class, an empty answer, a threshold for a class
+      not in answers or for the unknown class, or a threshold that is not a
+      number from 0 to 1.
+    message: "Invalid classifications"
+  - rule: A classifications entry naming a classifier no DEFINE CLASSIFIER declares.
+    message: "Undeclared classifier"

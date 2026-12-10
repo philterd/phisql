@@ -34,6 +34,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 import json
+import re
 from pathlib import Path
 from typing import List, Optional
 
@@ -159,6 +160,8 @@ class Compiler:
                 self._compile_define_section(stmt, identifiers)
             elif isinstance(stmt, ast.DefineGeneratorStmt):
                 self._compile_define_generator(stmt, policy_json)
+            elif isinstance(stmt, ast.DefineClassifierStmt):
+                self._compile_define_classifier(stmt, policy_json)
             elif isinstance(stmt, ast.DetectStmt):
                 self._compile_detect(stmt, identifiers)
             elif isinstance(stmt, ast.ConfigureStmt):
@@ -181,6 +184,7 @@ class Compiler:
         _validate_tabular(policy_json, self._catalog.strategy_enums() - set(restricted), restricted)
         _validate_shift_keys(policy_json)
         _validate_hmac_fields(policy_json)
+        self._validate_classifications(policy_json)
 
         # DESCRIPTION travels in the policy itself, so it survives export and sharing.
         # It stays on CompileResult as well for callers that write it elsewhere.
@@ -190,6 +194,8 @@ class Compiler:
         warnings = [f"{skipped} was skipped: {DISCOVERY_WARNING}" for skipped in skipped_discovery]
         warnings.extend(_condition_warnings(document))
         warnings.extend(self._passthrough_warnings(document))
+        if "classifiers" in policy_json:
+            warnings.append(CLASSIFIER_WARNING)
         return CompileResult(policy_name, description, policy_json, warnings)
 
     def _enforce_entity_only_strategies(self, policy_json: dict, restricted: set, entity: str,
@@ -454,6 +460,119 @@ class Compiler:
         }
         sections.append(entry)
         self._apply_options(entry, ctx.options)
+
+    # --- DEFINE CLASSIFIER (RFC #56) ----------------------------------------
+
+    def _compile_define_classifier(self, ctx: ast.DefineClassifierStmt, policy_json: dict):
+        """Compiles DEFINE CLASSIFIER into the top-level classifiers, checking its type
+        and options against spec/v1.0/catalog/classifiers.yaml. CLASSIFIER is matched
+        as an identifier, so any other word in its place is rejected here."""
+        if ctx.keyword.upper() != "CLASSIFIER":
+            raise CompileException(f"Unknown DEFINE statement '{ctx.keyword}': DEFINE takes CLASSIFIER, "
+                                   "DICTIONARY, GENERATOR, IDENTIFIER, or SECTION")
+        classifiers = _get_or_create_object(policy_json, "classifiers")
+        name = _unquote_string(ctx.name_raw)
+        if name in classifiers:
+            raise CompileException(f"Duplicate classifier name: '{name}'")
+        type_name = _unquote_string(ctx.type_raw)
+        spec = self._catalog.classifier_type(type_name)
+        if spec is None:
+            raise CompileException(f"Unknown classifier type '{type_name}' for classifier '{name}'; "
+                                   f"the types are: {', '.join(self._catalog.classifier_type_names())}")
+        classifier = {"type": type_name}
+        self._apply_options(classifier, ctx.options)
+        classifiers[name] = classifier
+        # A quoted 'type' in OPTIONS would replace the TYPE clause's value.
+        if classifier.get("type") != type_name:
+            raise CompileException(f"Unsupported classifier option 'type' on classifier '{name}'")
+
+        options = {o["name"]: o for o in spec["options"]}
+        for key, value in classifier.items():
+            if key == "type":
+                continue
+            option = options.get(key)
+            if option is None:
+                raise CompileException(f"Unsupported classifier option '{key}' on classifier '{name}'")
+            if option["type"] == "integer":
+                minimum = option.get("minimum")
+                if not _is_whole_number(value, minimum if minimum is not None else -(2 ** 31)):
+                    raise CompileException(f"Invalid classifier option '{key}' on classifier '{name}': "
+                                           f"must be a whole number of at least {minimum}")
+            elif not (isinstance(value, str) and value.strip()):
+                raise CompileException(f"Invalid classifier option '{key}' on classifier '{name}': "
+                                       "must be a non-empty string")
+            elif option.get("pattern") and not re.fullmatch(option["pattern"], value):
+                raise CompileException(f"Invalid classifier option '{key}' on classifier '{name}': "
+                                       f"must be {option['must']}")
+        for option in spec["options"]:
+            if option.get("required") and option["name"] not in classifier:
+                raise CompileException(f"Missing classifier option '{option['name']}' on classifier '{name}'")
+
+    def _validate_classifications(self, policy_json: dict) -> None:
+        """Checks every filter's classifications against spec/v1.0/catalog/classifiers.yaml,
+        after all statements, so a classifier may be defined after the filter that names it."""
+        declared = policy_json.get("classifiers") or {}
+        for field, value in (policy_json.get("identifiers") or {}).items():
+            for filt in value if isinstance(value, list) else [value]:
+                if isinstance(filt, dict) and "classifications" in filt:
+                    self._validate_classification(field, filt["classifications"], declared)
+
+    def _validate_classification(self, field: str, classifications, declared: dict) -> None:
+        spec = self._catalog.classification_filter(field)
+        if spec is None:
+            raise CompileException(f"Filter '{field}' does not support classifications")
+        invalid = f"Invalid classifications on '{field}': "
+        entry_spec = self._catalog.classification_entry()
+        if not (isinstance(classifications, list) and len(classifications) == 1
+                and isinstance(classifications[0], dict)):
+            raise CompileException(invalid + "must be a list of one entry, written classifications = [( ... )]")
+        entry = classifications[0]
+        for key in entry:
+            if key not in entry_spec["required"] and key not in entry_spec["optional"]:
+                raise CompileException(invalid + f"unsupported key '{key}'")
+        for key in entry_spec["required"]:
+            if key not in entry:
+                raise CompileException(invalid + f"missing '{key}'")
+        for key in ("classifier", "question"):
+            if not (isinstance(entry[key], str) and entry[key].strip()):
+                raise CompileException(invalid + f"'{key}' must be a non-empty string")
+        if "mode" in entry and not isinstance(entry["mode"], str):
+            raise CompileException(invalid + f"'mode' must be one of: {', '.join(entry_spec['modes'])}")
+        if "mode" in entry and entry["mode"] not in entry_spec["modes"]:
+            raise CompileException(invalid + f"unknown mode '{entry['mode']}'; "
+                                   f"the modes are: {', '.join(entry_spec['modes'])}")
+
+        unknown = spec["unknown"]
+        classes = list(spec["classes"]) + [unknown]
+        answers = entry["answers"]
+        if not isinstance(answers, dict):
+            raise CompileException(invalid + "'answers' must be a setting list")
+        for cls, text in answers.items():
+            if cls not in classes:
+                raise CompileException(invalid + f"answers has a class '{cls}' that {field} does not have; "
+                                       f"its classes are: {', '.join(classes)}")
+            if not (isinstance(text, str) and text.strip()):
+                raise CompileException(invalid + f"the answer for '{cls}' must be a non-empty string")
+        if unknown not in answers:
+            raise CompileException(invalid + f"answers must include '{unknown}'")
+        if len(answers) < 2:
+            raise CompileException(invalid + f"answers needs a class other than '{unknown}'")
+
+        if "thresholds" in entry:
+            thresholds = entry["thresholds"]
+            if not isinstance(thresholds, dict):
+                raise CompileException(invalid + "'thresholds' must be a setting list")
+            for cls, value in thresholds.items():
+                if cls == unknown:
+                    raise CompileException(invalid + f"'{cls}' takes no threshold")
+                if cls not in answers:
+                    raise CompileException(invalid + f"the threshold for '{cls}' has no answer")
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+                    raise CompileException(invalid + f"the threshold for '{cls}' must be a number from 0 to 1")
+
+        if entry["classifier"] not in declared:
+            raise CompileException(f"Undeclared classifier '{entry['classifier']}' in the classifications "
+                                   f"of '{field}'")
 
     # --- DEFINE GENERATOR ----------------------------------------------------
 
@@ -801,6 +920,9 @@ OR_WARNING = ("WHERE uses OR, which only phileas-python evaluates today; "
               "the Java and .NET Phileas runtimes do not support it yet (RFC #15).")
 PAREN_WARNING = ("WHERE uses parentheses, which only phileas-python evaluates today; "
                  "the Java and .NET Phileas runtimes do not support them yet (RFC #15).")
+CLASSIFIER_WARNING = ("DEFINE CLASSIFIER declares a decision model, which no Phileas "
+                      "runtime supports yet (philterd/phileas#564).")
+
 CLASS_WARNING = ("WHERE uses TOKEN IS, which only the Java Phileas runtime evaluates today; "
                  "the Python and .NET Phileas runtimes do not support it yet.")
 
@@ -1034,7 +1156,7 @@ def _validate_shift_keys(policy_json: dict) -> None:
 
 # Schema objects whose keys are user-chosen names (a mapping's detected values, a
 # generator's name), so a key there is never a strategy's hmacLength or hmacFormat.
-_FREE_FORM_KEYS = frozenset({"metadata", "mappings", "generators", "params", "thresholds"})
+_FREE_FORM_KEYS = frozenset({"metadata", "mappings", "generators", "classifiers", "params", "thresholds"})
 
 
 def _validate_hmac_fields(node) -> None:

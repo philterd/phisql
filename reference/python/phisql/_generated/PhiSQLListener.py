@@ -179,6 +179,15 @@ class PhiSQLListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by PhiSQLParser#defineClassifierStmt.
+    def enterDefineClassifierStmt(self, ctx:PhiSQLParser.DefineClassifierStmtContext):
+        pass
+
+    # Exit a parse tree produced by PhiSQLParser#defineClassifierStmt.
+    def exitDefineClassifierStmt(self, ctx:PhiSQLParser.DefineClassifierStmtContext):
+        pass
+
+
     # Enter a parse tree produced by PhiSQLParser#detectStmt.
     def enterDetectStmt(self, ctx:PhiSQLParser.DetectStmtContext):
         pass

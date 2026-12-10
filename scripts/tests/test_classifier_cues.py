@@ -184,6 +184,12 @@ def test_schema_accepts_classifications_only_where_they_apply(filter_name, class
     ({**DECIDER, "type": "ollama"}, False),
     ({**DECIDER, "timeoutMs": 0}, False),
     ({**DECIDER, "windowCharacters": 0}, False),
+    ({**DECIDER, "bearerToken": "env:DECIDER_TOKEN"}, True),
+    ({**DECIDER, "bearerToken": "env:_t2"}, True),
+    ({**DECIDER, "bearerToken": "s3cr3t-token"}, False),
+    ({**DECIDER, "bearerToken": "env:"}, False),
+    ({**DECIDER, "bearerToken": "env:2TOKEN"}, False),
+    ({**DECIDER, "bearerToken": "env:DECIDER-TOKEN"}, False),
     ({**DECIDER, "prompt": "Classify {{token}}"}, False),
 ])
 def test_schema_validates_classifiers(classifier, valid):

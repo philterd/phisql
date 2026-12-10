@@ -73,6 +73,19 @@ public sealed record ConditionClass(string Name, string Predicate, string Philea
 /// single source of truth for entity types, strategies, and predicates; the compiler is
 /// driven entirely by it. Lookups by name are case-insensitive.
 /// </summary>
+/// <summary>An option of a classifier type: <c>Type</c> is string or integer; <c>Minimum</c> applies to integers.</summary>
+public sealed record ClassifierOption(string Name, string Type, long? Minimum, bool Required, string? Pattern = null,
+    string? Must = null);
+
+public sealed record ClassifierType(string Name, IReadOnlyList<ClassifierOption> Options);
+
+/// <summary>A filter that takes classifications: the classes a model can answer, and the unknown class.</summary>
+public sealed record ClassificationFilter(string Filter, IReadOnlyList<string> Classes, string Unknown);
+
+/// <summary>The classifier types, the filters that take classifications, and the keys of an entry (classifiers.yaml).</summary>
+public sealed record Classifiers(IReadOnlyList<ClassifierType> Types, IReadOnlyList<ClassificationFilter> Filters,
+    IReadOnlyList<string> EntryRequired, IReadOnlyList<string> EntryOptional, IReadOnlyList<string> Modes);
+
 public sealed class Catalog
 {
     /// <summary>Catalog version (matches the spec version this catalog targets).</summary>
@@ -85,12 +98,17 @@ public sealed class Catalog
     private readonly IReadOnlyDictionary<string, Predicate> _predicatesByName;
     private readonly IReadOnlyList<ConditionClass> _classes;
 
+    /// <summary>The classifier catalog (classifiers.yaml).</summary>
+    public Classifiers Classifiers { get; }
+
     private Catalog(IReadOnlyDictionary<string, EntityType> entities,
                     IReadOnlyDictionary<string, Strategy> strategies,
                     IReadOnlySet<string> zipCodeOnlyEnums,
                     IReadOnlyDictionary<string, Predicate> predicates,
-                    IReadOnlyList<ConditionClass> classes)
+                    IReadOnlyList<ConditionClass> classes,
+                    Classifiers classifiers)
     {
+        Classifiers = classifiers;
         _entitiesByName = entities;
         _strategiesByName = strategies;
         _zipCodeOnlyEnums = zipCodeOnlyEnums;
@@ -147,7 +165,17 @@ public sealed class Catalog
         List<ConditionClass> classes = (predicatesFile.Classes ?? new())
             .Select(c => new ConditionClass(c.Name!, c.Predicate!, c.PhileasClass!, c.Entities!)).ToList();
 
-        return new Catalog(entities, strategies, zipCodeOnly, predicates, classes);
+        var classifiersFile = deserializer.Deserialize<ClassifiersFile>(Resources.ClassifiersYaml());
+        var classifiers = new Classifiers(
+            (classifiersFile.Types ?? new()).Select(t => new ClassifierType(t.Name!,
+                (t.Options ?? new()).Select(o => new ClassifierOption(o.Name!, o.Type!, o.Minimum, o.Required, o.Pattern, o.Must)).ToList()))
+                .ToList(),
+            (classifiersFile.Classifications ?? new())
+                .Select(f => new ClassificationFilter(f.Filter!, f.Classes ?? new(), f.Unknown!)).ToList(),
+            classifiersFile.Entry?.Required ?? new(), classifiersFile.Entry?.Optional ?? new(),
+            classifiersFile.Entry?.Modes ?? new());
+
+        return new Catalog(entities, strategies, zipCodeOnly, predicates, classes, classifiers);
     }
 
     /// <summary>Returns the entity type with the given (case-insensitive) name, or null.</summary>
@@ -230,6 +258,43 @@ public sealed class Catalog
         public string? Predicate { get; set; }
         public string? PhileasClass { get; set; }
         public List<string>? Entities { get; set; }
+    }
+
+    private sealed class ClassifiersFile
+    {
+        public List<ClassifierTypeEntry>? Types { get; set; }
+        public List<ClassificationEntry>? Classifications { get; set; }
+        public ClassificationKeysEntry? Entry { get; set; }
+    }
+
+    private sealed class ClassifierTypeEntry
+    {
+        public string? Name { get; set; }
+        public List<ClassifierOptionEntry>? Options { get; set; }
+    }
+
+    private sealed class ClassifierOptionEntry
+    {
+        public string? Name { get; set; }
+        public string? Type { get; set; }
+        public long? Minimum { get; set; }
+        public bool Required { get; set; }
+        public string? Pattern { get; set; }
+        public string? Must { get; set; }
+    }
+
+    private sealed class ClassificationEntry
+    {
+        public string? Filter { get; set; }
+        public List<string>? Classes { get; set; }
+        public string? Unknown { get; set; }
+    }
+
+    private sealed class ClassificationKeysEntry
+    {
+        public List<string>? Required { get; set; }
+        public List<string>? Optional { get; set; }
+        public List<string>? Modes { get; set; }
     }
 
     private sealed class StrategiesFile { public List<StrategyEntry>? Strategies { get; set; } }

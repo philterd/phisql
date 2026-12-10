@@ -156,6 +156,7 @@ public sealed class Compiler
                 case DefineDictionaryStmt dd: CompileDefineDictionary(dd, identifiers); break;
                 case DefineSectionStmt ds: CompileDefineSection(ds, identifiers); break;
                 case DefineGeneratorStmt dg: CompileDefineGenerator(dg, policyJson); break;
+                case DefineClassifierStmt dc: CompileDefineClassifier(dc, policyJson); break;
                 case DetectStmt det: CompileDetect(det, identifiers); break;
                 case ConfigureStmt c: CompileConfigure(c, policyJson); break;
                 case DiscoveryStmt disc: skippedDiscovery.Add(DescribeDiscovery(disc)); break;
@@ -184,6 +185,7 @@ public sealed class Compiler
         ValidateTabular(policyJson, columnStrategies, restricted);
         ValidateShiftKeys(policyJson);
         ValidateHmacFields(policyJson);
+        ValidateClassifications(policyJson);
 
         // DESCRIPTION travels in the policy itself, so it survives export and sharing.
         // It stays on CompileResult as well for callers that write it elsewhere.
@@ -195,6 +197,7 @@ public sealed class Compiler
         var warnings = skippedDiscovery.Select(s => $"{s} was skipped: {DiscoveryWarning}").ToList();
         warnings.AddRange(ConditionWarnings(document));
         warnings.AddRange(PassthroughWarnings(document));
+        if (policyJson.ContainsKey("classifiers")) warnings.Add(ClassifierWarning);
         return new CompileResult(policyName, description, policyJson, warnings);
     }
 
@@ -421,7 +424,7 @@ public sealed class Compiler
     // Schema objects whose keys are user-chosen names (a mapping's detected values,
     // a generator's name), so a key there is never a strategy's hmacLength or hmacFormat.
     private static readonly HashSet<string> FreeFormKeys =
-        new() { "metadata", "mappings", "generators", "params", "thresholds" };
+        new() { "metadata", "mappings", "generators", "classifiers", "params", "thresholds" };
 
     // Checks every hmacLength and hmacFormat in the policy. Each must be on a strategy
     // whose strategy or fallbackStrategy is HMAC_SHA256_REPLACE; the length must be a
@@ -972,6 +975,157 @@ public sealed class Compiler
         };
         sections.Add(entry);
         ApplyOptions(entry, ctx.Options);
+    }
+
+    // --- DEFINE CLASSIFIER (RFC #56) ----------------------------------------
+
+    public const string ClassifierWarning = "DEFINE CLASSIFIER declares a decision model, which no Phileas "
+        + "runtime supports yet (philterd/phileas#564).";
+
+    /// <summary>
+    /// Compiles DEFINE CLASSIFIER into the top-level classifiers, checking its type and
+    /// options against spec/v1.0/catalog/classifiers.yaml. CLASSIFIER is matched as an
+    /// identifier, so any other word in its place is rejected here.
+    /// </summary>
+    private void CompileDefineClassifier(DefineClassifierStmt ctx, JsonObject policyJson)
+    {
+        if (!string.Equals(ctx.Keyword, "CLASSIFIER", StringComparison.OrdinalIgnoreCase))
+            throw new CompileException($"Unknown DEFINE statement '{ctx.Keyword}': DEFINE takes CLASSIFIER, "
+                + "DICTIONARY, GENERATOR, IDENTIFIER, or SECTION");
+        JsonObject classifiers = GetOrCreateObject(policyJson, "classifiers");
+        string name = Unquote(ctx.NameRaw);
+        if (classifiers.ContainsKey(name))
+            throw new CompileException($"Duplicate classifier name: '{name}'");
+        string typeName = Unquote(ctx.TypeRaw);
+        ClassifierType? type = _catalog.Classifiers.Types.FirstOrDefault(t => t.Name == typeName);
+        if (type is null)
+            throw new CompileException($"Unknown classifier type '{typeName}' for classifier '{name}'; the types are: "
+                + string.Join(", ", _catalog.Classifiers.Types.Select(t => t.Name)));
+        var classifier = new JsonObject { ["type"] = typeName };
+        classifiers[name] = classifier;
+        ApplyOptions(classifier, ctx.Options);
+        // A quoted 'type' in OPTIONS would replace the TYPE clause's value.
+        if (!(classifier["type"] is JsonValue t && t.GetValueKind() == JsonValueKind.String
+              && t.GetValue<string>() == typeName))
+            throw new CompileException($"Unsupported classifier option 'type' on classifier '{name}'");
+
+        foreach (KeyValuePair<string, JsonNode?> option in classifier)
+        {
+            if (option.Key == "type") continue;
+            ClassifierOption? spec = type.Options.FirstOrDefault(o => o.Name == option.Key);
+            if (spec is null)
+                throw new CompileException($"Unsupported classifier option '{option.Key}' on classifier '{name}'");
+            bool valid = spec.Type == "integer"
+                ? IsWholeNumber(option.Value, spec.Minimum ?? int.MinValue, out _)
+                : IsNonEmptyString(option.Value);
+            if (!valid)
+                throw new CompileException($"Invalid classifier option '{option.Key}' on classifier '{name}': must be "
+                    + (spec.Type == "integer" ? $"a whole number of at least {spec.Minimum}" : "a non-empty string"));
+            if (spec.Pattern is not null)
+            {
+                // The whole value must match, as Java's String.matches and Python's re.fullmatch require.
+                string text = option.Value!.GetValue<string>();
+                System.Text.RegularExpressions.Match match = System.Text.RegularExpressions.Regex.Match(text, spec.Pattern);
+                if (!match.Success || match.Index != 0 || match.Length != text.Length)
+                    throw new CompileException($"Invalid classifier option '{option.Key}' on classifier '{name}': must be {spec.Must}");
+            }
+        }
+        foreach (ClassifierOption spec in type.Options)
+        {
+            if (spec.Required && !classifier.ContainsKey(spec.Name))
+                throw new CompileException($"Missing classifier option '{spec.Name}' on classifier '{name}'");
+        }
+    }
+
+    private static bool IsNonEmptyString(JsonNode? node) =>
+        node is JsonValue v && v.GetValueKind() == JsonValueKind.String
+        && !string.IsNullOrWhiteSpace(v.GetValue<string>());
+
+    /// <summary>
+    /// Checks every filter's classifications against spec/v1.0/catalog/classifiers.yaml,
+    /// after all statements, so a classifier may be defined after the filter that names it.
+    /// </summary>
+    private void ValidateClassifications(JsonObject policyJson)
+    {
+        JsonObject declared = policyJson["classifiers"] as JsonObject ?? new JsonObject();
+        if (policyJson["identifiers"] is not JsonObject identifiers) return;
+        foreach (KeyValuePair<string, JsonNode?> identifier in identifiers)
+        {
+            IEnumerable<JsonNode?> filters = identifier.Value is JsonArray array ? array : new[] { identifier.Value };
+            foreach (JsonNode? filter in filters)
+            {
+                if (filter is JsonObject f && f.ContainsKey("classifications"))
+                    ValidateClassification(identifier.Key, f["classifications"], declared);
+            }
+        }
+    }
+
+    private void ValidateClassification(string field, JsonNode? classifications, JsonObject declared)
+    {
+        Classifiers spec = _catalog.Classifiers;
+        ClassificationFilter? filter = spec.Filters.FirstOrDefault(f => f.Filter == field);
+        if (filter is null)
+            throw new CompileException($"Filter '{field}' does not support classifications");
+        string invalid = $"Invalid classifications on '{field}': ";
+        if (classifications is not JsonArray list || list.Count != 1 || list[0] is not JsonObject entry)
+            throw new CompileException(invalid + "must be a list of one entry, written classifications = [( ... )]");
+        foreach (KeyValuePair<string, JsonNode?> key in entry)
+        {
+            if (!spec.EntryRequired.Contains(key.Key) && !spec.EntryOptional.Contains(key.Key))
+                throw new CompileException(invalid + $"unsupported key '{key.Key}'");
+        }
+        foreach (string key in spec.EntryRequired)
+        {
+            if (!entry.ContainsKey(key))
+                throw new CompileException(invalid + $"missing '{key}'");
+        }
+        foreach (string key in new[] { "classifier", "question" })
+        {
+            if (!IsNonEmptyString(entry[key]))
+                throw new CompileException(invalid + $"'{key}' must be a non-empty string");
+        }
+        if (entry.ContainsKey("mode")
+            && !(entry["mode"] is JsonValue m && m.GetValueKind() == JsonValueKind.String))
+            throw new CompileException(invalid + "'mode' must be one of: " + string.Join(", ", spec.Modes));
+        if (entry.ContainsKey("mode") && !spec.Modes.Contains(entry["mode"]!.GetValue<string>()))
+            throw new CompileException(invalid + $"unknown mode '{entry["mode"]!.GetValue<string>()}'; the modes are: "
+                + string.Join(", ", spec.Modes));
+
+        var classes = new List<string>(filter.Classes) { filter.Unknown };
+        if (entry["answers"] is not JsonObject answers)
+            throw new CompileException(invalid + "'answers' must be a setting list");
+        foreach (KeyValuePair<string, JsonNode?> answer in answers)
+        {
+            if (!classes.Contains(answer.Key))
+                throw new CompileException(invalid + $"answers has a class '{answer.Key}' that {field} does not have; "
+                    + "its classes are: " + string.Join(", ", classes));
+            if (!IsNonEmptyString(answer.Value))
+                throw new CompileException(invalid + $"the answer for '{answer.Key}' must be a non-empty string");
+        }
+        if (!answers.ContainsKey(filter.Unknown))
+            throw new CompileException(invalid + $"answers must include '{filter.Unknown}'");
+        if (answers.Count < 2)
+            throw new CompileException(invalid + $"answers needs a class other than '{filter.Unknown}'");
+
+        if (entry.ContainsKey("thresholds"))
+        {
+            if (entry["thresholds"] is not JsonObject thresholds)
+                throw new CompileException(invalid + "'thresholds' must be a setting list");
+            foreach (KeyValuePair<string, JsonNode?> threshold in thresholds)
+            {
+                if (threshold.Key == filter.Unknown)
+                    throw new CompileException(invalid + $"'{threshold.Key}' takes no threshold");
+                if (!answers.ContainsKey(threshold.Key))
+                    throw new CompileException(invalid + $"the threshold for '{threshold.Key}' has no answer");
+                if (threshold.Value is null || threshold.Value.GetValueKind() != JsonValueKind.Number
+                    || !IsRate(threshold.Value))
+                    throw new CompileException(invalid + $"the threshold for '{threshold.Key}' must be a number from 0 to 1");
+            }
+        }
+
+        string classifier = entry["classifier"]!.GetValue<string>();
+        if (!declared.ContainsKey(classifier))
+            throw new CompileException($"Undeclared classifier '{classifier}' in the classifications of '{field}'");
     }
 
     // --- DEFINE GENERATOR ----------------------------------------------------
