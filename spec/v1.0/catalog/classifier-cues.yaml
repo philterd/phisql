@@ -1,0 +1,150 @@
+# PhiSQL v1.0 classifier cue words.
+#
+# The default cue words that decide the class of a detected value, for a
+# condition such as `token is "birthdate"`, and the rules for matching them.
+#
+# Each Phileas runtime ships its own copy of these words, with a test that fails
+# when its copy differs from this file. Changing a word here changes nothing in a
+# runtime until that runtime takes the change.
+#
+# Changing a default cue word changes what policies redact, so list every change
+# in the release notes. Adding a cue that can leave more text unredacted, such as
+# one for `organizational`, needs an RFC.
+#
+# Status: Added for RFC phisql#50. Phileas Java has the date classes. No runtime
+# has the address classes yet, and the reference compilers reject them.
+#
+# Schema:
+#   version   : PhiSQL spec version this catalog targets.
+#   language  : language of the cue words (BCP 47).
+#   name_rule : what counts as a name, for a cue with `then: name`.
+#     max_words : the most words a name has.
+#     joiners   : words that may be part of a name without a capital letter.
+#     excluded  : words that are never part of a name, in any case.
+#   classes   : the classes, each with its cue words.
+#     name        : the class name as a Phileas condition writes it. PhiSQL writes
+#                   it with underscores in place of hyphens.
+#     filters     : the filters the class applies to, by their key in the policy's
+#                   `identifiers`.
+#     match       : how a cue is compared with the text: `words` or `substring`.
+#     position    : where a cue counts: `window` or `before`.
+#     cues        : the cue words. A cue is a string, or a mapping with `phrase`
+#                   and `then`, which is what must follow the phrase: `number` or
+#                   `name`.
+#     default     : true on the class a value gets when no other class for its
+#                   filter applies. It has no `match`, `position`, or `cues`.
+#     description : human-readable description (informative).
+#
+# Words:
+#   The words of a text are its parts between whitespace, with every character
+#   that is not a letter, a digit, or a combining mark removed. A part with
+#   nothing left is not a word. Words compare without regard to case.
+#
+# match: words
+#   The words of the cue appear together and in order in the text before the value,
+#   or in the text after it. With `then: number`, the next word has only digits.
+#   With `then: name`, a name comes next.
+#
+#   A name is 1 to `max_words` words on one line, with only spaces or tabs between
+#   them. Each starts with an uppercase letter or is a joiner, has no punctuation
+#   except periods, apostrophes, and hyphens, and is not an excluded word. Only
+#   the last may have other punctuation after it, which ends the name.
+#
+# match: substring
+#   How Phileas Java matches dates. The window is joined with single spaces,
+#   everything except the letters a to z and spaces is removed, and the cue may be
+#   part of a longer word. A cue word a policy adds for a date matches as `words`.
+#
+# position: window
+#   The cue is within the filter's `windowSize` words of the value, before or after
+#   it. For the date classes, the window is the one Phileas Java uses.
+#
+# position: before
+#   The last word of the cue, or of the number or name after it, is the last word
+#   before the value, so only whitespace and punctuation come between them. The
+#   cue may start outside the window.
+#
+# Deciding the class:
+#   date          : each class is decided on its own. A date can be both a
+#                   birthdate and a deathdate, or neither.
+#   streetAddress : exactly one class, the first in this file that applies, so
+#                   `residential` wins over `organizational`.
+#   zipCode       : the class of the street address before it, when exactly one
+#                   street address has its last word among the `windowSize` words
+#                   before the ZIP code. Otherwise `role-unknown`. Cue words are
+#                   not looked for around the ZIP code.
+
+version: v1.0
+
+language: en
+
+name_rule:
+  max_words: 7
+  joiners: ["and", "&"]
+  excluded: [for, "on", representing, counsel, attorney, attorneys, client]
+
+classes:
+  - name: birthdate
+    filters: [date]
+    match: substring
+    position: window
+    cues:
+      - dob
+      - birthday
+      - birth day
+      - birthdate
+      - date of birth
+      - birth
+      - born
+      - born on
+    description: A date of birth.
+
+  - name: deathdate
+    filters: [date]
+    match: substring
+    position: window
+    cues:
+      - deathdate
+      - death date
+      - death anniversary
+      - passed away
+      - died on
+      - died
+      - death
+    description: A date of death.
+
+  - name: residential
+    filters: [streetAddress, zipCode]
+    match: words
+    position: window
+    cues:
+      - resides at
+      - residing at
+      - lives at
+      - home address
+    description: An address where someone lives.
+
+  - name: organizational
+    filters: [streetAddress, zipCode]
+    match: words
+    position: before
+    cues:
+      - LLP
+      - PLLC
+      - phrase: Law Office of
+        then: name
+      - phrase: Law Offices of
+        then: name
+      - phrase: Bar No.
+        then: number
+    description: |
+      The address of a business, such as a law firm. A home address directly
+      after a firm's name is also given this class, as in "Pat Avery, paralegal
+      at Cole LLP, 12 Elm Street".
+
+  - name: role-unknown
+    filters: [streetAddress, zipCode]
+    default: true
+    description: |
+      An address with no cue. Most addresses have none, so a policy should redact
+      unless the address is `organizational`.

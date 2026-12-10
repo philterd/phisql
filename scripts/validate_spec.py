@@ -24,6 +24,8 @@ These checks run, in order:
    a dedicated clause, or an explicit mechanism) or recorded as a deferral.
 7. The validator catalog lists the same names as the schema's enum.
 8. The predicate catalog's entities, operators, and classes resolve.
+9. The classifier cue catalog is consistent, its filters exist in the schema, and
+   it covers every class in the predicate catalog.
 
 CI runs this script on every push and pull request. PRs that break the
 relationship with the Phileas schema or the findings catalog fail here.
@@ -32,6 +34,7 @@ relationship with the Phileas schema or the findings catalog fail here.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -170,6 +173,7 @@ def check_catalog_well_formed() -> list[str]:
         "findings.yaml": ["version", "table", "columns", "filterable_columns", "groupable_columns"],
         "sources.yaml": ["version", "schemes"],
         "validators.yaml": ["version", "validators"],
+        "classifier-cues.yaml": ["version", "language", "name_rule", "classes"],
     }
     for name, keys in required.items():
         path = SPEC_DIR / "catalog" / name
@@ -214,6 +218,78 @@ def check_predicates_catalog() -> list[str]:
         for entity in c["entities"]:
             if entity not in entities:
                 errors.append(f"{where}: unknown entity '{entity}'")
+    return errors
+
+
+def check_classifier_cues(schema: dict) -> list[str]:
+    """The cue catalog against the schema's filters and the predicate catalog's classes."""
+    return classifier_cue_errors(
+        load_yaml(SPEC_DIR / "catalog" / "classifier-cues.yaml"),
+        load_yaml(SPEC_DIR / "catalog" / "predicates.yaml"),
+        set(schema["$defs"]["identifiers"]["properties"]),
+    )
+
+
+def classifier_cue_errors(catalog: dict, predicates: dict, filters: set[str]) -> list[str]:
+    """Each way the cue catalog is malformed or disagrees with the predicate catalog."""
+    errors = []
+    names: set[str] = set()
+    defaults: dict[str, str] = {}
+    needs_default: set[str] = set()
+
+    for c in catalog["classes"]:
+        name = c["name"]
+        where = f"classifier-cues.yaml: class {name}"
+        if name in names:
+            errors.append(f"{where}: listed twice")
+        names.add(name)
+        unknown = set(c) - {"name", "filters", "match", "position", "cues", "default", "description"}
+        if unknown:
+            errors.append(f"{where}: unknown keys {sorted(unknown)}")
+        for f in c["filters"]:
+            if f not in filters:
+                errors.append(f"{where}: unknown filter '{f}'")
+
+        if c.get("default"):
+            if {"match", "position", "cues"} & set(c):
+                errors.append(f"{where}: a default class has no match, position, or cues")
+            for f in c["filters"]:
+                if f in defaults:
+                    errors.append(f"{where}: filter '{f}' already has the default '{defaults[f]}'")
+                defaults[f] = name
+            continue
+
+        if c.get("match") not in ("words", "substring"):
+            errors.append(f"{where}: unknown match '{c.get('match')}'")
+        if c.get("position") not in ("window", "before"):
+            errors.append(f"{where}: unknown position '{c.get('position')}'")
+        if c.get("match") == "words":
+            needs_default |= set(c["filters"])
+        if not c.get("cues"):
+            errors.append(f"{where}: no cues")
+
+        seen: set[tuple[str, Any]] = set()
+        for cue in c.get("cues") or []:
+            phrase, then = (cue.get("phrase"), cue.get("then")) if isinstance(cue, dict) else (cue, None)
+            if not isinstance(phrase, str) or not phrase.strip():
+                errors.append(f"{where}: a cue is not text: {cue!r}")
+                continue
+            if isinstance(cue, dict) and (set(cue) != {"phrase", "then"} or then not in ("number", "name")):
+                errors.append(f"{where}: cue '{phrase}' needs `then: number` or `then: name`")
+            if c.get("match") == "substring" and (then or not re.fullmatch(r"[a-z]+( [a-z]+)*", phrase)):
+                errors.append(f"{where}: substring cue '{phrase}' can have only lowercase letters and single spaces")
+            if (phrase.lower(), then) in seen:
+                errors.append(f"{where}: cue '{phrase}' is listed twice")
+            seen.add((phrase.lower(), then))
+
+    for f in sorted(needs_default - set(defaults)):
+        errors.append(f"classifier-cues.yaml: filter '{f}' has no default class")
+
+    # A class such as "birthdate or deathdate" is met by any of the classes it joins.
+    for c in predicates["classes"]:
+        for part in c["phileas_class"].split(" or "):
+            if part not in names:
+                errors.append(f"classifier-cues.yaml: no class '{part}', which predicates.yaml lists")
     return errors
 
 
@@ -666,6 +742,12 @@ def main() -> int:
     errors = check_predicates_catalog()
     print("PASS" if not errors else f"FAIL ({len(errors)})")
     all_errors.append(("predicates", errors))
+    print()
+
+    section("9. Classifier cue words are consistent")
+    errors = check_classifier_cues(schema)
+    print("PASS" if not errors else f"FAIL ({len(errors)})")
+    all_errors.append(("classifier-cues", errors))
     print()
 
     has_errors = any(errors for _, errors in all_errors)

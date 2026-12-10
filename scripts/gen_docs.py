@@ -519,12 +519,78 @@ def page_predicates(cat: dict) -> str:
         out += "\n"
     classes = cat.get("classes")
     if classes:
-        out += "## Classes\n\n| Class | Predicate | Applies to | Description |\n|---|---|---|---|\n"
+        out += "## Classes\n\nThe class is decided by [cue words](cue-words.md) near the value.\n\n"
+        out += "| Class | Predicate | Applies to | Description |\n|---|---|---|---|\n"
         for c in classes:
             description = " ".join(c.get("description", "").split())
             applies = ", ".join(f"`{e}`" for e in c["entities"])
             out += f"| `{c['name']}` | `{c['predicate']}` | {applies} | {description} |\n"
         out += "\n"
+    return out
+
+
+def page_cue_words(cat: dict) -> str:
+    rule = cat["name_rule"]
+    joiners = " or ".join(f"`{w}`" for w in rule["joiners"])
+    excluded = ", ".join(f"`{w}`" for w in rule["excluded"])
+    out = front("Cue words")
+    out += GENERATED_NOTE
+    out += (
+        "A condition such as `token is \"birthdate\"` tests the class of a "
+        "detected value. The class is decided by cue words near the value. This "
+        "page lists every default cue word and how it is matched. The defaults "
+        "are in English.\n\n"
+        "!!! note\n\n"
+        "    The date classes are available in PhiSQL and in Phileas Java. No "
+        "Phileas runtime has the address classes yet, and the PhiSQL compilers "
+        "reject them "
+        "([#50](https://github.com/philterd/phisql/issues/50)).\n\n"
+        "Cue words are a heuristic. A value with no cue near it, or with a "
+        "misleading one, is put in the wrong class, so check the results on your "
+        "own documents.\n\n"
+    )
+    positions = {
+        "window": "before or after the value, within the filter's `windowSize` words",
+        "before": "directly before the value, with only whitespace and punctuation between them",
+    }
+    matches = {"words": "as whole words", "substring": "anywhere, even inside a longer word"}
+    out += "## Classes\n\n"
+    for c in cat["classes"]:
+        out += f"### {c['name']}\n\n{' '.join(c['description'].split())}\n\n"
+        out += "- **Filters:** " + ", ".join(f"`{f}`" for f in c["filters"]) + "\n"
+        if c.get("default"):
+            out += "- **Given when:** no other class for the filter applies\n\n"
+            continue
+        out += f"- **Matched:** {matches[c['match']]}, ignoring case\n"
+        out += f"- **Counts:** {positions[c['position']]}\n"
+        out += "- **Cue words:**\n"
+        for cue in c["cues"]:
+            if isinstance(cue, dict):
+                out += f"    - `{cue['phrase']}` and a {cue['then']}\n"
+            else:
+                out += f"    - `{cue}`\n"
+        out += "\n"
+    out += "## How the class is decided\n\n"
+    out += (
+        "- **Dates:** each class is decided on its own, so a date can be both a "
+        "`birthdate` and a `deathdate`, or neither.\n"
+        "- **Street addresses:** an address has exactly one class. `residential` "
+        "wins when both kinds of cue apply.\n"
+        "- **ZIP codes:** a ZIP code takes the class of the street address before "
+        "it, when exactly one ends within the ZIP code filter's `windowSize` "
+        "words before it. Otherwise it is `role-unknown`.\n\n"
+    )
+    out += "## Matching whole words\n\n"
+    out += (
+        "Text is split into words at whitespace, and punctuation and symbols are "
+        "ignored, so `LLP` also matches `L.L.P.,`. The words of a cue must be "
+        "together and in order.\n\n"
+        f"A name after a cue, as in \"Law Offices of Dana Cole\", has 1 to "
+        f"{rule['max_words']} words on one line. Each starts with an uppercase "
+        f"letter or is {joiners}. These words are never part of a name: "
+        f"{excluded}. Punctuation other than a period, an apostrophe, or a hyphen "
+        "ends it.\n\n"
+    )
     return out
 
 
@@ -686,6 +752,7 @@ def build_pages() -> dict[str, str]:
     entity_cat = load_catalog("entity-types.yaml")
     strategy_cat = load_catalog("strategies.yaml")
     predicate_cat = load_catalog("predicates.yaml")
+    cue_cat = load_catalog("classifier-cues.yaml")
     source_cat = load_catalog("sources.yaml")
     findings_cat = load_catalog("findings.yaml")
     policy_cat = load_catalog("policy.yaml")
@@ -699,6 +766,7 @@ def build_pages() -> dict[str, str]:
         "reference/entity-types.md": page_entity_types(entity_cat),
         "reference/strategies.md": page_strategies(strategy_cat),
         "reference/predicates.md": page_predicates(predicate_cat),
+        "reference/cue-words.md": page_cue_words(cue_cat),
         "reference/sources.md": page_sources(source_cat),
         "reference/findings.md": page_findings(findings_cat),
         "reference/policy-naming.md": page_policy_naming(policy_cat),
@@ -725,6 +793,7 @@ def build_nav(examples: list[dict]) -> str:
         "    * [Entity types](reference/entity-types.md)",
         "    * [Strategies](reference/strategies.md)",
         "    * [Predicates](reference/predicates.md)",
+        "    * [Cue words](reference/cue-words.md)",
         "    * [Sources](reference/sources.md)",
         "    * [Findings](reference/findings.md)",
         "    * [Policy naming](reference/policy-naming.md)",
