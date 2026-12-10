@@ -343,6 +343,13 @@ public interface IPhiSQLVisitor<Result> : IParseTreeVisitor<Result> {
 	/// <return>The visitor result.</return>
 	Result VisitConfidencePredicate([NotNull] PhiSQLParser.ConfidencePredicateContext context);
 	/// <summary>
+	/// Visit a parse tree produced by the <c>classPredicate</c>
+	/// labeled alternative in <see cref="PhiSQLParser.predicate"/>.
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	/// <return>The visitor result.</return>
+	Result VisitClassPredicate([NotNull] PhiSQLParser.ClassPredicateContext context);
+	/// <summary>
 	/// Visit a parse tree produced by the <c>parenPredicate</c>
 	/// labeled alternative in <see cref="PhiSQLParser.predicate"/>.
 	/// </summary>
@@ -350,12 +357,31 @@ public interface IPhiSQLVisitor<Result> : IParseTreeVisitor<Result> {
 	/// <return>The visitor result.</return>
 	Result VisitParenPredicate([NotNull] PhiSQLParser.ParenPredicateContext context);
 	/// <summary>
+	/// Visit a parse tree produced by the <c>fieldPredicate</c>
+	/// labeled alternative in <see cref="PhiSQLParser.predicate"/>.
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	/// <return>The visitor result.</return>
+	Result VisitFieldPredicate([NotNull] PhiSQLParser.FieldPredicateContext context);
+	/// <summary>
 	/// Visit a parse tree produced by the <c>logicalPredicate</c>
 	/// labeled alternative in <see cref="PhiSQLParser.predicate"/>.
 	/// </summary>
 	/// <param name="context">The parse tree.</param>
 	/// <return>The visitor result.</return>
 	Result VisitLogicalPredicate([NotNull] PhiSQLParser.LogicalPredicateContext context);
+	/// <summary>
+	/// Visit a parse tree produced by <see cref="PhiSQLParser.fieldOp"/>.
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	/// <return>The visitor result.</return>
+	Result VisitFieldOp([NotNull] PhiSQLParser.FieldOpContext context);
+	/// <summary>
+	/// Visit a parse tree produced by <see cref="PhiSQLParser.conditionClass"/>.
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	/// <return>The visitor result.</return>
+	Result VisitConditionClass([NotNull] PhiSQLParser.ConditionClassContext context);
 	/// <summary>
 	/// Visit a parse tree produced by <see cref="PhiSQLParser.compareOp"/>.
 	/// </summary>

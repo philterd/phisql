@@ -1,0 +1,16 @@
+{
+  "identifiers": {
+    "identifiers": [
+      {
+        "classification": "acct",
+        "pattern": "[0-9]{6}",
+        "identifierFilterStrategies": [
+          {
+            "strategy": "REDACT",
+            "condition": "token startswith \"9\""
+          }
+        ]
+      }
+    ]
+  }
+}

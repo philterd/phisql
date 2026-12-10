@@ -1,0 +1,12 @@
+{
+  "identifiers": {
+    "zipCode": {
+      "zipCodeFilterStrategies": [
+        {
+          "strategy": "TRUNCATE",
+          "condition": "population < 20000"
+        }
+      ]
+    }
+  }
+}

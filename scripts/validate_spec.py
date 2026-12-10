@@ -3,7 +3,7 @@
 Validate the PhiSQL v1.0 spec artifacts against each other and against the
 canonical Phileas policy schema.
 
-Five checks run, in order:
+These checks run, in order:
 
 1. Catalog YAML files are well-formed and internally consistent.
 2. Every Phileas field referenced by the catalogs exists in the canonical
@@ -22,6 +22,8 @@ Five checks run, in order:
 6. PhiSQL covers every schema leaf field: descends into every policy-bearing
    object and asserts each individual property is expressible (via passthrough,
    a dedicated clause, or an explicit mechanism) or recorded as a deferral.
+7. The validator catalog lists the same names as the schema's enum.
+8. The predicate catalog's entities, operators, and classes resolve.
 
 CI runs this script on every push and pull request. PRs that break the
 relationship with the Phileas schema or the findings catalog fail here.
@@ -163,7 +165,7 @@ def check_catalog_well_formed() -> list[str]:
         "entity-types.yaml": ["version", "entities"],
         "strategies.yaml": ["version", "strategies"],
         "keywords.yaml": ["version", "keywords"],
-        "predicates.yaml": ["version", "predicates"],
+        "predicates.yaml": ["version", "predicates", "classes"],
         "policy.yaml": ["version", "policy_name", "policy_declaration", "consistency_rule"],
         "findings.yaml": ["version", "table", "columns", "filterable_columns", "groupable_columns"],
         "sources.yaml": ["version", "schemes"],
@@ -178,6 +180,40 @@ def check_catalog_well_formed() -> list[str]:
         for key in keys:
             if key not in data:
                 errors.append(f"catalog/{name}: missing top-level key '{key}'")
+    return errors
+
+
+def check_predicates_catalog() -> list[str]:
+    """Entities, operators, and classes named in predicates.yaml must resolve."""
+    errors = []
+    catalog = load_yaml(SPEC_DIR / "catalog" / "predicates.yaml")
+    entities = {e["name"] for e in load_yaml(SPEC_DIR / "catalog" / "entity-types.yaml")["entities"]}
+    predicates = {p["name"]: p for p in catalog["predicates"]}
+    classes = catalog.get("classes", [])
+
+    for name, p in predicates.items():
+        where = f"predicates.yaml: {name}"
+        if p["value_type"] not in ("number", "integer", "string"):
+            errors.append(f"{where}: unknown value_type '{p['value_type']}'")
+        ops = set(p["compare_ops"]) | set(p.get("class_ops", []))
+        for op in p.get("phileas_ops", {}):
+            if op not in ops:
+                errors.append(f"{where}: phileas_ops maps '{op}', which is not one of its operators")
+        if p.get("class_ops") and not p.get("class_template"):
+            errors.append(f"{where}: class_ops without class_template")
+        if p.get("class_ops") and not any(c["predicate"] == name for c in classes):
+            errors.append(f"{where}: class_ops without an entry in classes")
+        for entity in p.get("entities", []):
+            if entity not in entities:
+                errors.append(f"{where}: unknown entity '{entity}'")
+
+    for c in classes:
+        where = f"predicates.yaml: class {c['name']}"
+        if not predicates.get(c["predicate"], {}).get("class_ops"):
+            errors.append(f"{where}: predicate '{c['predicate']}' has no class_ops")
+        for entity in c["entities"]:
+            if entity not in entities:
+                errors.append(f"{where}: unknown entity '{entity}'")
     return errors
 
 
@@ -624,6 +660,12 @@ def main() -> int:
     errors = check_validators_match_schema(schema)
     print("PASS" if not errors else f"FAIL ({len(errors)})")
     all_errors.append(("validators", errors))
+    print()
+
+    section("8. Predicate catalog entities, operators, and classes resolve")
+    errors = check_predicates_catalog()
+    print("PASS" if not errors else f"FAIL ({len(errors)})")
+    all_errors.append(("predicates", errors))
     print()
 
     has_errors = any(errors for _, errors in all_errors)

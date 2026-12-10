@@ -125,6 +125,12 @@ code. From code, read them from the compile result: `result.warnings()` in Pytho
 If you apply the policy with the Java or .NET runtime, rewrite the condition without `OR`
 or parentheses, for example as separate statements with their own `WHERE` clauses.
 
+The compilers also warn about `TOKEN IS` and `TOKEN IS NOT`, such as `REDACT DATE WITH
+TRUNCATE_TO_YEAR WHERE TOKEN IS BIRTHDATE;`. Only the Java runtime evaluates them today.
+With phileas-python, filtering fails when the condition is evaluated. With phileas-dotnet,
+`IS` is never satisfied and `IS NOT` always is, so a date can be left unchanged or get a
+different strategy than the policy says.
+
 A strategy argument the catalog does not define is passed through to the strategy object
 under its own name, so any property of the strategy in the redaction policy schema can be
 set, such as `MAP_REPLACE(mappings = (...))`. When the name is not a property of that

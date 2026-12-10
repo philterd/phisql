@@ -301,10 +301,28 @@ namedArg
     : argName=(ID | GENERATOR | TYPE | KEY) '=' settingValue
     ;
 
+// The fields other than CONFIDENCE, the operators STARTSWITH, IS, and IS NOT, and
+// the class names are matched as identifiers, so they are not reserved keywords.
+// The compiler checks each against spec/v1.0/catalog/predicates.yaml and rejects
+// a name, or a combination, the catalog does not define as a semantic error.
 predicate
     : CONFIDENCE compareOp NUMERIC_LITERAL            # confidencePredicate
+    | field=ID fieldOp value=(NUMERIC_LITERAL | STRING_LITERAL)  # fieldPredicate
+    | field=ID isOp=ID notOp=ID? conditionClass       # classPredicate
     | '(' predicate ')'                               # parenPredicate
     | predicate (AND | OR) predicate                  # logicalPredicate
+    ;
+
+fieldOp
+    : compareOp
+    | '!='
+    | ID
+    ;
+
+// A class after IS or IS NOT. OR joins names into one class (BIRTHDATE OR
+// DEATHDATE); an OR followed by another predicate is a logicalPredicate.
+conditionClass
+    : ID (OR ID)*
     ;
 
 compareOp

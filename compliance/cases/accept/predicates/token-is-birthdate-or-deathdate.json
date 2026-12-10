@@ -1,0 +1,12 @@
+{
+  "identifiers": {
+    "date": {
+      "dateFilterStrategies": [
+        {
+          "strategy": "TRUNCATE_TO_YEAR",
+          "condition": "token is \"birthdate or deathdate\" and confidence > 0.5"
+        }
+      ]
+    }
+  }
+}

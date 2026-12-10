@@ -96,6 +96,20 @@ public sealed class ConfidencePredicate : IPredicate
     public required string Number { get; init; } // raw NUMERIC_LITERAL text
 }
 
+public sealed class FieldPredicate : IPredicate
+{
+    public required string Field { get; init; } // the field as written, e.g. "POPULATION"
+    public required string Op { get; init; }    // a comparison operator, or an operator word such as "STARTSWITH"
+    public required string Value { get; init; } // raw NUMERIC_LITERAL or STRING_LITERAL text
+}
+
+public sealed class ClassPredicate : IPredicate
+{
+    public required string Field { get; init; }     // the field as written, e.g. "TOKEN"
+    public required string Op { get; init; }        // "IS" or "IS NOT" as written
+    public required string ClassName { get; init; } // the class as written, its words separated by one space
+}
+
 public sealed class ParenPredicate : IPredicate
 {
     public required IPredicate Inner { get; init; }

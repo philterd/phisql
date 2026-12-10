@@ -83,4 +83,29 @@ class ConditionTest {
                 "DEFINE IDENTIFIER 'acct' MATCHING '\\d{6}' WITH REDACT WHERE (CONFIDENCE > 0.5);");
         assertEquals(List.of(Compiler.PAREN_WARNING), identifier.warnings());
     }
+
+    @Test
+    void tokenAndContextComparisonsDoNotWarn() {
+        for (String where : List.of("TOKEN STARTSWITH '1'", "TOKEN != '1'", "CONTEXT = 'public'")) {
+            assertEquals(List.of(), new Compiler().compile("REDACT SSN WITH MASK WHERE " + where + ";").warnings());
+        }
+    }
+
+    @Test
+    void classTestWarnsOncePerDocument() {
+        CompileResult r = new Compiler().compile(
+                "REDACT DATE WITH TRUNCATE_TO_YEAR WHERE TOKEN IS BIRTHDATE;\n"
+                        + "REDACT DATE WITH REDACT WHERE TOKEN IS NOT BIRTHDATE OR DEATHDATE;");
+        assertEquals(List.of(Compiler.CLASS_WARNING), r.warnings());
+    }
+
+    @Test
+    void orAfterAClassJoinsPredicatesWhenAPredicateFollows() {
+        CompileResult r = new Compiler().compile(
+                "REDACT DATE WITH REDACT WHERE TOKEN IS BIRTHDATE OR TOKEN = 'x';");
+        assertEquals("token is \"birthdate\" or token == \"x\"",
+                MAPPER.readTree(r.toJsonString()).path("identifiers").path("date")
+                        .path("dateFilterStrategies").get(0).path("condition").asString());
+        assertEquals(List.of(Compiler.OR_WARNING, Compiler.CLASS_WARNING), r.warnings());
+    }
 }

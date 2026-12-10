@@ -1,0 +1,3 @@
+-- TOKEN and the other predicate words are not reserved keywords.
+POLICY token;
+REDACT SSN WITH MASK;

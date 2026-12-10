@@ -449,6 +449,15 @@ class PhiSQLListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by PhiSQLParser#classPredicate.
+    def enterClassPredicate(self, ctx:PhiSQLParser.ClassPredicateContext):
+        pass
+
+    # Exit a parse tree produced by PhiSQLParser#classPredicate.
+    def exitClassPredicate(self, ctx:PhiSQLParser.ClassPredicateContext):
+        pass
+
+
     # Enter a parse tree produced by PhiSQLParser#parenPredicate.
     def enterParenPredicate(self, ctx:PhiSQLParser.ParenPredicateContext):
         pass
@@ -458,12 +467,39 @@ class PhiSQLListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by PhiSQLParser#fieldPredicate.
+    def enterFieldPredicate(self, ctx:PhiSQLParser.FieldPredicateContext):
+        pass
+
+    # Exit a parse tree produced by PhiSQLParser#fieldPredicate.
+    def exitFieldPredicate(self, ctx:PhiSQLParser.FieldPredicateContext):
+        pass
+
+
     # Enter a parse tree produced by PhiSQLParser#logicalPredicate.
     def enterLogicalPredicate(self, ctx:PhiSQLParser.LogicalPredicateContext):
         pass
 
     # Exit a parse tree produced by PhiSQLParser#logicalPredicate.
     def exitLogicalPredicate(self, ctx:PhiSQLParser.LogicalPredicateContext):
+        pass
+
+
+    # Enter a parse tree produced by PhiSQLParser#fieldOp.
+    def enterFieldOp(self, ctx:PhiSQLParser.FieldOpContext):
+        pass
+
+    # Exit a parse tree produced by PhiSQLParser#fieldOp.
+    def exitFieldOp(self, ctx:PhiSQLParser.FieldOpContext):
+        pass
+
+
+    # Enter a parse tree produced by PhiSQLParser#conditionClass.
+    def enterConditionClass(self, ctx:PhiSQLParser.ConditionClassContext):
+        pass
+
+    # Exit a parse tree produced by PhiSQLParser#conditionClass.
+    def exitConditionClass(self, ctx:PhiSQLParser.ConditionClassContext):
         pass
 
 

@@ -254,13 +254,33 @@ class PhiSQLVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by PhiSQLParser#classPredicate.
+    def visitClassPredicate(self, ctx:PhiSQLParser.ClassPredicateContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by PhiSQLParser#parenPredicate.
     def visitParenPredicate(self, ctx:PhiSQLParser.ParenPredicateContext):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by PhiSQLParser#fieldPredicate.
+    def visitFieldPredicate(self, ctx:PhiSQLParser.FieldPredicateContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by PhiSQLParser#logicalPredicate.
     def visitLogicalPredicate(self, ctx:PhiSQLParser.LogicalPredicateContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by PhiSQLParser#fieldOp.
+    def visitFieldOp(self, ctx:PhiSQLParser.FieldOpContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by PhiSQLParser#conditionClass.
+    def visitConditionClass(self, ctx:PhiSQLParser.ConditionClassContext):
         return self.visitChildren(ctx)
 
 

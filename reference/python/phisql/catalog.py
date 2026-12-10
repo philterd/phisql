@@ -17,7 +17,7 @@ In-memory view of the PhiSQL spec catalog YAML files.
 The catalog files under ``spec/v1.0/catalog/`` are the single source of truth
 for entity types, strategies, keywords, and predicate forms. The compiler is
 driven entirely by them; this module loads the subset the compiler needs
-(entity types and strategies). Lookups by name are case-insensitive, matching
+(entity types, strategies, and predicates). Lookups by name are case-insensitive, matching
 the language spec.
 """
 
@@ -80,15 +80,51 @@ class EntityType:
     phileas_strategies_field_aliases: tuple = ()
 
 
+@dataclass(frozen=True)
+class Predicate:
+    """Catalog entry for a WHERE predicate."""
+
+    name: str
+    #: Comparison operators, such as ``>`` and ``STARTSWITH``.
+    compare_ops: tuple
+    #: ``number``, ``integer``, or ``string``.
+    value_type: str
+    phileas_template: str
+    #: PhiSQL operator to the operator emitted for it, when they differ.
+    phileas_ops: dict
+    #: Entity types it applies to; empty when it applies to every target.
+    entities: tuple = ()
+    #: Operators that test a class, such as ``IS``; empty when there are none.
+    class_ops: tuple = ()
+    class_template: Optional[str] = None
+
+    def phileas_op(self, op: str) -> str:
+        return self.phileas_ops.get(op, op)
+
+
+@dataclass(frozen=True)
+class ConditionClass:
+    """Catalog entry for a class that a predicate's class operators accept."""
+
+    name: str
+    predicate: str
+    phileas_class: str
+    entities: tuple
+
+
 class Catalog:
-    """Loaded entity-type and strategy catalogs, keyed case-insensitively."""
+    """Loaded entity-type, strategy, and predicate catalogs, keyed case-insensitively."""
 
     #: Catalog version (matches the spec version this catalog targets).
     VERSION = "v1.0"
 
-    def __init__(self, entities_by_name: dict, strategies_by_name: dict):
+    def __init__(self, entities_by_name: dict, strategies_by_name: dict,
+                 predicates_by_name: Optional[dict] = None,
+                 classes_by_name: Optional[dict] = None):
         self._entities_by_name = entities_by_name
         self._strategies_by_name = strategies_by_name
+        self._predicates_by_name = predicates_by_name or {}
+        self._classes_by_name = classes_by_name or {}
 
     @classmethod
     def load_default(cls) -> "Catalog":
@@ -134,7 +170,30 @@ class Catalog:
             )
             strategies[strategy.name.upper()] = strategy
 
-        return cls(entities, strategies)
+        predicates = {}
+        classes = {}
+        with (catalog_dir / "predicates.yaml").open(encoding="utf-8") as fh:
+            root = yaml.safe_load(fh)
+        for item in root.get("predicates") or []:
+            predicates[item["name"].upper()] = Predicate(
+                name=item["name"],
+                compare_ops=tuple(item["compare_ops"]),
+                value_type=item["value_type"],
+                phileas_template=item["phileas_template"],
+                phileas_ops=item.get("phileas_ops") or {},
+                entities=tuple(item.get("entities") or ()),
+                class_ops=tuple(item.get("class_ops") or ()),
+                class_template=item.get("class_template"),
+            )
+        for item in root.get("classes") or []:
+            classes[(item["predicate"].upper(), item["name"].upper())] = ConditionClass(
+                name=item["name"],
+                predicate=item["predicate"],
+                phileas_class=item["phileas_class"],
+                entities=tuple(item["entities"]),
+            )
+
+        return cls(entities, strategies, predicates, classes)
 
     def get_entity(self, name: Optional[str]) -> Optional[EntityType]:
         """Returns the entity type with the given (case-insensitive) name, or None."""
@@ -147,6 +206,16 @@ class Catalog:
         if name is None:
             return None
         return self._strategies_by_name.get(name.upper())
+
+    def get_predicate(self, name: Optional[str]) -> Optional[Predicate]:
+        """Returns the predicate with the given (case-insensitive) name, or None."""
+        if name is None:
+            return None
+        return self._predicates_by_name.get(name.upper())
+
+    def get_class(self, predicate: str, name: str) -> Optional[ConditionClass]:
+        """Returns the class a predicate accepts under the given (case-insensitive) name, or None."""
+        return self._classes_by_name.get((predicate.upper(), name.upper()))
 
     def strategies(self) -> list:
         """Every strategy in the catalog."""

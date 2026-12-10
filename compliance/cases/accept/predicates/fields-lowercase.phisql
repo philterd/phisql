@@ -1,0 +1,1 @@
+redact date with truncate_to_year where token is not birthdate and context = 'Public';

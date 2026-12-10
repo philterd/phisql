@@ -259,6 +259,16 @@ class _AstBuilder(PhiSQLVisitor):
         return ast.ConfidencePredicate(op=self.visit(ctx.compareOp()),
                                        number=ctx.NUMERIC_LITERAL().getText())
 
+    def visitFieldPredicate(self, ctx) -> ast.FieldPredicate:
+        return ast.FieldPredicate(field=ctx.field.text,
+                                  op=ctx.fieldOp().getText(),
+                                  value=ctx.value.text)
+
+    def visitClassPredicate(self, ctx) -> ast.ClassPredicate:
+        op = ctx.isOp.text if ctx.notOp is None else ctx.isOp.text + " " + ctx.notOp.text
+        words = [child.getText() for child in ctx.conditionClass().getChildren()]
+        return ast.ClassPredicate(field=ctx.field.text, op=op, class_name=" ".join(words))
+
     def visitParenPredicate(self, ctx) -> ast.ParenPredicate:
         return ast.ParenPredicate(inner=self.visit(ctx.predicate()))
 

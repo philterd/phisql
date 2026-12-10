@@ -68,4 +68,31 @@ public class ConditionTests
             "DEFINE IDENTIFIER 'acct' MATCHING '\\d{6}' WITH REDACT WHERE (CONFIDENCE > 0.5);");
         Assert.Equal(new[] { Compiler.ParenWarning }, identifier.Warnings);
     }
+
+    [Theory]
+    [InlineData("TOKEN STARTSWITH '1'")]
+    [InlineData("TOKEN != '1'")]
+    [InlineData("CONTEXT = 'public'")]
+    public void TokenAndContextComparisonsDoNotWarn(string where)
+    {
+        Assert.Empty(new Compiler().Compile($"REDACT SSN WITH MASK WHERE {where};").Warnings);
+    }
+
+    [Fact]
+    public void ClassTestWarnsOncePerDocument()
+    {
+        CompileResult r = new Compiler().Compile(
+            "REDACT DATE WITH TRUNCATE_TO_YEAR WHERE TOKEN IS BIRTHDATE;\n"
+            + "REDACT DATE WITH REDACT WHERE TOKEN IS NOT BIRTHDATE OR DEATHDATE;");
+        Assert.Equal(new[] { Compiler.ClassWarning }, r.Warnings);
+    }
+
+    [Fact]
+    public void OrAfterAClassJoinsPredicatesWhenAPredicateFollows()
+    {
+        CompileResult r = new Compiler().Compile("REDACT DATE WITH REDACT WHERE TOKEN IS BIRTHDATE OR TOKEN = 'x';");
+        Assert.Equal("token is \"birthdate\" or token == \"x\"",
+            r.PolicyJson["identifiers"]!["date"]!["dateFilterStrategies"]![0]!["condition"]!.GetValue<string>());
+        Assert.Equal(new[] { Compiler.OrWarning, Compiler.ClassWarning }, r.Warnings);
+    }
 }

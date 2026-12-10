@@ -6,6 +6,13 @@ As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): ad
 
 ## [Unreleased]
 
+### Added
+
+- **`WHERE` predicates for every schema condition field** (RFC [#49](https://github.com/philterd/phisql/issues/49)). Besides `CONFIDENCE`, a redaction `WHERE` takes `POPULATION` (`>`, `>=`, `<`, `<=`, `=`, `!=`, with a whole number, on `ZIP_CODE` only), `TOKEN` (`=`, `!=`, `STARTSWITH`, with a string), `CONTEXT` (`=`, `!=`, with a string), and `TOKEN IS [NOT]` with a class: `BIRTHDATE`, `DEATHDATE`, or `BIRTHDATE OR DEATHDATE`, on `DATE` only. They compile to condition syntax Phileas already reads, such as `population < 20000`, `context == "public"`, and `token is "birthdate"`, with the class quoted, as the Java runtime requires. An unknown predicate, operator, or class, a predicate on an entity it does not apply to, and a string that contains a double quote, a backslash, or a line break are compile errors. No schema change, and no new reserved keywords: the new words are matched as identifiers, so a policy named `token` still parses. A `WHERE` with an unknown field, such as a misspelled `CONFIDENCE`, was a parse error and is now a compile error (CLI exit 3 instead of 2). Every existing file compiles to the same JSON.
+- **Compile warning for `TOKEN IS`** ([#49](https://github.com/philterd/phisql/issues/49)). Only the Java Phileas runtime evaluates it today. phileas-python fails on the condition (philterd/phileas-python#90), and phileas-dotnet never matches `IS` and always matches `IS NOT` (philterd/phileas-dotnet#137).
+- **`entities`, `class_ops`, `class_template`, and `classes` in `predicates.yaml`** ([#49](https://github.com/philterd/phisql/issues/49)). `validate_spec.py` checks that the entities, operators, and classes the file names resolve.
+- **`spec/v1.3.0/examples/where-predicates`** example pair; 16 `accept/predicates` conformance cases and `accept/policy/token`; and 17 `reject/semantic/predicate-*` cases.
+
 ## [1.7.0] - 2026-12-07
 
 Keyed pseudonymization: the keyed hash strategy `HMAC_SHA256`, with a token template and a filter type for column rules, and the keyed date shift, which moves one subject's dates by the same offset in every document. These are additions to schema `1.4.0`, edited in place, so every policy valid against it before still validates. `SHIFT` also takes `scope` for a random shift kept per context, with no schema change.

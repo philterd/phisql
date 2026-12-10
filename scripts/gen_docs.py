@@ -327,9 +327,12 @@ def page_clauses(rules: dict[str, str]) -> str:
          "statement. See [Strategies](strategies.md) for each strategy's "
          "arguments."),
         ("WHERE (redaction predicate)", ["predicate", "confidence predicate",
+                                         "field predicate", "field op",
+                                         "class predicate", "condition class",
                                          "compare op"],
-         "Gates a redaction strategy on a condition. In v1.0 the only "
-         "predicate is `CONFIDENCE`; see [Predicates](predicates.md). If every "
+         "Gates a redaction strategy on a condition. See "
+         "[Predicates](predicates.md) for the predicates, their operators, "
+         "and the entities each applies to. If every "
          "strategy on an entity has a `WHERE` and none is satisfied, the value "
          "is left unchanged, so end with a statement that has no `WHERE` when "
          "every detected value must be transformed."),
@@ -505,9 +508,22 @@ def page_predicates(cat: dict) -> str:
         cops = ", ".join(f"`{o}`" for o in p.get("compare_ops", []))
         out += f"- **Comparison operators:** {cops}\n"
         out += f"- **Value type:** {p.get('value_type', '')}\n"
+        if p.get("entities"):
+            out += "- **Applies to:** " + ", ".join(f"`{e}`" for e in p["entities"]) + "\n"
         out += f"- **Compiles to:** `{p.get('phileas_template', '')}`\n"
+        if p.get("class_ops"):
+            out += "- **Class operators:** " + ", ".join(f"`{o}`" for o in p["class_ops"]) + "\n"
+            out += f"- **A class test compiles to:** `{p['class_template']}`\n"
         for src, dst in (p.get("phileas_ops") or {}).items():
             out += f"- **`{src}` compiles to:** `{dst}`\n"
+        out += "\n"
+    classes = cat.get("classes")
+    if classes:
+        out += "## Classes\n\n| Class | Predicate | Applies to | Description |\n|---|---|---|---|\n"
+        for c in classes:
+            description = " ".join(c.get("description", "").split())
+            applies = ", ".join(f"`{e}`" for e in c["entities"])
+            out += f"| `{c['name']}` | `{c['predicate']}` | {applies} | {description} |\n"
         out += "\n"
     return out
 

@@ -13,8 +13,18 @@
 #                        a single condition string.
 #   predicates    : list of predicate function entries.
 #     name        : PhiSQL predicate keyword (case-insensitive).
-#     compare_ops : comparison operators supported by this predicate.
-#     value_type  : type of the right-hand side.
+#     compare_ops : comparison operators supported by this predicate. A word
+#                   (STARTSWITH) is matched case-insensitively as an identifier,
+#                   so it is not a reserved keyword.
+#     value_type  : type of the right-hand side: number, integer (a whole
+#                   number of 0 or more), or string.
+#     entities    : optional list of the entity types the predicate applies to.
+#                   Omitted when it applies to every target, including custom
+#                   identifiers and DETECT PHEYE. Any other target is a compile
+#                   error.
+#     class_ops   : optional operators that test the value's class, named in
+#                   `classes`, rather than compare it with a literal.
+#     class_template : how a class test serializes into Phileas condition syntax.
 #     phileas_template : how this predicate serializes into Phileas
 #                        condition syntax.
 #     phileas_ops : optional map from a PhiSQL compare operator to the
@@ -22,6 +32,16 @@
 #                   listed is emitted as written.
 #     phileas_field : the field on the strategy object that receives the
 #                     compiled condition string.
+#   classes       : the classes a predicate's class_ops accept.
+#     name        : PhiSQL class name (case-insensitive, not a reserved keyword).
+#     predicate   : the predicate whose class_ops accept it.
+#     phileas_class : the class name emitted in place of {class}.
+#     entities    : the entity types the class applies to. Any other target is
+#                   a compile error.
+#
+# The condition syntax has no escaping that every runtime reads, so a string
+# value that contains a double quote, a backslash, or a line break is a compile
+# error.
 
 version: v1.0
 
@@ -50,3 +70,73 @@ predicates:
       Limits the strategy to detections whose model confidence meets the
       threshold. Compiles to the `condition` field of the strategy object
       in Phileas JSON.
+
+  - name: POPULATION
+    compare_ops: [">", ">=", "<", "<=", "=", "!="]
+    value_type: integer
+    entities: [ZIP_CODE]
+    phileas_template: "population {op} {value}"
+    phileas_ops:
+      "=": "=="
+    phileas_field: condition
+    description: |
+      Limits the strategy to ZIP codes whose census population, as looked up by
+      the Phileas runtime, meets the comparison. The value is a whole number.
+      A ZIP code with no population in the runtime's data does not satisfy the
+      condition. Applies only to `ZIP_CODE`.
+
+  - name: TOKEN
+    compare_ops: ["=", "!=", STARTSWITH]
+    value_type: string
+    phileas_template: 'token {op} "{value}"'
+    class_ops: [IS, IS NOT]
+    class_template: 'token {op} "{class}"'
+    phileas_ops:
+      "=": "=="
+      STARTSWITH: startswith
+      IS: is
+      IS NOT: is not
+    phileas_field: condition
+    description: |
+      Tests the detected text. `=`, `!=`, and `STARTSWITH` compare it with a
+      string. `IS` and `IS NOT` test its class, written without quotes, as in
+      `WHERE TOKEN IS BIRTHDATE`; see Classes for the classes and the entities
+      each applies to. Whether `=`, `!=`, and `STARTSWITH` ignore case depends
+      on the runtime.
+
+      Only the Java Phileas runtime evaluates `IS` and `IS NOT` today. With
+      phileas-python, filtering fails when the condition is evaluated
+      (philterd/phileas-python#90), and phileas-dotnet compares the text with
+      the class name, so `IS` is never satisfied and `IS NOT` always is
+      (philterd/phileas-dotnet#137). The compilers warn when they are used.
+
+  - name: CONTEXT
+    compare_ops: ["=", "!="]
+    value_type: string
+    phileas_template: 'context {op} "{value}"'
+    phileas_ops:
+      "=": "=="
+    phileas_field: condition
+    description: |
+      Limits the strategy by the name of the context the text is filtered in.
+      Whether the comparison ignores case depends on the runtime.
+
+classes:
+  - name: BIRTHDATE
+    predicate: TOKEN
+    phileas_class: birthdate
+    entities: [DATE]
+    description: A date the runtime identifies as a date of birth.
+  - name: DEATHDATE
+    predicate: TOKEN
+    phileas_class: deathdate
+    entities: [DATE]
+    description: A date the runtime identifies as a date of death.
+  - name: BIRTHDATE OR DEATHDATE
+    predicate: TOKEN
+    phileas_class: birthdate or deathdate
+    entities: [DATE]
+    description: |
+      A date of birth or a date of death. `IS NOT` excludes both. This is one
+      class, so it is evaluated by the Java runtime, which does not support `OR`
+      between predicates.

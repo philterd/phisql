@@ -332,7 +332,7 @@ class Compiler:
         if ctx.strategy is not None:
             strategy_json = self._build_strategy_object(ctx.strategy)
             if ctx.predicate is not None:
-                strategy_json["condition"] = self._compile_predicate(ctx.predicate)
+                strategy_json["condition"] = self._compile_predicate(ctx.predicate, [_entity_label(e) for e in ctx.entities])
         elif ctx.predicate is not None:
             raise CompileException("REDACT without WITH cannot have a WHERE clause: a condition belongs to a strategy, so write WITH REDACT WHERE ... or name another strategy")
         for entity in ctx.entities:
@@ -402,7 +402,7 @@ class Compiler:
 
         strategy_json = self._build_strategy_object(ctx.strategy)
         if ctx.predicate is not None:
-            strategy_json["condition"] = self._compile_predicate(ctx.predicate)
+            strategy_json["condition"] = self._compile_predicate(ctx.predicate, ["custom identifiers"])
 
         identifier_list = _get_or_create_array(identifiers, "identifiers")
         entry = _find_by_classification(identifier_list, classification)
@@ -471,7 +471,7 @@ class Compiler:
     def _compile_detect(self, ctx: ast.DetectStmt, identifiers: dict):
         strategy_json = self._build_strategy_object(ctx.strategy)
         if ctx.predicate is not None:
-            strategy_json["condition"] = self._compile_predicate(ctx.predicate)
+            strategy_json["condition"] = self._compile_predicate(ctx.predicate, ["DETECT PHEYE"])
 
         pheyes = _get_or_create_array(identifiers, "pheyes")
         pheye = {"phEyeFilterStrategies": [strategy_json]}
@@ -618,16 +618,66 @@ class Compiler:
 
     # --- Predicate translation -----------------------------------------------
 
-    def _compile_predicate(self, ctx) -> str:
+    def _compile_predicate(self, ctx, targets: List[str]) -> str:
+        """Compiles a WHERE predicate on a strategy applied to ``targets``, which name
+        entity types or the kind of target a statement redacts."""
         if isinstance(ctx, ast.ConfidencePredicate):
             return f"confidence {_phileas_compare_op(ctx.op)} {ctx.number}"
+        if isinstance(ctx, ast.FieldPredicate):
+            return self._compile_field_predicate(ctx, targets)
+        if isinstance(ctx, ast.ClassPredicate):
+            return self._compile_class_predicate(ctx, targets)
         if isinstance(ctx, ast.ParenPredicate):
-            return "( " + self._compile_predicate(ctx.inner) + " )"
+            return "( " + self._compile_predicate(ctx.inner, targets) + " )"
         if isinstance(ctx, ast.LogicalPredicate):
             op = "and" if ctx.op == "AND" else "or"
-            return (self._compile_predicate(ctx.left) + " " + op + " "
-                    + self._compile_predicate(ctx.right))
+            return (self._compile_predicate(ctx.left, targets) + " " + op + " "
+                    + self._compile_predicate(ctx.right, targets))
         raise CompileException("Unsupported predicate form")
+
+    def _compile_field_predicate(self, ctx: ast.FieldPredicate, targets: List[str]) -> str:
+        predicate = self._require_predicate(ctx.field)
+        op = ctx.op.upper()
+        if op in predicate.class_ops:
+            raise CompileException(f"{predicate.name} {op} takes a class name without quotes, such as BIRTHDATE")
+        if op not in predicate.compare_ops:
+            raise CompileException(f"{predicate.name} does not support the operator {op}")
+        _check_applies(predicate.name, predicate.entities, targets)
+        is_string = ctx.value.startswith("'")
+        if predicate.value_type == "string":
+            if not is_string:
+                raise CompileException(f"{predicate.name} compares with a string, not a number")
+            value = _unquote_string(ctx.value)
+            if any(c in value for c in '"\\\r\n'):
+                raise CompileException(
+                    f"{predicate.name} compares with a string that contains a double quote, a backslash, "
+                    "or a line break, which a Phileas condition cannot hold")
+        else:
+            if is_string:
+                raise CompileException(f"{predicate.name} compares with a number, not a string")
+            value = ctx.value
+            if predicate.value_type == "integer" and not value.isdigit():
+                raise CompileException(f"{predicate.name} compares with a whole number of 0 or more, not {value}")
+        return (predicate.phileas_template.replace("{op}", predicate.phileas_op(op))
+                .replace("{value}", value))
+
+    def _compile_class_predicate(self, ctx: ast.ClassPredicate, targets: List[str]) -> str:
+        predicate = self._require_predicate(ctx.field)
+        op = ctx.op.upper()
+        if op not in predicate.class_ops:
+            raise CompileException(f"{predicate.name} does not support the operator {op}")
+        condition_class = self._catalog.get_class(predicate.name, ctx.class_name)
+        if condition_class is None:
+            raise CompileException(f"Unknown class for {predicate.name} {op}: {ctx.class_name}")
+        _check_applies(f"{predicate.name} {op} {condition_class.name}", condition_class.entities, targets)
+        return (predicate.class_template.replace("{op}", predicate.phileas_op(op))
+                .replace("{class}", condition_class.phileas_class))
+
+    def _require_predicate(self, name: str):
+        predicate = self._catalog.get_predicate(name)
+        if predicate is None:
+            raise CompileException("Unknown predicate: " + name)
+        return predicate
 
 
 # --- Module-level helpers ----------------------------------------------------
@@ -713,6 +763,18 @@ def _strip_quotes_if_present(text: str) -> str:
     return text
 
 
+def _entity_label(entity) -> str:
+    """Names an entity list member for the predicate checks, as the catalog writes it."""
+    return entity.name.upper() if isinstance(entity, ast.SimpleEntityType) else "custom identifiers"
+
+
+def _check_applies(what: str, entities: tuple, targets: List[str]) -> None:
+    """Rejects a predicate on a target it does not apply to; no entities means every target."""
+    for target in targets:
+        if entities and target not in entities:
+            raise CompileException(f"{what} applies only to {', '.join(entities)}, not {target}")
+
+
 def _phileas_compare_op(op: str) -> str:
     """PhiSQL writes equality as ``=``; the Phileas condition grammar spells it
     ``==`` (spec/v1.0/catalog/predicates.yaml, phileas_ops; RFC #58)."""
@@ -739,6 +801,8 @@ OR_WARNING = ("WHERE uses OR, which only phileas-python evaluates today; "
               "the Java and .NET Phileas runtimes do not support it yet (RFC #15).")
 PAREN_WARNING = ("WHERE uses parentheses, which only phileas-python evaluates today; "
                  "the Java and .NET Phileas runtimes do not support them yet (RFC #15).")
+CLASS_WARNING = ("WHERE uses TOKEN IS, which only the Java Phileas runtime evaluates today; "
+                 "phileas-python fails on it, and phileas-dotnet never matches IS and always matches IS NOT.")
 
 
 def _passthrough_warning(strategy, arg: ast.NamedArg) -> str:
@@ -762,7 +826,7 @@ def _strategy_exprs(node):
 
 def _condition_warnings(document: ast.Document) -> List[str]:
     """Warns once per document for each WHERE construct not every runtime supports."""
-    found = {"or": False, "paren": False}
+    found = {"or": False, "paren": False, "class": False}
 
     def scan(pred):
         if isinstance(pred, ast.ParenPredicate):
@@ -773,6 +837,8 @@ def _condition_warnings(document: ast.Document) -> List[str]:
                 found["or"] = True
             scan(pred.left)
             scan(pred.right)
+        elif isinstance(pred, ast.ClassPredicate):
+            found["class"] = True
 
     for stmt in document.statements:
         if isinstance(stmt, (ast.RedactStmt, ast.DefineIdentifierStmt, ast.DetectStmt)):
@@ -783,6 +849,8 @@ def _condition_warnings(document: ast.Document) -> List[str]:
         warnings.append(OR_WARNING)
     if found["paren"]:
         warnings.append(PAREN_WARNING)
+    if found["class"]:
+        warnings.append(CLASS_WARNING)
     return warnings
 
 

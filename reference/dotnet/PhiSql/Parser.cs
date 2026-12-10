@@ -337,6 +337,22 @@ public sealed class Parser
                 Number = ctx.NUMERIC_LITERAL().GetText(),
             };
 
+        public override object? VisitFieldPredicate(PhiSQLParser.FieldPredicateContext ctx)
+            => new FieldPredicate
+            {
+                Field = ctx.field.Text,
+                Op = ctx.fieldOp().GetText(),
+                Value = ctx.value.Text,
+            };
+
+        public override object? VisitClassPredicate(PhiSQLParser.ClassPredicateContext ctx)
+            => new ClassPredicate
+            {
+                Field = ctx.field.Text,
+                Op = ctx.notOp is null ? ctx.isOp.Text : ctx.isOp.Text + " " + ctx.notOp.Text,
+                ClassName = string.Join(" ", ctx.conditionClass().children.Select(c => c.GetText())),
+            };
+
         public override object? VisitParenPredicate(PhiSQLParser.ParenPredicateContext ctx)
             => new ParenPredicate { Inner = V<IPredicate>(ctx.predicate()) };
 

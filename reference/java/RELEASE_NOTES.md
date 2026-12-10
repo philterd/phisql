@@ -6,6 +6,10 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 ## Unreleased
 
+### Added
+
+- **`POPULATION`, `TOKEN`, `CONTEXT`, and `TOKEN IS [NOT]` in `WHERE`** ([#49](https://github.com/philterd/phisql/issues/49)). Compile to the Phileas conditions `population`, `token`, `context`, and `token is [not] "<class>"`. Compiling rejects an unknown predicate, operator, or class; `POPULATION` on anything but `ZIP_CODE`, and a class on anything but `DATE`; and a string that contains a double quote, a backslash, or a line break. `TOKEN IS` adds a compile warning, because only the Java Phileas runtime evaluates it today. `Catalog` exposes the predicates and classes through `getPredicate` and `getConditionClass`. See the repository [release notes](../../RELEASE_NOTES.md).
+
 ## 1.8.0 - 2026-12-07
 
 Implements PhiSQL 1.7.0. Targets policy schema 1.4.0, extended in place with `shiftKey`, `HMAC_SHA256_REPLACE`, `hmac`, `hmacLength`, `hmacFormat`, and `filterType` on column rules. Some input that compiled before is now rejected (the `HMAC` and `HMAC_SHA256` keywords, `WHERE` without `WITH`, `REDACT PERSON;`, and `SHIFT` with `scope` and without `random=TRUE`), and `REDACT` without `WITH` now compiles to a filter that redacts. See the repository [release notes](../../RELEASE_NOTES.md).

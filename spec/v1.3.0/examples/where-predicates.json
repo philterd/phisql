@@ -1,0 +1,37 @@
+{
+  "identifiers": {
+    "date": {
+      "dateFilterStrategies": [
+        {
+          "strategy": "TRUNCATE_TO_YEAR",
+          "condition": "token is \"birthdate\""
+        },
+        {
+          "strategy": "REDACT"
+        }
+      ]
+    },
+    "zipCode": {
+      "zipCodeFilterStrategies": [
+        {
+          "strategy": "REDACT",
+          "condition": "population < 20000"
+        },
+        {
+          "strategy": "TRUNCATE"
+        }
+      ]
+    },
+    "emailAddress": {
+      "emailAddressFilterStrategies": [
+        {
+          "strategy": "MASK",
+          "condition": "context == \"internal\" and token startswith \"support@\""
+        },
+        {
+          "strategy": "REDACT"
+        }
+      ]
+    }
+  }
+}

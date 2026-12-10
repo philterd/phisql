@@ -1,0 +1,12 @@
+{
+  "identifiers": {
+    "ssn": {
+      "ssnFilterStrategies": [
+        {
+          "strategy": "MASK",
+          "condition": "token == \"123-45-6789\""
+        }
+      ]
+    }
+  }
+}

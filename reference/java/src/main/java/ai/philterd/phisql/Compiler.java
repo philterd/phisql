@@ -963,7 +963,7 @@ public final class Compiler {
         if (ctx.strategyExpr() != null) {
             strategyJson = buildStrategyObject(ctx.strategyExpr());
             if (ctx.predicate() != null) {
-                strategyJson.put("condition", compilePredicate(ctx.predicate()));
+                strategyJson.put("condition", compilePredicate(ctx.predicate(), entityLabels(ctx.entityList())));
             }
         } else if (ctx.predicate() != null) {
             throw new CompileException("REDACT without WITH cannot have a WHERE clause: a condition belongs to a strategy, so write WITH REDACT WHERE ... or name another strategy");
@@ -1076,7 +1076,7 @@ public final class Compiler {
 
         ObjectNode strategyJson = buildStrategyObject(ctx.strategyExpr());
         if (ctx.predicate() != null) {
-            strategyJson.put("condition", compilePredicate(ctx.predicate()));
+            strategyJson.put("condition", compilePredicate(ctx.predicate(), List.of("custom identifiers")));
         }
 
         ArrayNode identifierList = identifiers.has("identifiers")
@@ -1186,7 +1186,7 @@ public final class Compiler {
     private void compileDetect(PhiSQLParser.DetectStmtContext ctx, ObjectNode identifiers) {
         ObjectNode strategyJson = buildStrategyObject(ctx.strategyExpr());
         if (ctx.predicate() != null) {
-            strategyJson.put("condition", compilePredicate(ctx.predicate()));
+            strategyJson.put("condition", compilePredicate(ctx.predicate(), List.of("DETECT PHEYE")));
         }
 
         ArrayNode pheyes = identifiers.has("pheyes")
@@ -1366,18 +1366,105 @@ public final class Compiler {
     // Predicate translation
     // ------------------------------------------------------------------
 
-    private String compilePredicate(PhiSQLParser.PredicateContext ctx) {
+    /**
+     * Compiles a WHERE predicate on a strategy applied to {@code targets}, which name
+     * entity types or the kind of target a statement redacts.
+     */
+    private String compilePredicate(PhiSQLParser.PredicateContext ctx, List<String> targets) {
         if (ctx instanceof PhiSQLParser.ConfidencePredicateContext c) {
             return "confidence " + phileasCompareOp(c.compareOp().getText()) + " " + c.NUMERIC_LITERAL().getText();
         }
+        if (ctx instanceof PhiSQLParser.FieldPredicateContext f) {
+            return compileFieldPredicate(f, targets);
+        }
+        if (ctx instanceof PhiSQLParser.ClassPredicateContext c) {
+            return compileClassPredicate(c, targets);
+        }
         if (ctx instanceof PhiSQLParser.ParenPredicateContext p) {
-            return "( " + compilePredicate(p.predicate()) + " )";
+            return "( " + compilePredicate(p.predicate(), targets) + " )";
         }
         if (ctx instanceof PhiSQLParser.LogicalPredicateContext l) {
             String op = l.AND() != null ? "and" : "or";
-            return compilePredicate(l.predicate(0)) + " " + op + " " + compilePredicate(l.predicate(1));
+            return compilePredicate(l.predicate(0), targets) + " " + op + " "
+                    + compilePredicate(l.predicate(1), targets);
         }
         throw new CompileException("Unsupported predicate form: " + ctx.getText());
+    }
+
+    private String compileFieldPredicate(PhiSQLParser.FieldPredicateContext ctx, List<String> targets) {
+        Catalog.Predicate predicate = requirePredicate(ctx.field.getText());
+        String name = predicate.name();
+        String op = ctx.fieldOp().getText().toUpperCase(Locale.ROOT);
+        if (predicate.classOps().contains(op)) {
+            throw new CompileException(name + " " + op + " takes a class name without quotes, such as BIRTHDATE");
+        }
+        if (!predicate.compareOps().contains(op)) {
+            throw new CompileException(name + " does not support the operator " + op);
+        }
+        checkApplies(name, predicate.entities(), targets);
+        String value = ctx.value.getText();
+        boolean isString = value.startsWith("'");
+        if ("string".equals(predicate.valueType())) {
+            if (!isString) {
+                throw new CompileException(name + " compares with a string, not a number");
+            }
+            value = unquoteString(value);
+            if (value.chars().anyMatch(c -> "\"\\\r\n".indexOf(c) >= 0)) {
+                throw new CompileException(name + " compares with a string that contains a double quote, a backslash, "
+                        + "or a line break, which a Phileas condition cannot hold");
+            }
+        } else {
+            if (isString) {
+                throw new CompileException(name + " compares with a number, not a string");
+            }
+            if ("integer".equals(predicate.valueType()) && !value.matches("[0-9]+")) {
+                throw new CompileException(name + " compares with a whole number of 0 or more, not " + value);
+            }
+        }
+        return predicate.phileasTemplate().replace("{op}", predicate.phileasOp(op)).replace("{value}", value);
+    }
+
+    private String compileClassPredicate(PhiSQLParser.ClassPredicateContext ctx, List<String> targets) {
+        Catalog.Predicate predicate = requirePredicate(ctx.field.getText());
+        String written = ctx.notOp == null ? ctx.isOp.getText() : ctx.isOp.getText() + " " + ctx.notOp.getText();
+        String op = written.toUpperCase(Locale.ROOT);
+        if (!predicate.classOps().contains(op)) {
+            throw new CompileException(predicate.name() + " does not support the operator " + op);
+        }
+        String className = ctx.conditionClass().children.stream()
+                .map(org.antlr.v4.runtime.tree.ParseTree::getText)
+                .collect(java.util.stream.Collectors.joining(" "));
+        Catalog.ConditionClass conditionClass = catalog.getConditionClass(predicate.name(), className);
+        if (conditionClass == null) {
+            throw new CompileException("Unknown class for " + predicate.name() + " " + op + ": " + className);
+        }
+        checkApplies(predicate.name() + " " + op + " " + conditionClass.name(), conditionClass.entities(), targets);
+        return predicate.classTemplate().replace("{op}", predicate.phileasOp(op))
+                .replace("{class}", conditionClass.phileasClass());
+    }
+
+    private Catalog.Predicate requirePredicate(String name) {
+        Catalog.Predicate predicate = catalog.getPredicate(name);
+        if (predicate == null) throw new CompileException("Unknown predicate: " + name);
+        return predicate;
+    }
+
+    /** Names each member of an entity list for the predicate checks, as the catalog writes it. */
+    private static List<String> entityLabels(PhiSQLParser.EntityListContext ctx) {
+        return ctx.entityType().stream()
+                .map(e -> e instanceof PhiSQLParser.CustomIdentifierContext
+                        ? "custom identifiers" : e.getText().toUpperCase(Locale.ROOT))
+                .toList();
+    }
+
+    /** Rejects a predicate on a target it does not apply to; no entities means every target. */
+    private static void checkApplies(String what, List<String> entities, List<String> targets) {
+        for (String target : targets) {
+            if (!entities.isEmpty() && !entities.contains(target)) {
+                throw new CompileException(what + " applies only to " + String.join(", ", entities)
+                        + ", not " + target);
+            }
+        }
     }
 
     /**
@@ -1438,10 +1525,12 @@ public final class Compiler {
             + "the Java and .NET Phileas runtimes do not support it yet (RFC #15).";
     static final String PAREN_WARNING = "WHERE uses parentheses, which only phileas-python evaluates today; "
             + "the Java and .NET Phileas runtimes do not support them yet (RFC #15).";
+    static final String CLASS_WARNING = "WHERE uses TOKEN IS, which only the Java Phileas runtime evaluates today; "
+            + "phileas-python fails on it, and phileas-dotnet never matches IS and always matches IS NOT.";
 
     /** Warns once per document for each WHERE construct not every runtime supports. */
     private static List<String> conditionWarnings(PhiSQLParser.DocumentContext document) {
-        boolean[] found = new boolean[2]; // [0] OR, [1] parentheses
+        boolean[] found = new boolean[3]; // [0] OR, [1] parentheses, [2] TOKEN IS
         for (PhiSQLParser.StatementContext stmt : document.statement()) {
             PhiSQLParser.PredicateContext predicate = null;
             if (stmt.redactStmt() != null) predicate = stmt.redactStmt().predicate();
@@ -1452,6 +1541,7 @@ public final class Compiler {
         List<String> warnings = new java.util.ArrayList<>();
         if (found[0]) warnings.add(OR_WARNING);
         if (found[1]) warnings.add(PAREN_WARNING);
+        if (found[2]) warnings.add(CLASS_WARNING);
         return warnings;
     }
 
@@ -1463,6 +1553,8 @@ public final class Compiler {
             if (l.OR() != null) found[0] = true;
             scanPredicate(l.predicate(0), found);
             scanPredicate(l.predicate(1), found);
+        } else if (ctx instanceof PhiSQLParser.ClassPredicateContext) {
+            found[2] = true;
         }
     }
 

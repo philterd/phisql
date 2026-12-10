@@ -52,8 +52,25 @@ public sealed record EntityType(string Name, string PhileasField, string Phileas
     IReadOnlyList<string> PhileasStrategiesFieldAliases);
 
 /// <summary>
+/// Catalog entry for a WHERE predicate. <c>ValueType</c> is <c>number</c>, <c>integer</c>, or
+/// <c>string</c>. <c>Entities</c> is empty when the predicate applies to every target, and
+/// <c>ClassOps</c> when it has no class test.
+/// </summary>
+public sealed record Predicate(string Name, IReadOnlyList<string> CompareOps, string ValueType,
+    string PhileasTemplate, IReadOnlyDictionary<string, string> PhileasOps, IReadOnlyList<string> Entities,
+    IReadOnlyList<string> ClassOps, string? ClassTemplate)
+{
+    /// <summary>The operator emitted for a PhiSQL operator.</summary>
+    public string PhileasOp(string op) => PhileasOps.TryGetValue(op, out string? emitted) ? emitted : op;
+}
+
+/// <summary>A class that a predicate's class operators accept, and the entity types it applies to.</summary>
+public sealed record ConditionClass(string Name, string Predicate, string PhileasClass,
+    IReadOnlyList<string> Entities);
+
+/// <summary>
 /// In-memory view of the PhiSQL spec catalog YAML files. The catalog is the
-/// single source of truth for entity types and strategies; the compiler is
+/// single source of truth for entity types, strategies, and predicates; the compiler is
 /// driven entirely by it. Lookups by name are case-insensitive.
 /// </summary>
 public sealed class Catalog
@@ -65,14 +82,20 @@ public sealed class Catalog
     private readonly IReadOnlyDictionary<string, Strategy> _strategiesByName;
     // Phileas enums of the strategies the catalog marks zipCodeFilterStrategy.
     private readonly IReadOnlySet<string> _zipCodeOnlyEnums;
+    private readonly IReadOnlyDictionary<string, Predicate> _predicatesByName;
+    private readonly IReadOnlyList<ConditionClass> _classes;
 
     private Catalog(IReadOnlyDictionary<string, EntityType> entities,
                     IReadOnlyDictionary<string, Strategy> strategies,
-                    IReadOnlySet<string> zipCodeOnlyEnums)
+                    IReadOnlySet<string> zipCodeOnlyEnums,
+                    IReadOnlyDictionary<string, Predicate> predicates,
+                    IReadOnlyList<ConditionClass> classes)
     {
         _entitiesByName = entities;
         _strategiesByName = strategies;
         _zipCodeOnlyEnums = zipCodeOnlyEnums;
+        _predicatesByName = predicates;
+        _classes = classes;
     }
 
     /// <summary>Loads the v1.0 catalog from the YAML embedded in this assembly.</summary>
@@ -113,7 +136,18 @@ public sealed class Catalog
                 zipCodeOnly.Add(strategy.PhileasEnum);
         }
 
-        return new Catalog(entities, strategies, zipCodeOnly);
+        var predicates = new Dictionary<string, Predicate>(StringComparer.Ordinal);
+        var predicatesFile = deserializer.Deserialize<PredicatesFile>(Resources.PredicatesYaml());
+        foreach (PredicateEntry p in predicatesFile.Predicates ?? new())
+        {
+            predicates[p.Name!.ToUpperInvariant()] = new Predicate(p.Name!, p.CompareOps!, p.ValueType!,
+                p.PhileasTemplate!, p.PhileasOps ?? new(), p.Entities ?? new(), p.ClassOps ?? new(),
+                p.ClassTemplate);
+        }
+        List<ConditionClass> classes = (predicatesFile.Classes ?? new())
+            .Select(c => new ConditionClass(c.Name!, c.Predicate!, c.PhileasClass!, c.Entities!)).ToList();
+
+        return new Catalog(entities, strategies, zipCodeOnly, predicates, classes);
     }
 
     /// <summary>Returns the entity type with the given (case-insensitive) name, or null.</summary>
@@ -129,6 +163,18 @@ public sealed class Catalog
         if (name is null) return null;
         return _strategiesByName.TryGetValue(name.ToUpperInvariant(), out Strategy? s) ? s : null;
     }
+
+    /// <summary>Returns the predicate with the given (case-insensitive) name, or null.</summary>
+    public Predicate? GetPredicate(string? name)
+    {
+        if (name is null) return null;
+        return _predicatesByName.TryGetValue(name.ToUpperInvariant(), out Predicate? p) ? p : null;
+    }
+
+    /// <summary>Returns the class a predicate accepts under the given (case-insensitive) name, or null.</summary>
+    public ConditionClass? GetConditionClass(string predicate, string name) =>
+        _classes.FirstOrDefault(c => string.Equals(c.Predicate, predicate, StringComparison.OrdinalIgnoreCase)
+                                     && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Every strategy in the catalog.</summary>
     public IReadOnlyCollection<Strategy> Strategies() => _strategiesByName.Values.ToList();
@@ -158,6 +204,32 @@ public sealed class Catalog
         public string? PhileasField { get; set; }
         public string? PhileasStrategiesField { get; set; }
         public List<string>? PhileasStrategiesFieldAliases { get; set; }
+    }
+
+    private sealed class PredicatesFile
+    {
+        public List<PredicateEntry>? Predicates { get; set; }
+        public List<ClassEntry>? Classes { get; set; }
+    }
+
+    private sealed class PredicateEntry
+    {
+        public string? Name { get; set; }
+        public List<string>? CompareOps { get; set; }
+        public string? ValueType { get; set; }
+        public string? PhileasTemplate { get; set; }
+        public Dictionary<string, string>? PhileasOps { get; set; }
+        public List<string>? Entities { get; set; }
+        public List<string>? ClassOps { get; set; }
+        public string? ClassTemplate { get; set; }
+    }
+
+    private sealed class ClassEntry
+    {
+        public string? Name { get; set; }
+        public string? Predicate { get; set; }
+        public string? PhileasClass { get; set; }
+        public List<string>? Entities { get; set; }
     }
 
     private sealed class StrategiesFile { public List<StrategyEntry>? Strategies { get; set; } }

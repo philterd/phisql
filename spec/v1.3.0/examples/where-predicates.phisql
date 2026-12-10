@@ -1,0 +1,18 @@
+-- The WHERE predicates beyond CONFIDENCE (RFC #49). TOKEN tests the detected
+-- text, CONTEXT the name of the context the text is filtered in, and POPULATION
+-- the census population of a ZIP code. TOKEN IS tests the kind of date and
+-- applies only to DATE; only the Java Phileas runtime evaluates it today, so
+-- compiling this file prints a warning. Each entity ends with a statement that
+-- has no WHERE, so a value that meets no condition is still redacted.
+-- Compiles to where-predicates.json.
+
+POLICY where_predicates;
+
+REDACT DATE WITH TRUNCATE_TO_YEAR WHERE TOKEN IS BIRTHDATE;
+REDACT DATE WITH REDACT;
+
+REDACT ZIP_CODE WITH REDACT WHERE POPULATION < 20000;
+REDACT ZIP_CODE WITH TRUNCATE;
+
+REDACT EMAIL_ADDRESS WITH MASK WHERE CONTEXT = 'internal' AND TOKEN STARTSWITH 'support@';
+REDACT EMAIL_ADDRESS WITH REDACT;

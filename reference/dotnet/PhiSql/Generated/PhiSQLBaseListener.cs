@@ -657,6 +657,20 @@ public partial class PhiSQLBaseListener : IPhiSQLListener {
 	/// <param name="context">The parse tree.</param>
 	public virtual void ExitConfidencePredicate([NotNull] PhiSQLParser.ConfidencePredicateContext context) { }
 	/// <summary>
+	/// Enter a parse tree produced by the <c>classPredicate</c>
+	/// labeled alternative in <see cref="PhiSQLParser.predicate"/>.
+	/// <para>The default implementation does nothing.</para>
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	public virtual void EnterClassPredicate([NotNull] PhiSQLParser.ClassPredicateContext context) { }
+	/// <summary>
+	/// Exit a parse tree produced by the <c>classPredicate</c>
+	/// labeled alternative in <see cref="PhiSQLParser.predicate"/>.
+	/// <para>The default implementation does nothing.</para>
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	public virtual void ExitClassPredicate([NotNull] PhiSQLParser.ClassPredicateContext context) { }
+	/// <summary>
 	/// Enter a parse tree produced by the <c>parenPredicate</c>
 	/// labeled alternative in <see cref="PhiSQLParser.predicate"/>.
 	/// <para>The default implementation does nothing.</para>
@@ -671,6 +685,20 @@ public partial class PhiSQLBaseListener : IPhiSQLListener {
 	/// <param name="context">The parse tree.</param>
 	public virtual void ExitParenPredicate([NotNull] PhiSQLParser.ParenPredicateContext context) { }
 	/// <summary>
+	/// Enter a parse tree produced by the <c>fieldPredicate</c>
+	/// labeled alternative in <see cref="PhiSQLParser.predicate"/>.
+	/// <para>The default implementation does nothing.</para>
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	public virtual void EnterFieldPredicate([NotNull] PhiSQLParser.FieldPredicateContext context) { }
+	/// <summary>
+	/// Exit a parse tree produced by the <c>fieldPredicate</c>
+	/// labeled alternative in <see cref="PhiSQLParser.predicate"/>.
+	/// <para>The default implementation does nothing.</para>
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	public virtual void ExitFieldPredicate([NotNull] PhiSQLParser.FieldPredicateContext context) { }
+	/// <summary>
 	/// Enter a parse tree produced by the <c>logicalPredicate</c>
 	/// labeled alternative in <see cref="PhiSQLParser.predicate"/>.
 	/// <para>The default implementation does nothing.</para>
@@ -684,6 +712,30 @@ public partial class PhiSQLBaseListener : IPhiSQLListener {
 	/// </summary>
 	/// <param name="context">The parse tree.</param>
 	public virtual void ExitLogicalPredicate([NotNull] PhiSQLParser.LogicalPredicateContext context) { }
+	/// <summary>
+	/// Enter a parse tree produced by <see cref="PhiSQLParser.fieldOp"/>.
+	/// <para>The default implementation does nothing.</para>
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	public virtual void EnterFieldOp([NotNull] PhiSQLParser.FieldOpContext context) { }
+	/// <summary>
+	/// Exit a parse tree produced by <see cref="PhiSQLParser.fieldOp"/>.
+	/// <para>The default implementation does nothing.</para>
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	public virtual void ExitFieldOp([NotNull] PhiSQLParser.FieldOpContext context) { }
+	/// <summary>
+	/// Enter a parse tree produced by <see cref="PhiSQLParser.conditionClass"/>.
+	/// <para>The default implementation does nothing.</para>
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	public virtual void EnterConditionClass([NotNull] PhiSQLParser.ConditionClassContext context) { }
+	/// <summary>
+	/// Exit a parse tree produced by <see cref="PhiSQLParser.conditionClass"/>.
+	/// <para>The default implementation does nothing.</para>
+	/// </summary>
+	/// <param name="context">The parse tree.</param>
+	public virtual void ExitConditionClass([NotNull] PhiSQLParser.ConditionClassContext context) { }
 	/// <summary>
 	/// Enter a parse tree produced by <see cref="PhiSQLParser.compareOp"/>.
 	/// <para>The default implementation does nothing.</para>

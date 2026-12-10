@@ -2,8 +2,9 @@
 -- SSN to last 4, dates to year only, surnames to initials, accounts to last 4.
 -- Demonstrates custom IDENTIFIER references.
 -- Broader than the rule: FRBP 9037(a) limits only birth dates to the year and
--- only minors' names to initials, but PhiSQL cannot yet tell those apart, so
--- this truncates every date and abbreviates every surname.
+-- only minors' names to initials, but this truncates every date and abbreviates
+-- every surname. WHERE TOKEN IS BIRTHDATE can limit the dates with the Java
+-- Phileas runtime; nothing in PhiSQL can tell minors' names apart yet.
 -- Compiles to 04-frbp-9037.json.
 
 POLICY frbp_9037

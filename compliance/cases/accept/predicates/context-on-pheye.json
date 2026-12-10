@@ -1,0 +1,14 @@
+{
+  "identifiers": {
+    "pheyes": [
+      {
+        "phEyeFilterStrategies": [
+          {
+            "strategy": "REDACT",
+            "condition": "context == \"public\""
+          }
+        ]
+      }
+    ]
+  }
+}

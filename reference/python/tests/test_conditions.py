@@ -19,7 +19,7 @@ emitted as ``==``, and OR and parentheses produce a compile warning.
 import pytest
 
 from phisql import Compiler
-from phisql.compiler import OR_WARNING, PAREN_WARNING
+from phisql.compiler import CLASS_WARNING, OR_WARNING, PAREN_WARNING
 
 
 def _condition(result):
@@ -62,3 +62,22 @@ def test_detect_and_define_identifier_predicates_are_scanned():
     identifier = Compiler().compile(
         "DEFINE IDENTIFIER 'acct' MATCHING '\\d{6}' WITH REDACT WHERE (CONFIDENCE > 0.5);")
     assert identifier.warnings() == [PAREN_WARNING]
+
+
+@pytest.mark.parametrize("where", ["TOKEN STARTSWITH '1'", "TOKEN != '1'", "CONTEXT = 'public'"])
+def test_token_and_context_comparisons_do_not_warn(where):
+    assert Compiler().compile(f"REDACT SSN WITH MASK WHERE {where};").warnings() == []
+
+
+def test_class_test_warns_once_per_document():
+    r = Compiler().compile(
+        "REDACT DATE WITH TRUNCATE_TO_YEAR WHERE TOKEN IS BIRTHDATE;\n"
+        "REDACT DATE WITH REDACT WHERE TOKEN IS NOT BIRTHDATE OR DEATHDATE;")
+    assert r.warnings() == [CLASS_WARNING]
+
+
+def test_or_after_a_class_joins_predicates_when_a_predicate_follows():
+    r = Compiler().compile("REDACT DATE WITH REDACT WHERE TOKEN IS BIRTHDATE OR TOKEN = 'x';")
+    strategy = r.policy_json()["identifiers"]["date"]["dateFilterStrategies"][0]
+    assert strategy["condition"] == 'token is "birthdate" or token == "x"'
+    assert r.warnings() == [OR_WARNING, CLASS_WARNING]

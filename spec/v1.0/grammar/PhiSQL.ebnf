@@ -188,11 +188,27 @@ strategy args    = named arg , { "," , named arg } ;
    and are accepted here without quoting. *)
 named arg        = ( id | "GENERATOR" | "TYPE" | "KEY" ) , "=" , setting value ;
 
+(* The fields other than CONFIDENCE, the operators STARTSWITH, IS, and IS NOT,
+   and the class names are identifiers rather than keywords, so they are not
+   reserved. A name, or a combination, that catalog/predicates.yaml does not
+   define is a compile error. *)
 predicate        = confidence predicate
+                 | field predicate
+                 | class predicate
                  | "(" , predicate , ")"
                  | predicate , ( "AND" | "OR" ) , predicate ;
 
 confidence predicate = "CONFIDENCE" , compare op , numeric literal ;
+
+field predicate  = id , field op , ( numeric literal | string literal ) ;
+
+field op         = compare op | "!=" | id ;
+
+class predicate  = id , id , [ id ] , condition class ;
+
+(* OR joins names into one class (BIRTHDATE OR DEATHDATE). An OR followed by
+   another predicate joins two predicates. *)
+condition class  = id , { "OR" , id } ;
 
 compare op       = ">" | ">=" | "<" | "<=" | "=" ;
 

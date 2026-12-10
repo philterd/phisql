@@ -60,6 +60,9 @@
     <EmbeddedResource Include="../../../spec/v1.0/catalog/entity-types.yaml">
       <LogicalName>PhiSql.Data.catalog.entity-types.yaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="../../../spec/v1.0/catalog/predicates.yaml">
+      <LogicalName>PhiSql.Data.catalog.predicates.yaml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="../../../spec/v1.0/catalog/strategies.yaml">
       <LogicalName>PhiSql.Data.catalog.strategies.yaml</LogicalName>
     </EmbeddedResource>

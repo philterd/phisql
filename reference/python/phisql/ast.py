@@ -100,6 +100,20 @@ class ConfidencePredicate:
 
 
 @dataclass
+class FieldPredicate:
+    field: str    # the field as written, e.g. "POPULATION"
+    op: str       # a comparison operator, or an operator word such as "STARTSWITH"
+    value: str    # raw NUMERIC_LITERAL or STRING_LITERAL text
+
+
+@dataclass
+class ClassPredicate:
+    field: str       # the field as written, e.g. "TOKEN"
+    op: str          # "IS" or "IS NOT" as written
+    class_name: str  # the class as written, its words separated by one space
+
+
+@dataclass
 class ParenPredicate:
     inner: object
 

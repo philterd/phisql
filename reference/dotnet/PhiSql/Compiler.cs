@@ -814,7 +814,7 @@ public sealed class Compiler
         if (ctx.Strategy is not null)
         {
             strategyJson = BuildStrategyObject(ctx.Strategy);
-            if (ctx.Predicate is not null) strategyJson["condition"] = CompilePredicate(ctx.Predicate);
+            if (ctx.Predicate is not null) strategyJson["condition"] = CompilePredicate(ctx.Predicate, ctx.Entities.Select(EntityLabel).ToList());
         }
         else if (ctx.Predicate is not null)
         {
@@ -908,7 +908,7 @@ public sealed class Compiler
         string pattern = Unquote(ctx.PatternRaw);
 
         JsonObject strategyJson = BuildStrategyObject(ctx.Strategy);
-        if (ctx.Predicate is not null) strategyJson["condition"] = CompilePredicate(ctx.Predicate);
+        if (ctx.Predicate is not null) strategyJson["condition"] = CompilePredicate(ctx.Predicate, ["custom identifiers"]);
 
         JsonArray identifierList = GetOrCreateArray(identifiers, "identifiers");
         JsonObject? entry = FindByClassification(identifierList, classification);
@@ -992,7 +992,7 @@ public sealed class Compiler
     private void CompileDetect(DetectStmt ctx, JsonObject identifiers)
     {
         JsonObject strategyJson = BuildStrategyObject(ctx.Strategy);
-        if (ctx.Predicate is not null) strategyJson["condition"] = CompilePredicate(ctx.Predicate);
+        if (ctx.Predicate is not null) strategyJson["condition"] = CompilePredicate(ctx.Predicate, ["DETECT PHEYE"]);
 
         JsonArray pheyes = GetOrCreateArray(identifiers, "pheyes");
         var pheye = new JsonObject { ["phEyeFilterStrategies"] = new JsonArray(strategyJson) };
@@ -1152,13 +1152,74 @@ public sealed class Compiler
 
     // --- Predicate translation -----------------------------------------------
 
-    private string CompilePredicate(IPredicate ctx) => ctx switch
+    // Compiles a WHERE predicate on a strategy applied to targets, which name entity
+    // types or the kind of target a statement redacts.
+    private string CompilePredicate(IPredicate ctx, IReadOnlyList<string> targets) => ctx switch
     {
         ConfidencePredicate c => $"confidence {PhileasCompareOp(c.Op)} {c.Number}",
-        ParenPredicate p => "( " + CompilePredicate(p.Inner) + " )",
-        LogicalPredicate l => CompilePredicate(l.Left) + " " + (l.Op == "AND" ? "and" : "or") + " " + CompilePredicate(l.Right),
+        FieldPredicate f => CompileFieldPredicate(f, targets),
+        ClassPredicate c => CompileClassPredicate(c, targets),
+        ParenPredicate p => "( " + CompilePredicate(p.Inner, targets) + " )",
+        LogicalPredicate l => CompilePredicate(l.Left, targets) + " " + (l.Op == "AND" ? "and" : "or") + " "
+            + CompilePredicate(l.Right, targets),
         _ => throw new CompileException("Unsupported predicate form"),
     };
+
+    private string CompileFieldPredicate(FieldPredicate ctx, IReadOnlyList<string> targets)
+    {
+        Predicate predicate = RequirePredicate(ctx.Field);
+        string op = ctx.Op.ToUpperInvariant();
+        if (predicate.ClassOps.Contains(op))
+            throw new CompileException($"{predicate.Name} {op} takes a class name without quotes, such as BIRTHDATE");
+        if (!predicate.CompareOps.Contains(op))
+            throw new CompileException($"{predicate.Name} does not support the operator {op}");
+        CheckApplies(predicate.Name, predicate.Entities, targets);
+        string value = ctx.Value;
+        bool isString = value.StartsWith('\'');
+        if (predicate.ValueType == "string")
+        {
+            if (!isString) throw new CompileException($"{predicate.Name} compares with a string, not a number");
+            value = Unquote(value);
+            if (value.IndexOfAny(['"', '\\', '\r', '\n']) >= 0)
+                throw new CompileException($"{predicate.Name} compares with a string that contains a double quote, "
+                    + "a backslash, or a line break, which a Phileas condition cannot hold");
+        }
+        else
+        {
+            if (isString) throw new CompileException($"{predicate.Name} compares with a number, not a string");
+            if (predicate.ValueType == "integer" && !value.All(char.IsAsciiDigit))
+                throw new CompileException($"{predicate.Name} compares with a whole number of 0 or more, not {value}");
+        }
+        return predicate.PhileasTemplate.Replace("{op}", predicate.PhileasOp(op)).Replace("{value}", value);
+    }
+
+    private string CompileClassPredicate(ClassPredicate ctx, IReadOnlyList<string> targets)
+    {
+        Predicate predicate = RequirePredicate(ctx.Field);
+        string op = ctx.Op.ToUpperInvariant();
+        if (!predicate.ClassOps.Contains(op))
+            throw new CompileException($"{predicate.Name} does not support the operator {op}");
+        ConditionClass conditionClass = _catalog.GetConditionClass(predicate.Name, ctx.ClassName)
+            ?? throw new CompileException($"Unknown class for {predicate.Name} {op}: {ctx.ClassName}");
+        CheckApplies($"{predicate.Name} {op} {conditionClass.Name}", conditionClass.Entities, targets);
+        return predicate.ClassTemplate!.Replace("{op}", predicate.PhileasOp(op))
+            .Replace("{class}", conditionClass.PhileasClass);
+    }
+
+    private Predicate RequirePredicate(string name) =>
+        _catalog.GetPredicate(name) ?? throw new CompileException("Unknown predicate: " + name);
+
+    // Names an entity list member for the predicate checks, as the catalog writes it.
+    private static string EntityLabel(IEntityType entity) =>
+        entity is SimpleEntityType simple ? simple.Name.ToUpperInvariant() : "custom identifiers";
+
+    // Rejects a predicate on a target it does not apply to; no entities means every target.
+    private static void CheckApplies(string what, IReadOnlyList<string> entities, IReadOnlyList<string> targets)
+    {
+        foreach (string target in targets)
+            if (entities.Count > 0 && !entities.Contains(target))
+                throw new CompileException($"{what} applies only to {string.Join(", ", entities)}, not {target}");
+    }
 
     // PhiSQL writes equality as `=`; the Phileas condition grammar spells it `==`
     // (spec/v1.0/catalog/predicates.yaml, phileas_ops; RFC #58).
@@ -1185,6 +1246,8 @@ public sealed class Compiler
         + "the Java and .NET Phileas runtimes do not support it yet (RFC #15).";
     public const string ParenWarning = "WHERE uses parentheses, which only phileas-python evaluates today; "
         + "the Java and .NET Phileas runtimes do not support them yet (RFC #15).";
+    public const string ClassWarning = "WHERE uses TOKEN IS, which only the Java Phileas runtime evaluates today; "
+        + "phileas-python fails on it, and phileas-dotnet never matches IS and always matches IS NOT.";
 
     /// <summary>
     /// Warns about each strategy argument passed through under a name that is not a
@@ -1233,7 +1296,7 @@ public sealed class Compiler
     /// <summary>Warns once per document for each WHERE construct not every runtime supports.</summary>
     private static List<string> ConditionWarnings(Document document)
     {
-        bool foundOr = false, foundParen = false;
+        bool foundOr = false, foundParen = false, foundClass = false;
 
         void Scan(IPredicate? pred)
         {
@@ -1247,6 +1310,9 @@ public sealed class Compiler
                     if (l.Op == "OR") foundOr = true;
                     Scan(l.Left);
                     Scan(l.Right);
+                    break;
+                case ClassPredicate:
+                    foundClass = true;
                     break;
             }
         }
@@ -1264,6 +1330,7 @@ public sealed class Compiler
         var warnings = new List<string>();
         if (foundOr) warnings.Add(OrWarning);
         if (foundParen) warnings.Add(ParenWarning);
+        if (foundClass) warnings.Add(ClassWarning);
         return warnings;
     }
 

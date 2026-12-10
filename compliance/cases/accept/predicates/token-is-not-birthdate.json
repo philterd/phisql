@@ -1,0 +1,12 @@
+{
+  "identifiers": {
+    "date": {
+      "dateFilterStrategies": [
+        {
+          "strategy": "REDACT",
+          "condition": "token is not \"birthdate\""
+        }
+      ]
+    }
+  }
+}

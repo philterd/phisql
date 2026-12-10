@@ -49,6 +49,9 @@ public final class Catalog {
     private final java.util.Set<String> zipCodeOnlyEnums;
     /** Upper-cased strategy name to the schema $def its arguments are validated against. */
     private final Map<String, String> strategyDefsByName;
+    private final Map<String, Predicate> predicatesByName;
+    /** Upper-cased predicate name, then upper-cased class name, to the class. */
+    private final Map<String, Map<String, ConditionClass>> classesByPredicate;
 
     /** The schema $def a strategy uses when the catalog names none. */
     public static final String DEFAULT_STRATEGY_DEF = "baseFilterStrategy";
@@ -56,11 +59,15 @@ public final class Catalog {
     private Catalog(Map<String, EntityType> entitiesByName,
                     Map<String, Strategy> strategiesByName,
                     java.util.Set<String> zipCodeOnlyEnums,
-                    Map<String, String> strategyDefsByName) {
+                    Map<String, String> strategyDefsByName,
+                    Map<String, Predicate> predicatesByName,
+                    Map<String, Map<String, ConditionClass>> classesByPredicate) {
         this.entitiesByName = entitiesByName;
         this.strategiesByName = strategiesByName;
         this.zipCodeOnlyEnums = zipCodeOnlyEnums;
         this.strategyDefsByName = strategyDefsByName;
+        this.predicatesByName = predicatesByName;
+        this.classesByPredicate = classesByPredicate;
     }
 
     /** Loads the v1.0 catalog from JAR resources. */
@@ -137,12 +144,54 @@ public final class Catalog {
             }
         }
 
+        Map<String, Predicate> predicates = new LinkedHashMap<>();
+        Map<String, Map<String, ConditionClass>> classes = new LinkedHashMap<>();
+        try (InputStream in = open(prefix + "predicates.yaml")) {
+            Map<?, ?> root = mapper.readValue(in, Map.class);
+            for (Object item : (List<?>) root.get("predicates")) {
+                Map<?, ?> m = (Map<?, ?>) item;
+                Map<String, String> ops = new LinkedHashMap<>();
+                if (m.get("phileas_ops") instanceof Map<?, ?> rawOps) {
+                    rawOps.forEach((from, to) -> ops.put((String) from, (String) to));
+                }
+                Predicate p = new Predicate(
+                        (String) m.get("name"),
+                        strings(m.get("compare_ops")),
+                        (String) m.get("value_type"),
+                        (String) m.get("phileas_template"),
+                        Collections.unmodifiableMap(ops),
+                        strings(m.get("entities")),
+                        strings(m.get("class_ops")),
+                        (String) m.get("class_template")
+                );
+                predicates.put(p.name().toUpperCase(Locale.ROOT), p);
+            }
+            for (Object item : (List<?>) root.get("classes")) {
+                Map<?, ?> m = (Map<?, ?>) item;
+                ConditionClass c = new ConditionClass(
+                        (String) m.get("name"),
+                        (String) m.get("phileas_class"),
+                        strings(m.get("entities"))
+                );
+                classes.computeIfAbsent(((String) m.get("predicate")).toUpperCase(Locale.ROOT),
+                        k -> new LinkedHashMap<>()).put(c.name().toUpperCase(Locale.ROOT), c);
+            }
+        }
+
         return new Catalog(
                 Collections.unmodifiableMap(entities),
                 Collections.unmodifiableMap(strategies),
                 Collections.unmodifiableSet(zipCodeOnly),
-                Collections.unmodifiableMap(strategyDefs)
+                Collections.unmodifiableMap(strategyDefs),
+                Collections.unmodifiableMap(predicates),
+                Collections.unmodifiableMap(classes)
         );
+    }
+
+    /** A catalog list of strings, or an empty list when the key is absent. */
+    private static List<String> strings(Object raw) {
+        if (!(raw instanceof List<?> list)) return List.of();
+        return list.stream().map(String.class::cast).toList();
     }
 
     private static InputStream open(String resource) {
@@ -178,6 +227,19 @@ public final class Catalog {
     /** Every schema $def the catalog's strategies are validated against. */
     public java.util.Set<String> strategyDefs() {
         return new java.util.HashSet<>(strategyDefsByName.values());
+    }
+
+    /** Returns the predicate with the given (case-insensitive) name, or null if unknown. */
+    public Predicate getPredicate(String name) {
+        if (name == null) return null;
+        return predicatesByName.get(name.toUpperCase(Locale.ROOT));
+    }
+
+    /** Returns the class a predicate accepts under the given (case-insensitive) name, or null if unknown. */
+    public ConditionClass getConditionClass(String predicate, String name) {
+        if (predicate == null || name == null) return null;
+        return classesByPredicate.getOrDefault(predicate.toUpperCase(Locale.ROOT), Map.of())
+                .get(name.toUpperCase(Locale.ROOT));
     }
 
     /** Every Phileas strategy enum in the catalog. */
@@ -230,6 +292,23 @@ public final class Catalog {
             return null;
         }
     }
+
+    /**
+     * Catalog entry for a WHERE predicate. {@code valueType} is {@code number}, {@code integer}, or
+     * {@code string}. {@code entities} is empty when the predicate applies to every target, and
+     * {@code classOps} when it has no class test.
+     */
+    public record Predicate(String name, List<String> compareOps, String valueType, String phileasTemplate,
+                            Map<String, String> phileasOps, List<String> entities,
+                            List<String> classOps, String classTemplate) {
+        /** The operator emitted for a PhiSQL operator. */
+        public String phileasOp(String op) {
+            return phileasOps.getOrDefault(op, op);
+        }
+    }
+
+    /** A class that a predicate's class operators accept, and the entity types it applies to. */
+    public record ConditionClass(String name, String phileasClass, List<String> entities) {}
 
     /** A named argument allowed on a strategy. */
     public record StrategyArg(String name, String phileasField, String type, List<String> enumValues) {}
