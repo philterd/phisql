@@ -82,7 +82,8 @@ class ClassifierTest {
                 {"DEFINE GENERATER 'g' TYPE 'ollama' OPTIONS (timeoutMs = 1);", "DEFINE takes CLASSIFIER, DICTIONARY, GENERATOR"},
                 {"DEFINE CLASSIFIER 'd' TYPE 'decision-model' OPTIONS ('endpoint' = 'x', 'model' = 'm', timeoutMs = 1, bearerToken = 's3cr3t');", "Invalid classifier option 'bearerToken' on classifier 'd': must be env: and the name of an environment variable"},
                 {"DEFINE CLASSIFIER 'd' TYPE 'decision-model' OPTIONS ('endpoint' = 'x', 'model' = 'm', timeoutMs = 1, bearerToken = 'env:');", "Invalid classifier option 'bearerToken'"},
-                {"DEFINE CLASSIFIER 'd' TYPE 'decision-model' OPTIONS ('endpoint' = 'x', 'model' = 'm', timeoutMs = 1, bearerToken = 'env:TOKEN\\n');", "Invalid classifier option 'bearerToken'"}
+                {"DEFINE CLASSIFIER 'd' TYPE 'decision-model' OPTIONS ('endpoint' = 'x', 'model' = 'm', timeoutMs = 1, bearerToken = 'env:TOKEN\\n');", "Invalid classifier option 'bearerToken'"},
+                {"DEFINE CLASSIFIER 'd' TYPE 'decision-model' OPTIONS ('endpoint' = 'http://localhost:8000', 'model' = 'm', timeoutMs = 2000);\nREDACT STREET_ADDRESS WITH REDACT OPTIONS (classifications = [(classifier = 'd', question = 'Whose address is in double brackets?', answers = (residential = 'a home', organizational = 'a home', 'role-unknown' = 'cannot tell'))]);", "the answers for 'residential' and 'organizational' are the same"}
         };
         for (String[] c : cases) {
             Compiler.CompileException ex = assertThrows(Compiler.CompileException.class,

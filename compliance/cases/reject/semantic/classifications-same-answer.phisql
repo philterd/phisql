@@ -1,0 +1,2 @@
+DEFINE CLASSIFIER 'decider' TYPE 'decision-model' OPTIONS ('endpoint' = 'http://localhost:8000', 'model' = 'm', timeoutMs = 2000);
+REDACT STREET_ADDRESS WITH REDACT OPTIONS (classifications = [(classifier = 'decider', question = 'Whose address is in double brackets?', answers = (residential = 'a home', organizational = 'a home', 'role-unknown' = 'cannot tell'))]);

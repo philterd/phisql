@@ -1094,6 +1094,8 @@ public sealed class Compiler
         var classes = new List<string>(filter.Classes) { filter.Unknown };
         if (entry["answers"] is not JsonObject answers)
             throw new CompileException(invalid + "'answers' must be a setting list");
+        // The model's choice is the answer's text, so two classes with the same text could not be told apart.
+        var classOfText = new Dictionary<string, string>();
         foreach (KeyValuePair<string, JsonNode?> answer in answers)
         {
             if (!classes.Contains(answer.Key))
@@ -1101,6 +1103,11 @@ public sealed class Compiler
                     + "its classes are: " + string.Join(", ", classes));
             if (!IsNonEmptyString(answer.Value))
                 throw new CompileException(invalid + $"the answer for '{answer.Key}' must be a non-empty string");
+            string text = answer.Value!.GetValue<string>();
+            if (classOfText.TryGetValue(text, out string? other))
+                throw new CompileException(invalid + $"the answers for '{other}' and '{answer.Key}' are the same, "
+                    + "so the model's choice would not say which class it means");
+            classOfText[text] = answer.Key;
         }
         if (!answers.ContainsKey(filter.Unknown))
             throw new CompileException(invalid + $"answers must include '{filter.Unknown}'");

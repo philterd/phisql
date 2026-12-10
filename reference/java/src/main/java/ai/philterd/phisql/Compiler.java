@@ -1312,6 +1312,8 @@ public final class Compiler {
         if (!answers.isObject()) {
             throw new CompileException(invalid + "'answers' must be a setting list");
         }
+        // The model's choice is the answer's text, so two classes with the same text could not be told apart.
+        Map<String, String> classOfText = new java.util.HashMap<>();
         for (Map.Entry<String, JsonNode> answer : answers.properties()) {
             if (!classes.contains(answer.getKey())) {
                 throw new CompileException(invalid + "answers has a class '" + answer.getKey() + "' that "
@@ -1320,6 +1322,11 @@ public final class Compiler {
             if (!answer.getValue().isString() || answer.getValue().asString().isBlank()) {
                 throw new CompileException(invalid + "the answer for '" + answer.getKey()
                         + "' must be a non-empty string");
+            }
+            String other = classOfText.putIfAbsent(answer.getValue().asString(), answer.getKey());
+            if (other != null) {
+                throw new CompileException(invalid + "the answers for '" + other + "' and '" + answer.getKey()
+                        + "' are the same, so the model's choice would not say which class it means");
             }
         }
         if (!answers.has(filter.unknown())) {

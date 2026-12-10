@@ -93,6 +93,8 @@ def test_compiles_env_bearer_token():
      "Invalid classifier option 'bearerToken'"),
     ("DEFINE CLASSIFIER 'd' TYPE 'decision-model' OPTIONS ('endpoint' = 'x', 'model' = 'm', timeoutMs = 1, bearerToken = 'env:TOKEN\\n');",
      "Invalid classifier option 'bearerToken'"),
+    ("DEFINE CLASSIFIER 'd' TYPE 'decision-model' OPTIONS ('endpoint' = 'http://localhost:8000', 'model' = 'm', timeoutMs = 2000);\nREDACT STREET_ADDRESS WITH REDACT OPTIONS (classifications = [(classifier = 'd', question = 'Whose address is in double brackets?', answers = (residential = 'a home', organizational = 'a home', 'role-unknown' = 'cannot tell'))]);",
+     "the answers for 'residential' and 'organizational' are the same"),
 ])
 def test_rejects_invalid_classifiers(source, message):
     with pytest.raises(CompileException) as exc:

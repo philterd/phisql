@@ -547,12 +547,18 @@ class Compiler:
         answers = entry["answers"]
         if not isinstance(answers, dict):
             raise CompileException(invalid + "'answers' must be a setting list")
+        # The model's choice is the answer's text, so two classes with the same text could not be told apart.
+        class_of_text = {}
         for cls, text in answers.items():
             if cls not in classes:
                 raise CompileException(invalid + f"answers has a class '{cls}' that {field} does not have; "
                                        f"its classes are: {', '.join(classes)}")
             if not (isinstance(text, str) and text.strip()):
                 raise CompileException(invalid + f"the answer for '{cls}' must be a non-empty string")
+            if text in class_of_text:
+                raise CompileException(invalid + f"the answers for '{class_of_text[text]}' and '{cls}' are the same, "
+                                       "so the model's choice would not say which class it means")
+            class_of_text[text] = cls
         if unknown not in answers:
             raise CompileException(invalid + f"answers must include '{unknown}'")
         if len(answers) < 2:

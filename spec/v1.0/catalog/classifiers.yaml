@@ -97,7 +97,8 @@ errors:
       classifications that are not a list of exactly one entry, or an entry
       with an unsupported or missing key, an unknown mode, an empty question,
       an answer class the filter does not have, answers without the unknown
-      class or with no other class, an empty answer, a threshold for a class
+      class or with no other class, an empty answer, two classes with the same
+      answer (the model's choice could not say which), a threshold for a class
       not in answers or for the unknown class, or a threshold that is not a
       number from 0 to 1.
     message: "Invalid classifications"

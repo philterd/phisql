@@ -91,6 +91,8 @@ public class ClassifierTests
         "Invalid classifier option 'bearerToken'")]
     [InlineData("DEFINE CLASSIFIER 'd' TYPE 'decision-model' OPTIONS ('endpoint' = 'x', 'model' = 'm', timeoutMs = 1, bearerToken = 'env:TOKEN\\n');",
         "Invalid classifier option 'bearerToken'")]
+    [InlineData("DEFINE CLASSIFIER 'd' TYPE 'decision-model' OPTIONS ('endpoint' = 'http://localhost:8000', 'model' = 'm', timeoutMs = 2000);\nREDACT STREET_ADDRESS WITH REDACT OPTIONS (classifications = [(classifier = 'd', question = 'Whose address is in double brackets?', answers = (residential = 'a home', organizational = 'a home', 'role-unknown' = 'cannot tell'))]);",
+        "the answers for 'residential' and 'organizational' are the same")]
     public void RejectsInvalidClassifiers(string source, string message)
     {
         var ex = Assert.Throws<CompileException>(() => new Compiler().Compile(source));
