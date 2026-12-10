@@ -1526,7 +1526,7 @@ public final class Compiler {
     static final String PAREN_WARNING = "WHERE uses parentheses, which only phileas-python evaluates today; "
             + "the Java and .NET Phileas runtimes do not support them yet (RFC #15).";
     static final String CLASS_WARNING = "WHERE uses TOKEN IS, which only the Java Phileas runtime evaluates today; "
-            + "phileas-python fails on it, and phileas-dotnet never matches IS and always matches IS NOT.";
+            + "the Python and .NET Phileas runtimes do not support it yet.";
 
     /** Warns once per document for each WHERE construct not every runtime supports. */
     private static List<String> conditionWarnings(PhiSQLParser.DocumentContext document) {

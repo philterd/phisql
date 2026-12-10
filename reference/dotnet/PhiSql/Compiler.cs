@@ -1247,7 +1247,7 @@ public sealed class Compiler
     public const string ParenWarning = "WHERE uses parentheses, which only phileas-python evaluates today; "
         + "the Java and .NET Phileas runtimes do not support them yet (RFC #15).";
     public const string ClassWarning = "WHERE uses TOKEN IS, which only the Java Phileas runtime evaluates today; "
-        + "phileas-python fails on it, and phileas-dotnet never matches IS and always matches IS NOT.";
+        + "the Python and .NET Phileas runtimes do not support it yet.";
 
     /// <summary>
     /// Warns about each strategy argument passed through under a name that is not a
