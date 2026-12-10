@@ -20,6 +20,10 @@ As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): ad
 - **`spec/v1.3.0/examples/address-classes`** example pair; the `accept/predicates/token-is-residential`, `token-is-not-organizational`, `token-is-role-unknown`, and `class-cues` conformance cases; and the `reject/semantic/predicate-address-class-on-date`, `predicate-date-class-on-address`, `predicate-class-minor`, and `predicate-class-adult` cases.
 - **`spec/v1.3.0/examples/where-predicates`** example pair; 16 `accept/predicates` conformance cases and `accept/policy/token`; and 17 `reject/semantic/predicate-*` cases.
 
+### Changed
+
+- **The compilers warn when `SHIFT` has no offset** ([#115](https://github.com/philterd/phisql/pull/115)). `REDACT DATE WITH SHIFT;` compiles to a shift of zero days, which every Phileas runtime applies by writing the same date back, so dates such as a date of birth stay in the text. The same holds for `SHIFT(days=0)`, `SHIFT(random=FALSE)`, and a misspelled offset such as `SHIFT(day=30)`. The `SHIFT` entry in `strategies.yaml` now says so, and that a compiler warns. The reference compilers add the warning; no output changes.
+
 ## [1.7.0] - 2026-12-07
 
 Keyed pseudonymization: the keyed hash strategy `HMAC_SHA256`, with a token template and a filter type for column rules, and the keyed date shift, which moves one subject's dates by the same offset in every document. These are additions to schema `1.4.0`, edited in place, so every policy valid against it before still validates. `SHIFT` also takes `scope` for a random shift kept per context, with no schema change.
