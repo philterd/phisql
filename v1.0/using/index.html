@@ -2696,6 +2696,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../examples/where-predicates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    where-predicates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../examples/zip-safe-harbor/" class="md-nav__link">
         
   
@@ -2974,6 +3002,11 @@ code. From code, read them from the compile result: <code>result.warnings()</cod
 <code>result.Warnings</code> in .NET. The list is empty when there are none.</p>
 <p>If you apply the policy with the Java or .NET runtime, rewrite the condition without <code>OR</code>
 or parentheses, for example as separate statements with their own <code>WHERE</code> clauses.</p>
+<p>The compilers also warn about <code>TOKEN IS</code> and <code>TOKEN IS NOT</code>, such as <code>REDACT DATE WITH
+TRUNCATE_TO_YEAR WHERE TOKEN IS BIRTHDATE;</code>. Only the Java runtime evaluates them today.
+With phileas-python, filtering fails when the condition is evaluated. With phileas-dotnet,
+<code>IS</code> is never satisfied and <code>IS NOT</code> always is, so a date can be left unchanged or get a
+different strategy than the policy says.</p>
 <p>A strategy argument the catalog does not define is passed through to the strategy object
 under its own name, so any property of the strategy in the redaction policy schema can be
 set, such as <code>MAP_REPLACE(mappings = (...))</code>. When the name is not a property of that

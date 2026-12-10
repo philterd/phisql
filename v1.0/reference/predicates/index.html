@@ -612,6 +612,50 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#population" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POPULATION
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TOKEN
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CONTEXT
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Classes
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2615,6 +2659,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/where-predicates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    where-predicates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/zip-safe-harbor/" class="md-nav__link">
         
   
@@ -2688,6 +2760,50 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#population" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POPULATION
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TOKEN
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CONTEXT
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Classes
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2720,6 +2836,80 @@ in Phileas JSON.</p>
 <li><strong>Compiles to:</strong> <code>confidence {op} {value}</code></li>
 <li><strong><code>=</code> compiles to:</strong> <code>==</code></li>
 </ul>
+<h2 id="population">POPULATION<a class="headerlink" href="#population" title="Permanent link">&para;</a></h2>
+<p>Limits the strategy to ZIP codes whose census population, as looked up by
+the Phileas runtime, meets the comparison. The value is a whole number.
+A ZIP code with no population in the runtime's data does not satisfy the
+condition. Applies only to <code>ZIP_CODE</code>.</p>
+<ul>
+<li><strong>Comparison operators:</strong> <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>=</code>, <code>!=</code></li>
+<li><strong>Value type:</strong> integer</li>
+<li><strong>Applies to:</strong> <code>ZIP_CODE</code></li>
+<li><strong>Compiles to:</strong> <code>population {op} {value}</code></li>
+<li><strong><code>=</code> compiles to:</strong> <code>==</code></li>
+</ul>
+<h2 id="token">TOKEN<a class="headerlink" href="#token" title="Permanent link">&para;</a></h2>
+<p>Tests the detected text. <code>=</code>, <code>!=</code>, and <code>STARTSWITH</code> compare it with a
+string. <code>IS</code> and <code>IS NOT</code> test its class, written without quotes, as in
+<code>WHERE TOKEN IS BIRTHDATE</code>; see Classes for the classes and the entities
+each applies to. Whether <code>=</code>, <code>!=</code>, and <code>STARTSWITH</code> ignore case depends
+on the runtime.</p>
+<p>Only the Java Phileas runtime evaluates <code>IS</code> and <code>IS NOT</code> today. With
+phileas-python, filtering fails when the condition is evaluated
+(philterd/phileas-python#90), and phileas-dotnet compares the text with
+the class name, so <code>IS</code> is never satisfied and <code>IS NOT</code> always is
+(philterd/phileas-dotnet#137). The compilers warn when they are used.</p>
+<ul>
+<li><strong>Comparison operators:</strong> <code>=</code>, <code>!=</code>, <code>STARTSWITH</code></li>
+<li><strong>Value type:</strong> string</li>
+<li><strong>Compiles to:</strong> <code>token {op} "{value}"</code></li>
+<li><strong>Class operators:</strong> <code>IS</code>, <code>IS NOT</code></li>
+<li><strong>A class test compiles to:</strong> <code>token {op} "{class}"</code></li>
+<li><strong><code>=</code> compiles to:</strong> <code>==</code></li>
+<li><strong><code>STARTSWITH</code> compiles to:</strong> <code>startswith</code></li>
+<li><strong><code>IS</code> compiles to:</strong> <code>is</code></li>
+<li><strong><code>IS NOT</code> compiles to:</strong> <code>is not</code></li>
+</ul>
+<h2 id="context">CONTEXT<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
+<p>Limits the strategy by the name of the context the text is filtered in.
+Whether the comparison ignores case depends on the runtime.</p>
+<ul>
+<li><strong>Comparison operators:</strong> <code>=</code>, <code>!=</code></li>
+<li><strong>Value type:</strong> string</li>
+<li><strong>Compiles to:</strong> <code>context {op} "{value}"</code></li>
+<li><strong><code>=</code> compiles to:</strong> <code>==</code></li>
+</ul>
+<h2 id="classes">Classes<a class="headerlink" href="#classes" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Predicate</th>
+<th>Applies to</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BIRTHDATE</code></td>
+<td><code>TOKEN</code></td>
+<td><code>DATE</code></td>
+<td>A date the runtime identifies as a date of birth.</td>
+</tr>
+<tr>
+<td><code>DEATHDATE</code></td>
+<td><code>TOKEN</code></td>
+<td><code>DATE</code></td>
+<td>A date the runtime identifies as a date of death.</td>
+</tr>
+<tr>
+<td><code>BIRTHDATE OR DEATHDATE</code></td>
+<td><code>TOKEN</code></td>
+<td><code>DATE</code></td>
+<td>A date of birth or a date of death. <code>IS NOT</code> excludes both. This is one class, so it is evaluated by the Java runtime, which does not support <code>OR</code> between predicates.</td>
+</tr>
+</tbody>
+</table>
 
 
 
