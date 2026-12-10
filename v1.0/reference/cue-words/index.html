@@ -702,6 +702,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#changing-the-cue-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changing the cue words
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-the-class-is-decided" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2222,6 +2233,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/address-classes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    address-classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/canada-sin/" class="md-nav__link">
         
   
@@ -2889,6 +2928,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#changing-the-cue-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changing the cue words
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-the-class-is-decided" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2932,7 +2982,7 @@
 <p>A condition such as <code>token is "birthdate"</code> tests the class of a detected value. The class is decided by cue words near the value. This page lists every default cue word and how it is matched. The defaults are in English.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The date classes are available in PhiSQL and in Phileas Java. No Phileas runtime has the address classes yet, and the PhiSQL compilers reject them (<a href="https://github.com/philterd/phisql/issues/50">#50</a>).</p>
+<p>No Phileas runtime supports the address classes or <code>classCues</code> yet (<a href="https://github.com/philterd/phileas/issues/395">phileas#395</a>).</p>
 </div>
 <p>Cue words are a heuristic. A value with no cue near it, or with a misleading one, is put in the wrong class, so check the results on your own documents.</p>
 <h2 id="classes">Classes<a class="headerlink" href="#classes" title="Permanent link">&para;</a></h2>
@@ -3006,6 +3056,16 @@
 <li><strong>Filters:</strong> <code>streetAddress</code>, <code>zipCode</code></li>
 <li><strong>Given when:</strong> no other class for the filter applies</li>
 </ul>
+<h2 id="changing-the-cue-words">Changing the cue words<a class="headerlink" href="#changing-the-cue-words" title="Permanent link">&para;</a></h2>
+<p>The <code>date</code> and <code>streetAddress</code> filters take <code>classCues</code>, which sets cue words per class. <code>cueWords</code> adds to the defaults. <code>defaultCueWords = false</code> turns the defaults off and needs at least one entry in <code>cueWords</code>. To remove one default, turn them off and list the ones to keep. This keeps only <code>LLP</code> and adds <code>chambers</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">STREET_ADDRESS</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">REDACT</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">TOKEN</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="n">ORGANIZATIONAL</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="k">OPTIONS</span><span class="w"> </span><span class="p">(</span><span class="n">classCues</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">organizational</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">cueWords</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'LLP'</span><span class="p">,</span><span class="w"> </span><span class="s1">'chambers'</span><span class="p">],</span><span class="w"> </span><span class="n">defaultCueWords</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">FALSE</span><span class="p">)));</span>
+</code></pre></div>
+<p>Each cue word must contain a letter or a digit. They match as whole words, including those for dates, so <code>born</code> in <code>cueWords</code> does not match <code>newborn</code> as the default does. They are text only, so the defaults that include a name or a number, such as <code>Bar No.</code> and a number, cannot be listed and stay off when the defaults are. <code>zipCode</code> has no <code>classCues</code>, because a ZIP code takes its street address's class.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>A policy that leaves <code>organizational</code> addresses in the text also leaves in any home address that comes directly after one of its cue words. Each cue word you add for <code>organizational</code> makes that more likely.</p>
+</div>
 <h2 id="how-the-class-is-decided">How the class is decided<a class="headerlink" href="#how-the-class-is-decided" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Dates:</strong> each class is decided on its own, so a date can be both a <code>birthdate</code> and a <code>deathdate</code>, or neither.</li>

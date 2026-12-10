@@ -2183,6 +2183,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/address-classes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    address-classes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/canada-sin/" class="md-nav__link">
         
   
@@ -2887,7 +2915,7 @@ Python and .NET runtimes do not support them yet
 (philterd/phileas-python#90, philterd/phileas-dotnet#137). Do not use
 them with phileas-dotnet 1.8.0 or earlier: the policy loads, but <code>IS</code>
 never matches and <code>IS NOT</code> always does. The compilers warn when they are
-used.</p>
+used. No runtime supports the address classes yet (philterd/phileas#395).</p>
 <ul>
 <li><strong>Comparison operators:</strong> <code>=</code>, <code>!=</code>, <code>STARTSWITH</code></li>
 <li><strong>Value type:</strong> string</li>
@@ -2937,6 +2965,24 @@ Whether the comparison ignores case depends on the runtime.</p>
 <td><code>TOKEN</code></td>
 <td><code>DATE</code></td>
 <td>A date of birth or a date of death. <code>IS NOT</code> excludes both. This is one class, so it is evaluated by the Java runtime, which does not support <code>OR</code> between predicates.</td>
+</tr>
+<tr>
+<td><code>RESIDENTIAL</code></td>
+<td><code>TOKEN</code></td>
+<td><code>STREET_ADDRESS</code>, <code>ZIP_CODE</code></td>
+<td>An address with a cue that someone lives there, such as "resides at". Most home addresses have no such cue, so do not use this class alone to find them.</td>
+</tr>
+<tr>
+<td><code>ORGANIZATIONAL</code></td>
+<td><code>TOKEN</code></td>
+<td><code>STREET_ADDRESS</code>, <code>ZIP_CODE</code></td>
+<td>The address of a business, such as a law firm. To leave these in the text, redact <code>WHERE TOKEN IS NOT ORGANIZATIONAL</code>.</td>
+</tr>
+<tr>
+<td><code>ROLE_UNKNOWN</code></td>
+<td><code>TOKEN</code></td>
+<td><code>STREET_ADDRESS</code>, <code>ZIP_CODE</code></td>
+<td>An address with no cue that says which of the two it is.</td>
 </tr>
 </tbody>
 </table>
