@@ -192,6 +192,9 @@ public final class Compiler {
         }
         warnings.addAll(conditionWarnings(document));
         warnings.addAll(passthroughWarnings(document));
+        if (hasShiftWithoutOffset(policyJson)) {
+            warnings.add(SHIFT_WITHOUT_OFFSET_WARNING);
+        }
         if (policyJson.has("classifiers")) {
             warnings.add(CLASSIFIER_WARNING);
         }
@@ -545,6 +548,31 @@ public final class Compiler {
                 }
             }
         }
+    }
+
+    static final String SHIFT_WITHOUT_OFFSET_WARNING = "SHIFT has no offset, so the dates it applies to are left "
+            + "unchanged; give it days, months, or years, random=TRUE, or a key with filter or classification.";
+
+    /**
+     * Whether a date strategy is a SHIFT by zero days: not random, with no key,
+     * and with days, months, and years each absent or 0. Every Phileas runtime
+     * applies it and writes the same date back, so the date stays in the text.
+     */
+    private static boolean hasShiftWithoutOffset(ObjectNode policyJson) {
+        for (JsonNode strategy : policyJson.path("identifiers").path("date").path("dateFilterStrategies")) {
+            if ("SHIFT".equals(strategy.path("strategy").asText(null)) && !strategy.has("shiftKey")
+                    && !strategy.path("shiftRandom").asBoolean(false)
+                    && isAbsentOrZero(strategy.path("shiftDays"))
+                    && isAbsentOrZero(strategy.path("shiftMonths"))
+                    && isAbsentOrZero(strategy.path("shiftYears"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isAbsentOrZero(JsonNode node) {
+        return node.isMissingNode() || (node.isNumber() && node.asDouble() == 0);
     }
 
     /**

@@ -148,7 +148,9 @@ strategies:
       be redacted by the policy, and the classification named must be a
       custom identifier the policy defines. scope keeps one random shift per
       document or per context (replacementScope in the schema) and needs
-      random=TRUE. DATE entities only.
+      random=TRUE. Without random=TRUE, a key, or a nonzero days, months, or
+      years, the shift is zero days and dates are left unchanged, so a
+      compiler warns. DATE entities only.
     args:
       - name: days
         phileas_field: shiftDays

@@ -194,6 +194,8 @@ class Compiler:
         warnings = [f"{skipped} was skipped: {DISCOVERY_WARNING}" for skipped in skipped_discovery]
         warnings.extend(_condition_warnings(document))
         warnings.extend(self._passthrough_warnings(document))
+        if _has_shift_without_offset(policy_json):
+            warnings.append(SHIFT_WITHOUT_OFFSET_WARNING)
         if "classifiers" in policy_json:
             warnings.append(CLASSIFIER_WARNING)
         return CompileResult(policy_name, description, policy_json, warnings)
@@ -1158,6 +1160,24 @@ def _validate_shift_keys(policy_json: dict) -> None:
                 for i in identifiers.get("identifiers") or []):
             raise CompileException(
                 f"SHIFT classification '{shift_key['classification']}' is not a custom identifier the policy defines")
+
+
+SHIFT_WITHOUT_OFFSET_WARNING = (
+    "SHIFT has no offset, so the dates it applies to are left unchanged; give it days, "
+    "months, or years, random=TRUE, or a key with filter or classification.")
+
+
+def _has_shift_without_offset(policy_json: dict) -> bool:
+    """Whether a date strategy is a SHIFT by zero days: not random, with no key, and
+    with days, months, and years each absent or 0. Every Phileas runtime applies it
+    and writes the same date back, so the date stays in the text."""
+    date = (policy_json.get("identifiers") or {}).get("date")
+    strategies = date.get("dateFilterStrategies") if isinstance(date, dict) else None
+    return any(
+        isinstance(strategy, dict) and strategy.get("strategy") == "SHIFT"
+        and "shiftKey" not in strategy and strategy.get("shiftRandom") is not True
+        and all(strategy.get(field, 0) == 0 for field in ("shiftDays", "shiftMonths", "shiftYears"))
+        for strategy in strategies or [])
 
 
 # Schema objects whose keys are user-chosen names (a mapping's detected values, a
