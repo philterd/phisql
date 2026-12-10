@@ -11,8 +11,8 @@
 # in the release notes. Adding a cue that can leave more text unredacted, such as
 # one for `organizational`, needs an RFC.
 #
-# Status: Added for RFC phisql#50. Phileas Java has the date classes. No runtime
-# has the address classes yet (philterd/phileas#395).
+# Status: Added for RFC phisql#50. Phileas Java has the date classes, and the
+# address classes from 4.7.0 (philterd/phileas#395).
 #
 # Schema:
 #   version   : PhiSQL spec version this catalog targets.
