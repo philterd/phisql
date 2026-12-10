@@ -24,8 +24,8 @@ These checks run, in order:
    a dedicated clause, or an explicit mechanism) or recorded as a deferral.
 7. The validator catalog lists the same names as the schema's enum.
 8. The predicate catalog's entities, operators, and classes resolve.
-9. The classifier cue catalog is consistent, its filters exist in the schema, and
-   it covers every class in the predicate catalog.
+9. The classifier cue catalog is consistent, and lists the same classes for the
+   same filters as the predicate catalog and the schema's classCues.
 
 CI runs this script on every push and pull request. PRs that break the
 relationship with the Phileas schema or the findings catalog fail here.
@@ -123,7 +123,7 @@ FIELD_PASSTHROUGH_CONTAINERS = {
     "filterCustomDictionary", "filterSection", "filterIdentifier", "filterPhEye",
     "baseFilterStrategy", "dateFilterStrategy", "zipCodeFilterStrategy",
     "splitting", "pdf", "postFilters", "analysis", "review", "email", "word", "excel", "csv", "boundingBox",
-    "tabular", "tabularSheet", "tabularColumn", "columnStrategy",
+    "classCueWords", "tabular", "tabularSheet", "tabularColumn", "columnStrategy",
     "ignored", "ignoredPattern", "phEyeConfiguration",
     # A generator's leaves are reachable by name through DEFINE GENERATOR's
     # OPTIONS ( ... ) passthrough (with `type` also set by the dedicated TYPE clause).
@@ -223,11 +223,40 @@ def check_predicates_catalog() -> list[str]:
 
 def check_classifier_cues(schema: dict) -> list[str]:
     """The cue catalog against the schema's filters and the predicate catalog's classes."""
-    return classifier_cue_errors(
-        load_yaml(SPEC_DIR / "catalog" / "classifier-cues.yaml"),
-        load_yaml(SPEC_DIR / "catalog" / "predicates.yaml"),
-        set(schema["$defs"]["identifiers"]["properties"]),
+    catalog = load_yaml(SPEC_DIR / "catalog" / "classifier-cues.yaml")
+    predicates = load_yaml(SPEC_DIR / "catalog" / "predicates.yaml")
+    entities = load_yaml(SPEC_DIR / "catalog" / "entity-types.yaml")["entities"]
+    return (
+        classifier_cue_errors(catalog, predicates, set(schema["$defs"]["identifiers"]["properties"]))
+        + class_filter_errors(catalog, predicates, {e["name"]: e["phileas_field"] for e in entities}, schema)
     )
+
+
+def class_filter_errors(catalog: dict, predicates: dict, fields: dict[str, str], schema: dict) -> list[str]:
+    """Each class whose filters differ between the cue catalog, the predicate catalog, and classCues."""
+    errors = []
+    by_class = {c["phileas_class"]: c for c in predicates["classes"]}
+    settable: dict[str, set[str]] = {}
+    for c in catalog["classes"]:
+        where = f"classifier-cues.yaml: class {c['name']}"
+        entry = by_class.get(c["name"])
+        if entry is None:
+            errors.append(f"{where}: not in predicates.yaml")
+        elif {fields.get(e) for e in entry["entities"]} != set(c["filters"]):
+            errors.append(f"{where}: filters {c['filters']} do not match the entities {entry['entities']} in predicates.yaml")
+        if not c.get("default"):
+            for f in c["filters"]:
+                settable.setdefault(f, set()).add(c["name"])
+    # A ZIP code takes its street address's class, so it has no cue words of its own.
+    settable.pop("zipCode", None)
+
+    for name, node in schema["$defs"]["identifiers"]["properties"].items():
+        cues = _leaf_fields(schema, node.get("$ref", "").split("/")[-1]).get("classCues")
+        in_schema = set(cues["properties"]) if cues else set()
+        if in_schema != settable.get(name, set()):
+            errors.append(f"schema: classCues of '{name}' lists {sorted(in_schema)}, "
+                          f"but classifier-cues.yaml has {sorted(settable.get(name, set()))}")
+    return errors
 
 
 def classifier_cue_errors(catalog: dict, predicates: dict, filters: set[str]) -> list[str]:
@@ -271,8 +300,8 @@ def classifier_cue_errors(catalog: dict, predicates: dict, filters: set[str]) ->
         seen: set[tuple[str, Any]] = set()
         for cue in c.get("cues") or []:
             phrase, then = (cue.get("phrase"), cue.get("then")) if isinstance(cue, dict) else (cue, None)
-            if not isinstance(phrase, str) or not phrase.strip():
-                errors.append(f"{where}: a cue is not text: {cue!r}")
+            if not isinstance(phrase, str) or not any(ch.isalnum() for ch in phrase):
+                errors.append(f"{where}: a cue has no letter or digit: {cue!r}")
                 continue
             if isinstance(cue, dict) and (set(cue) != {"phrase", "then"} or then not in ("number", "name")):
                 errors.append(f"{where}: cue '{phrase}' needs `then: number` or `then: name`")

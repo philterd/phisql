@@ -32,6 +32,7 @@ The redaction policy schema under [`schema/`](schema/) is the canonical contract
 - **Adds, removes, or modifies the redaction policy schema** under `schema/`: a new entity type, strategy, field, constraint, or enum value. This changes the contract itself; the catalog, grammar, and reference implementation follow from it. A backward-incompatible schema change is a new schema version (a new `schema/<version>/` directory).
 - Adds, removes, or modifies grammar productions in `spec/v1.0/grammar/PhiSQL.g4` or `PhiSQL.ebnf`.
 - Changes the catalog files in `spec/v1.0/catalog/` in a way that alters what a conforming compiler must accept or reject (adding an entity type, changing a strategy's allowed arguments, reserving a new keyword).
+- Adds a default cue word that can leave more text unredacted, such as one for `organizational`, or changes how cue words are matched, in `spec/v1.0/catalog/classifier-cues.yaml`. See [Changing the default cue words](#changing-the-default-cue-words).
 - Changes how PhiSQL compiles to Phileas JSON (the compile contract documented under `catalog/`).
 - Introduces a new statement, clause, or predicate form.
 - Defers, retires, or renames an existing language feature.
@@ -59,6 +60,17 @@ The schema under [`schema/`](schema/) is the source of truth for the policy cont
 3. **Account for the runtime.** The schema must not declare anything the Phileas runtime does not implement. Phileas downloads the published schema and embeds it, and a conformance test there fails the build if the schema and the engine drift apart, so a schema addition is complete only once Phileas implements it.
 
 The canonical source is `schema/` in this repository. The copy published at `https://philterd.ai/schemas/redaction-policy/<version>/schema.json` is kept in sync with it; do not edit the published copy directly.
+
+## Changing the default cue words
+
+The default cue words in `spec/v1.0/catalog/classifier-cues.yaml` decide the class of a date or an address, so a change to them changes what existing policies redact.
+
+1. **Decide whether it needs an RFC.** Adding a cue word that can leave more text unredacted does, as does any change to the matching rules. For any other change, explain in the pull request what it redacts that was not redacted before, and what it no longer redacts.
+2. **Measure it.** Report how many values change class on documents that were not used to choose the cue word, and how many home addresses become `organizational`. Use synthetic documents, never real personal data.
+3. **Announce it.** List every added, removed, or changed cue word under **Changed** in `RELEASE_NOTES.md`, as a change to redaction results.
+4. **Update the runtimes.** Each Phileas runtime ships its own copy of the cue words, and a test there fails when the copy differs from the catalog. Policies redact differently only after a runtime takes the change, so its release notes list it too.
+
+Users do not need a new default to use a different cue word: a policy can set its own in `classCues`.
 
 ## How to open an RFC
 

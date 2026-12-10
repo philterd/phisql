@@ -1,0 +1,20 @@
+{
+  "identifiers": {
+    "streetAddress": {
+      "streetAddressFilterStrategies": [
+        {
+          "strategy": "REDACT",
+          "condition": "token is not \"organizational\""
+        }
+      ]
+    },
+    "zipCode": {
+      "zipCodeFilterStrategies": [
+        {
+          "strategy": "REDACT",
+          "condition": "token is not \"organizational\""
+        }
+      ]
+    }
+  }
+}

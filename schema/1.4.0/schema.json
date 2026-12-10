@@ -1061,6 +1061,39 @@
         }
       }
     },
+    "classCueWords": {
+      "description": "The cue words for one class of a filter's classCues. They match case-insensitively as whole words, ignoring punctuation, and a multi-word cue word matches as a phrase.",
+      "type": "object",
+      "properties": {
+        "cueWords": {
+          "description": "Cue words for this class. They are added to the class's default cue words unless defaultCueWords is false. Each must contain a letter or a digit.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "defaultCueWords": {
+          "description": "Whether the class's default cue words are used along with cueWords. false is only allowed with at least one entry in cueWords. To remove one default cue word, set this to false and list the ones to keep. A default that includes a name or a number, such as 'Law Offices of' and a name, cannot be listed, so it stays off.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "defaultCueWords": { "const": false }
+        },
+        "required": ["defaultCueWords"]
+      },
+      "then": {
+        "required": ["cueWords"],
+        "properties": {
+          "cueWords": { "minItems": 1 }
+        }
+      }
+    },
     "baseFilterStrategy": {
       "description": "Common properties for all filter strategies.",
       "type": "object",
@@ -1133,7 +1166,7 @@
           "default": "LEADING"
         },
         "condition": {
-          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Supports fields: token, context, confidence, population. Operators: startswith, ==, !=, >, <, >=, <=, is, is not. Multiple conditions joined with and. Example: 'confidence > 0.9', 'confidence > 0.5 and confidence < 0.9', 'token startswith \"5\"', 'population < 4500', 'token is birthdate'.",
+          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Supports fields: token, context, confidence, population. Operators: startswith, ==, !=, >, <, >=, <=, is, is not. Multiple conditions joined with and. Example: 'confidence > 0.9', 'confidence > 0.5 and confidence < 0.9', 'token startswith \"5\"', 'population < 4500'. Street address and ZIP code filters also support a class in double quotes: 'token is \"residential\"', 'token is \"organizational\"', 'token is \"role-unknown\"', and 'is not' with each. An address with no cue word is role-unknown, so a policy should redact with 'token is not \"organizational\"' rather than 'token is \"residential\"'. The default cue words are in spec/v1.0/catalog/classifier-cues.yaml. A class on any other filter is a policy load error.",
           "type": "string"
         },
         "salt": {
@@ -1347,7 +1380,7 @@
           "default": "LEADING"
         },
         "condition": {
-          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Supports fields: token, context, confidence, population. Operators: startswith, ==, !=, >, <, >=, <=, is, is not. Multiple conditions joined with and. Example: 'confidence > 0.9', 'confidence > 0.5 and confidence < 0.9', 'token startswith \"5\"', 'population < 4500', 'token is birthdate'.",
+          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Supports fields: token, context, confidence, population. Operators: startswith, ==, !=, >, <, >=, <=, is, is not. Multiple conditions joined with and. Example: 'confidence > 0.9', 'confidence > 0.5 and confidence < 0.9', 'token startswith \"5\"', 'population < 4500'. Street address and ZIP code filters also support a class in double quotes: 'token is \"residential\"', 'token is \"organizational\"', 'token is \"role-unknown\"', and 'is not' with each. An address with no cue word is role-unknown, so a policy should redact with 'token is not \"organizational\"' rather than 'token is \"residential\"'. The default cue words are in spec/v1.0/catalog/classifier-cues.yaml. A class on any other filter is a policy load error.",
           "type": "string"
         },
         "salt": {
@@ -1561,7 +1594,7 @@
           "default": "LEADING"
         },
         "condition": {
-          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Date filters support: 'token is birthdate', 'token is deathdate', 'token is birthdate or deathdate'.",
+          "description": "Conditional expression that must be satisfied for this strategy to apply. If every strategy on a filter has a condition and none is satisfied, the value is left unchanged. Date filters also support a class in double quotes: 'token is \"birthdate\"', 'token is \"deathdate\"', 'token is \"birthdate or deathdate\"', and 'is not' with each. The default cue words are in spec/v1.0/catalog/classifier-cues.yaml. Any other class is a policy load error.",
           "type": "string"
         },
         "salt": {
@@ -2130,6 +2163,15 @@
           "description": "Only detect strings that parse as valid calendar dates.",
           "type": "boolean",
           "default": false
+        },
+        "classCues": {
+          "description": "Cue words that decide whether a date is a birthdate or a deathdate, per class. Cue words added here match as whole words.",
+          "type": "object",
+          "properties": {
+            "birthdate": { "$ref": "#/$defs/classCueWords" },
+            "deathdate": { "$ref": "#/$defs/classCueWords" }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -2917,6 +2959,15 @@
           "items": {
             "$ref": "#/$defs/baseFilterStrategy"
           }
+        },
+        "classCues": {
+          "description": "Cue words that decide whether an address is residential or organizational, per class. A ZIP code takes the class of the street address before it, so these apply to ZIP codes too. An organizational cue word counts only directly before the address. Adding one can leave home addresses unredacted.",
+          "type": "object",
+          "properties": {
+            "residential": { "$ref": "#/$defs/classCueWords" },
+            "organizational": { "$ref": "#/$defs/classCueWords" }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

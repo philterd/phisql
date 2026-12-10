@@ -27,7 +27,10 @@ import validate_spec  # noqa: E402
 
 CATALOG = validate_spec.load_yaml(validate_spec.SPEC_DIR / "catalog" / "classifier-cues.yaml")
 PREDICATES = validate_spec.load_yaml(validate_spec.SPEC_DIR / "catalog" / "predicates.yaml")
-FILTERS = set(validate_spec.load_schema()["$defs"]["identifiers"]["properties"])
+SCHEMA = validate_spec.load_schema()
+FILTERS = set(SCHEMA["$defs"]["identifiers"]["properties"])
+FIELDS = {e["name"]: e["phileas_field"] for e in validate_spec.load_yaml(
+    validate_spec.SPEC_DIR / "catalog" / "entity-types.yaml")["entities"]}
 
 
 def by_name(catalog, name):
@@ -45,7 +48,8 @@ def test_catalog_is_valid():
     (lambda c: by_name(c, "organizational").update(cues=[]), "no cues"),
     (lambda c: by_name(c, "organizational")["cues"].append("llp"), "cue 'llp' is listed twice"),
     (lambda c: by_name(c, "organizational")["cues"].append({"phrase": "SBN", "then": "digits"}), "cue 'SBN' needs"),
-    (lambda c: by_name(c, "residential")["cues"].append(12), "a cue is not text: 12"),
+    (lambda c: by_name(c, "residential")["cues"].append(12), "a cue has no letter or digit: 12"),
+    (lambda c: by_name(c, "residential")["cues"].append("#"), "a cue has no letter or digit: '#'"),
     (lambda c: by_name(c, "birthdate")["cues"].append("D.O.B."), "substring cue 'D.O.B.'"),
     (lambda c: by_name(c, "residential").update(match_position="window"), "unknown keys ['match_position']"),
     (lambda c: by_name(c, "role-unknown").update(cues=["x"]), "a default class has no"),
@@ -59,3 +63,47 @@ def test_mistake_is_reported(change, message):
     change(catalog)
     errors = validate_spec.classifier_cue_errors(catalog, PREDICATES, FILTERS)
     assert any(message in e for e in errors), errors
+
+
+def test_filters_agree_across_catalogs_and_schema():
+    assert validate_spec.class_filter_errors(CATALOG, PREDICATES, FIELDS, SCHEMA) == []
+
+
+def test_class_missing_from_the_predicate_catalog_is_reported():
+    predicates = copy.deepcopy(PREDICATES)
+    predicates["classes"] = [c for c in predicates["classes"] if c["name"] != "ROLE_UNKNOWN"]
+    errors = validate_spec.class_filter_errors(CATALOG, predicates, FIELDS, SCHEMA)
+    assert errors == ["classifier-cues.yaml: class role-unknown: not in predicates.yaml"]
+
+
+def test_class_on_different_filters_is_reported():
+    predicates = copy.deepcopy(PREDICATES)
+    next(c for c in predicates["classes"] if c["name"] == "RESIDENTIAL")["entities"] = ["STREET_ADDRESS"]
+    errors = validate_spec.class_filter_errors(CATALOG, predicates, FIELDS, SCHEMA)
+    assert len(errors) == 1 and "do not match the entities ['STREET_ADDRESS']" in errors[0]
+
+
+def test_class_missing_from_class_cues_is_reported():
+    schema = copy.deepcopy(SCHEMA)
+    del schema["$defs"]["filterDate"]["properties"]["classCues"]["properties"]["deathdate"]
+    errors = validate_spec.class_filter_errors(CATALOG, PREDICATES, FIELDS, schema)
+    assert len(errors) == 1 and "classCues of 'date' lists ['birthdate']" in errors[0]
+
+
+@pytest.mark.parametrize("filter_name, class_cues, valid", [
+    ("streetAddress", {"organizational": {"cueWords": ["chambers"]}}, True),
+    ("streetAddress", {"organizational": {"cueWords": ["LLP"], "defaultCueWords": False}}, True),
+    ("streetAddress", {"organizational": {"defaultCueWords": False}}, False),
+    ("streetAddress", {"organizational": {"cueWords": [], "defaultCueWords": False}}, False),
+    ("streetAddress", {"organizational": {"cueWords": [""]}}, False),
+    ("streetAddress", {"organizational": {"removeCueWords": ["LLP"]}}, False),
+    ("streetAddress", {"role-unknown": {"cueWords": ["x"]}}, False),
+    ("streetAddress", {"birthdate": {"cueWords": ["x"]}}, False),
+    ("date", {"birthdate": {"cueWords": ["nacido"]}}, True),
+    ("date", {"residential": {"cueWords": ["x"]}}, False),
+    ("zipCode", {"residential": {"cueWords": ["x"]}}, False),
+    ("ssn", {"residential": {"cueWords": ["x"]}}, False),
+])
+def test_schema_accepts_class_cues_only_where_they_apply(filter_name, class_cues, valid):
+    policy = {"identifiers": {filter_name: {"classCues": class_cues}}}
+    assert validate_spec.Draft202012Validator(SCHEMA).is_valid(policy) is valid

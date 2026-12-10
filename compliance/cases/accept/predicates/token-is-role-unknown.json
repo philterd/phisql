@@ -1,0 +1,12 @@
+{
+  "identifiers": {
+    "zipCode": {
+      "zipCodeFilterStrategies": [
+        {
+          "strategy": "REDACT",
+          "condition": "token is \"role-unknown\""
+        }
+      ]
+    }
+  }
+}

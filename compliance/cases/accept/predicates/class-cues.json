@@ -1,0 +1,25 @@
+{
+  "identifiers": {
+    "date": {
+      "dateFilterStrategies": [
+        {
+          "strategy": "TRUNCATE_TO_YEAR",
+          "condition": "token is \"birthdate\""
+        }
+      ],
+      "classCues": {
+        "birthdate": {
+          "cueWords": [
+            "nacido"
+          ],
+          "defaultCueWords": false
+        },
+        "deathdate": {
+          "cueWords": [
+            "fallecido"
+          ]
+        }
+      }
+    }
+  }
+}

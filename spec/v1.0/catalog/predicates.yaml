@@ -109,7 +109,7 @@ predicates:
       (philterd/phileas-python#90, philterd/phileas-dotnet#137). Do not use
       them with phileas-dotnet 1.8.0 or earlier: the policy loads, but `IS`
       never matches and `IS NOT` always does. The compilers warn when they are
-      used.
+      used. No runtime supports the address classes yet (philterd/phileas#395).
 
   - name: CONTEXT
     compare_ops: ["=", "!="]
@@ -141,3 +141,22 @@ classes:
       A date of birth or a date of death. `IS NOT` excludes both. This is one
       class, so it is evaluated by the Java runtime, which does not support `OR`
       between predicates.
+  - name: RESIDENTIAL
+    predicate: TOKEN
+    phileas_class: residential
+    entities: [STREET_ADDRESS, ZIP_CODE]
+    description: |
+      An address with a cue that someone lives there, such as "resides at". Most
+      home addresses have no such cue, so do not use this class alone to find them.
+  - name: ORGANIZATIONAL
+    predicate: TOKEN
+    phileas_class: organizational
+    entities: [STREET_ADDRESS, ZIP_CODE]
+    description: |
+      The address of a business, such as a law firm. To leave these in the text,
+      redact `WHERE TOKEN IS NOT ORGANIZATIONAL`.
+  - name: ROLE_UNKNOWN
+    predicate: TOKEN
+    phileas_class: role-unknown
+    entities: [STREET_ADDRESS, ZIP_CODE]
+    description: An address with no cue that says which of the two it is.

@@ -9,6 +9,7 @@ The implementation version is independent of the PhiSQL policy schema version it
 ### Added
 
 - **`POPULATION`, `TOKEN`, `CONTEXT`, and `TOKEN IS [NOT]` in `WHERE`** ([#49](https://github.com/philterd/phisql/issues/49)). Compile to the Phileas conditions `population`, `token`, `context`, and `token is [not] "<class>"`. Compiling rejects an unknown predicate, operator, or class; `POPULATION` on anything but `ZIP_CODE`, and a class on anything but `DATE`; and a string that contains a double quote, a backslash, or a line break. `TOKEN IS` adds a compile warning, because only the Java Phileas runtime evaluates it today. `Catalog` exposes the predicates and classes through `GetPredicate` and `GetConditionClass`, and the AST gains `FieldPredicate` and `ClassPredicate`. See the repository [release notes](../../RELEASE_NOTES.md).
+- **`TOKEN IS [NOT]` with the address classes** ([#50](https://github.com/philterd/phisql/issues/50)). `RESIDENTIAL`, `ORGANIZATIONAL`, and `ROLE_UNKNOWN` on `STREET_ADDRESS` and `ZIP_CODE`. The bundled schema `1.4.0` gains `classCues`.
 
 ## 1.7.0 - 2026-12-07
 

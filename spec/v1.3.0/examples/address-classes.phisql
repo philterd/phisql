@@ -1,0 +1,18 @@
+-- Redacts street addresses and ZIP codes, except business addresses such as a law
+-- firm's (RFC #50). TOKEN IS tests the class of an address, decided by cue words
+-- near it: RESIDENTIAL, ORGANIZATIONAL, or ROLE_UNKNOWN when there is no cue. Most
+-- home addresses have no cue, so this redacts unless the address is
+-- ORGANIZATIONAL. An address that comes directly after a firm's name is left in
+-- the text even when it is someone's home. A ZIP code takes the class of the
+-- street address before it.
+--
+-- classCues changes the cue words of one class: cueWords adds to the defaults, and
+-- defaultCueWords = FALSE would turn the defaults off. "chambers" here makes
+-- "Judge Cole's chambers, 200 Oak Avenue" ORGANIZATIONAL. Compiles to
+-- address-classes.json.
+
+POLICY address_classes;
+
+REDACT STREET_ADDRESS WITH REDACT WHERE TOKEN IS NOT ORGANIZATIONAL
+  OPTIONS (classCues = (organizational = (cueWords = ['chambers'])));
+REDACT ZIP_CODE WITH REDACT WHERE TOKEN IS NOT ORGANIZATIONAL;

@@ -12,7 +12,7 @@
 # one for `organizational`, needs an RFC.
 #
 # Status: Added for RFC phisql#50. Phileas Java has the date classes. No runtime
-# has the address classes yet, and the reference compilers reject them.
+# has the address classes yet (philterd/phileas#395).
 #
 # Schema:
 #   version   : PhiSQL spec version this catalog targets.
@@ -43,7 +43,8 @@
 # match: words
 #   The words of the cue appear together and in order in the text before the value,
 #   or in the text after it. With `then: number`, the next word has only digits.
-#   With `then: name`, a name comes next.
+#   With `then: name`, a name comes next. A cue has at least one word, so a policy
+#   that adds one without a letter or a digit, such as "#", is a load error.
 #
 #   A name is 1 to `max_words` words on one line, with only spaces or tabs between
 #   them. Each starts with an uppercase letter or is a joiner, has no punctuation

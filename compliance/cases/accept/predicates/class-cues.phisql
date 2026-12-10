@@ -1,0 +1,2 @@
+REDACT DATE WITH TRUNCATE_TO_YEAR WHERE TOKEN IS BIRTHDATE
+  OPTIONS (classCues = (birthdate = (cueWords = ['nacido'], defaultCueWords = FALSE), deathdate = (cueWords = ['fallecido'])));
