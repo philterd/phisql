@@ -146,7 +146,11 @@ strategies:
       filter and classification, and min_days and max_days, are required;
       days, months, years, and random cannot be given; the filter named must
       be redacted by the policy, and the classification named must be a
-      custom identifier the policy defines. scope keeps one random shift per
+      custom identifier the policy defines. A compiler warns, without changing
+      the output, when key is not read with env:, since the secret is then
+      written into the policy, and when it is the same as the HMAC key, since
+      the offset is computed from the first 8 bytes of the HMAC that
+      HMAC_SHA256 writes as its token. scope keeps one random shift per
       document or per context (replacementScope in the schema) and needs
       random=TRUE. DATE entities only.
     args:
