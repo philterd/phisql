@@ -415,6 +415,8 @@ class Compiler:
         if entry is None:
             entry = {"classification": classification}
             identifier_list.append(entry)
+        elif "pattern" in entry:
+            _check_same_identifier_definition(entry, classification, pattern, ctx)
         entry["pattern"] = pattern
         if ctx.group_number is not None:
             entry["groupNumber"] = int(ctx.group_number)
@@ -831,6 +833,32 @@ def _find_by_classification(entries: list, classification: str):
         if candidate.get("classification") == classification:
             return candidate
     return None
+
+
+def _check_same_identifier_definition(entry: dict, classification: str, pattern: str,
+                                      ctx: ast.DefineIdentifierStmt):
+    """A classification has one pattern (RFC #92).
+
+    A later DEFINE IDENTIFIER for a classification that already has one must
+    repeat its pattern, GROUP, and CASE; otherwise it would replace the earlier
+    pattern, and the values only that pattern matches would no longer be
+    redacted. A left-out GROUP or CASE counts as its schema default (0 and
+    sensitive). Values are compared as JSON so the three references agree.
+    """
+    group = int(ctx.group_number) if ctx.group_number is not None else 0
+    case_sensitive = ctx.sensitivity == "SENSITIVE" if ctx.sensitivity is not None else True
+    if entry["pattern"] != pattern:
+        differs = "pattern"
+    elif json.dumps(entry.get("groupNumber", 0)) != json.dumps(group):
+        differs = "GROUP"
+    elif json.dumps(entry.get("caseSensitive", True)) != json.dumps(case_sensitive):
+        differs = "CASE"
+    else:
+        return
+    raise CompileException(
+        f"Custom identifier '{classification}' is already defined with a different "
+        f"{differs}. A classification has one pattern: combine the patterns into "
+        "one, or use a different classification.")
 
 
 def _set_or_merge(target: dict, key: str, value):

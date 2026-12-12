@@ -153,6 +153,57 @@ def test_custom_identifier_reuses_entry_by_classification(compiler):
     assert len(identifiers[0]["identifierFilterStrategies"]) == 2
 
 
+# --- a classification has one pattern (RFC #92) ------------------------------
+
+
+@pytest.mark.parametrize("second, differs", [
+    (r"DEFINE IDENTIFIER 'mrn' MATCHING '\b[A-Z]{2}[0-9]{6}\b' WITH REDACT;", "pattern"),
+    (r"DEFINE IDENTIFIER 'mrn' MATCHING '\b[0-9]{6}\b' GROUP 1 WITH REDACT;", "GROUP"),
+    (r"DEFINE IDENTIFIER 'mrn' MATCHING '\b[0-9]{6}\b' CASE INSENSITIVE WITH REDACT;", "CASE"),
+])
+def test_define_identifier_with_a_second_definition_is_rejected(compiler, second, differs):
+    with pytest.raises(CompileException) as exc:
+        compiler.compile(r"DEFINE IDENTIFIER 'mrn' MATCHING '\b[0-9]{6}\b' WITH REDACT;" + "\n" + second)
+    assert f"Custom identifier 'mrn' is already defined with a different {differs}" in str(exc.value)
+
+
+def test_define_identifier_does_not_carry_a_validator_onto_a_new_pattern(compiler):
+    with pytest.raises(CompileException):
+        compiler.compile(
+            r"DEFINE IDENTIFIER 'account' MATCHING '\b[0-9]{16}\b' WITH REDACT OPTIONS (validator = 'luhn');"
+            "\n"
+            r"DEFINE IDENTIFIER 'account' MATCHING '\b[0-9]{4}-[0-9]{6}\b' WITH REDACT;")
+
+
+def test_define_identifier_repeated_adds_its_strategy(compiler):
+    identifiers = compiler.compile(
+        "DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH MASK;\n"
+        "DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH LAST_4;"
+    ).policy_json()["identifiers"]["identifiers"]
+    assert len(identifiers) == 1
+    assert identifiers[0]["pattern"] == "MRN-([0-9]+)"
+    assert [s["strategy"] for s in identifiers[0]["identifierFilterStrategies"]] == ["MASK", "LAST_4"]
+
+
+def test_define_identifier_left_out_group_and_case_match_their_defaults(compiler):
+    identifiers = compiler.compile(
+        "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH MASK;\n"
+        "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' GROUP 0 CASE SENSITIVE WITH LAST_4;"
+    ).policy_json()["identifiers"]["identifiers"]
+    assert len(identifiers) == 1
+    assert len(identifiers[0]["identifierFilterStrategies"]) == 2
+
+
+def test_define_identifier_after_a_reference_fills_in_the_pattern(compiler):
+    identifiers = compiler.compile(
+        "REDACT IDENTIFIER('mrn') WITH MASK;\n"
+        "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH LAST_4;"
+    ).policy_json()["identifiers"]["identifiers"]
+    assert len(identifiers) == 1
+    assert identifiers[0]["pattern"] == "[0-9]{6}"
+    assert len(identifiers[0]["identifierFilterStrategies"]) == 2
+
+
 # --- scoped-IGNORE error paths ----------------------------------------------
 
 

@@ -208,11 +208,22 @@ entities:
     description: U.S. ZIP codes.
 
 # Custom identifier reference syntax: IDENTIFIER('<classification>').
-# Custom identifiers compile to an entry in identifiers.identifiers[] with
-# classification set to the quoted string and a corresponding entry in
-# identifierFilterStrategies. The pattern, caseSensitive, and groupNumber
-# fields are not exposed in PhiSQL v1.0; they must be configured separately
-# in the policy library or set via JSON post-processing.
+# Custom identifiers compile to one entry in identifiers.identifiers[] per
+# classification, with classification set to the quoted string; each statement
+# that names the classification adds its strategy to that entry's
+# identifierFilterStrategies and its OPTIONS to the entry. DEFINE IDENTIFIER
+# sets the entry's pattern, groupNumber (GROUP), and caseSensitive (CASE).
+#
+# A classification has one pattern (RFC #92). A DEFINE IDENTIFIER for a
+# classification that already has a pattern is a compile error unless its
+# pattern, GROUP, and CASE are the same as the entry's, a left-out GROUP or
+# CASE counting as its default (0, and SENSITIVE). Otherwise the second
+# pattern would replace the first, and the values only the first matched
+# would no longer be redacted. Repeating the same definition adds its strategy
+# and OPTIONS, as an IDENTIFIER('<classification>') reference does. A reference
+# before the DEFINE IDENTIFIER creates the entry without a pattern, and the
+# DEFINE IDENTIFIER fills it in. To match several formats, combine them into
+# one pattern with an alternation, or use one classification per pattern.
 
 custom_identifier:
   phileas_path: identifiers.identifiers[]

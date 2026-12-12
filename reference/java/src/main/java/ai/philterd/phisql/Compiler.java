@@ -1101,6 +1101,8 @@ public final class Compiler {
         if (entry == null) {
             entry = identifierList.addObject();
             entry.put("classification", classification);
+        } else if (entry.has("pattern")) {
+            checkSameIdentifierDefinition(entry, classification, pattern, ctx);
         }
         entry.put("pattern", pattern);
         if (ctx.groupNumber != null) {
@@ -1115,6 +1117,38 @@ public final class Compiler {
                 : entry.putArray("identifierFilterStrategies");
         strategies.add(strategyJson);
         applyOptions(entry, ctx.optionsClause());
+    }
+
+    /**
+     * A classification has one pattern (RFC #92). A later DEFINE IDENTIFIER for
+     * a classification that already has one must repeat its pattern, GROUP, and
+     * CASE; otherwise it would replace the earlier pattern, and the values only
+     * that pattern matches would no longer be redacted. A left-out GROUP or CASE
+     * counts as its schema default (0 and sensitive).
+     */
+    private static void checkSameIdentifierDefinition(ObjectNode entry, String classification,
+                                                      String pattern,
+                                                      PhiSQLParser.DefineIdentifierStmtContext ctx) {
+        String differs = null;
+        if (!MAPPER.getNodeFactory().stringNode(pattern).equals(entry.get("pattern"))) {
+            differs = "pattern";
+        } else if (!jsonText(entry.get("groupNumber"), "0").equals(ctx.groupNumber == null
+                ? "0" : String.valueOf(Integer.parseInt(ctx.groupNumber.getText())))) {
+            differs = "GROUP";
+        } else if (!jsonText(entry.get("caseSensitive"), "true").equals(ctx.sensitivity == null
+                ? "true" : String.valueOf(ctx.sensitivity.getType() == PhiSQLParser.SENSITIVE))) {
+            differs = "CASE";
+        }
+        if (differs != null) {
+            throw new CompileException("Custom identifier '" + classification
+                    + "' is already defined with a different " + differs
+                    + ". A classification has one pattern: combine the patterns into one,"
+                    + " or use a different classification.");
+        }
+    }
+
+    private static String jsonText(JsonNode node, String whenMissing) {
+        return node == null ? whenMissing : node.toString();
     }
 
     // ------------------------------------------------------------------

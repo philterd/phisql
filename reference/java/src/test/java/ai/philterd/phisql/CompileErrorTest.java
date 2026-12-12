@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -372,6 +373,48 @@ class CompileErrorTest {
                     () -> new Compiler().compile("REDACT EMAIL_ADDRESS WITH REDACT;\n" + c[0]),
                     c[0]);
             assertTrue(ex.getMessage().contains(c[1]), "Expected '" + c[1] + "': " + ex.getMessage());
+        }
+    }
+
+    @Test
+    void rejectsSecondDefinitionOfCustomIdentifier() {
+        // RFC #92: a classification has one pattern. A second DEFINE IDENTIFIER
+        // with another pattern, GROUP, or CASE used to replace the first pattern.
+        String first = "DEFINE IDENTIFIER 'mrn' MATCHING '\\b[0-9]{6}\\b' WITH REDACT;\n";
+        String[][] cases = {
+                {"DEFINE IDENTIFIER 'mrn' MATCHING '\\b[A-Z]{2}[0-9]{6}\\b' WITH REDACT;", "pattern"},
+                {"DEFINE IDENTIFIER 'mrn' MATCHING '\\b[0-9]{6}\\b' GROUP 1 WITH REDACT;", "GROUP"},
+                {"DEFINE IDENTIFIER 'mrn' MATCHING '\\b[0-9]{6}\\b' CASE INSENSITIVE WITH REDACT;", "CASE"},
+        };
+        for (String[] c : cases) {
+            Compiler.CompileException ex = assertThrows(
+                    Compiler.CompileException.class,
+                    () -> new Compiler().compile(first + c[0]),
+                    c[0]);
+            assertTrue(ex.getMessage().contains("Custom identifier 'mrn' is already defined with a different " + c[1]),
+                    ex.getMessage());
+        }
+        assertThrows(Compiler.CompileException.class, () -> new Compiler().compile(
+                "DEFINE IDENTIFIER 'account' MATCHING '\\b[0-9]{16}\\b' WITH REDACT OPTIONS (validator = 'luhn');\n"
+                        + "DEFINE IDENTIFIER 'account' MATCHING '\\b[0-9]{4}-[0-9]{6}\\b' WITH REDACT;"));
+    }
+
+    @Test
+    void acceptsRepeatedDefinitionOfCustomIdentifier() {
+        String[] scripts = {
+                "DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH MASK;\n"
+                        + "DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH LAST_4;",
+                // A left-out GROUP or CASE is the same as its default.
+                "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH MASK;\n"
+                        + "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' GROUP 0 CASE SENSITIVE WITH LAST_4;",
+                // A reference before the DEFINE has no pattern yet; the DEFINE fills it in.
+                "REDACT IDENTIFIER('mrn') WITH MASK;\n"
+                        + "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH LAST_4;",
+        };
+        for (String script : scripts) {
+            JsonNode identifiers = json(new Compiler().compile(script)).path("identifiers").path("identifiers");
+            assertEquals(1, identifiers.size(), script + " -> " + identifiers);
+            assertEquals(2, identifiers.path(0).path("identifierFilterStrategies").size(), script + " -> " + identifiers);
         }
     }
 }

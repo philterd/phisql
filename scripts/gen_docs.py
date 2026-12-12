@@ -278,7 +278,10 @@ def page_verbs(rules: dict[str, str], examples: list[dict]) -> str:
          "expression, either policy-wide or scoped to specific entities."),
         ("define-identifier", "DEFINE IDENTIFIER", ["define identifier stmt"],
          "Defines a custom identifier from a regular expression and redacts "
-         "what it matches."),
+         "what it matches. A classification has one pattern: a second "
+         "`DEFINE IDENTIFIER` for it with a different pattern, `GROUP`, or "
+         "`CASE` is a compile error, and repeating the same definition adds "
+         "its strategy."),
         ("define-dictionary", "DEFINE DICTIONARY", ["define dictionary stmt"],
          "Defines a custom dictionary of terms, optionally fuzzy-matched, and "
          "redacts them."),
