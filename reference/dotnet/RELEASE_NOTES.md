@@ -12,6 +12,10 @@ The implementation version is independent of the PhiSQL policy schema version it
 - **`TOKEN IS [NOT]` with the address classes** ([#50](https://github.com/philterd/phisql/issues/50)). `RESIDENTIAL`, `ORGANIZATIONAL`, and `ROLE_UNKNOWN` on `STREET_ADDRESS` and `ZIP_CODE`. The bundled schema `1.4.0` gains `classCues`.
 - **`DEFINE CLASSIFIER` and `classifications`** ([#56](https://github.com/philterd/phisql/issues/56)). Compiles `DEFINE CLASSIFIER '<name>' TYPE 'decision-model' OPTIONS (...)` to the top-level `classifiers`, and checks every filter's `classifications` against `classifiers.yaml`: an undeclared classifier, an unsupported or missing option or key, a `bearerToken` that is not `env:` and a variable name, two classes with the same answer, an answer class the filter does not have, answers without `role-unknown`, and a threshold outside 0 to 1 are compile errors. Warns that no Phileas runtime supports classifiers yet. The bundled schema `1.4.0` gains `classifiers` and `classifications`.
 
+### Fixed
+
+- **A second `DEFINE IDENTIFIER` replaced the first one's pattern** (RFC [#92](https://github.com/philterd/phisql/issues/92)). Compiling rejects a `DEFINE IDENTIFIER` for a classification that already has a pattern unless its pattern, `GROUP`, and `CASE` are the same, a left-out `GROUP` or `CASE` counting as its default; before, it overwrote the pattern, so the values only the first pattern matched were no longer redacted. Repeating the same definition adds its strategy as before. See the repository [release notes](../../RELEASE_NOTES.md).
+
 ## 1.7.0 - 2026-12-07
 
 Implements PhiSQL 1.7.0. Targets policy schema 1.4.0, extended in place with `shiftKey`, `HMAC_SHA256_REPLACE`, `hmac`, `hmacLength`, `hmacFormat`, and `filterType` on column rules. Some input that compiled before is now rejected (the `HMAC` and `HMAC_SHA256` keywords, `WHERE` without `WITH`, `REDACT PERSON;`, and `SHIFT` with `scope` and without `random=TRUE`), and `REDACT` without `WITH` now compiles to a filter that redacts. See the repository [release notes](../../RELEASE_NOTES.md).

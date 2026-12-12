@@ -1,0 +1,21 @@
+{
+  "identifiers": {
+    "identifiers": [
+      {
+        "classification": "ACCT",
+        "pattern": "ACCT-([0-9]+)",
+        "groupNumber": 1,
+        "caseSensitive": false,
+        "identifierFilterStrategies": [
+          {
+            "strategy": "LAST_4"
+          },
+          {
+            "strategy": "MASK"
+          }
+        ],
+        "validator": "luhn"
+      }
+    ]
+  }
+}

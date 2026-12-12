@@ -920,6 +920,10 @@ public sealed class Compiler
             entry = new JsonObject { ["classification"] = classification };
             identifierList.Add(entry);
         }
+        else if (entry.ContainsKey("pattern"))
+        {
+            CheckSameIdentifierDefinition(entry, classification, pattern, ctx);
+        }
         entry["pattern"] = pattern;
         if (ctx.GroupNumber is not null)
             entry["groupNumber"] = long.Parse(ctx.GroupNumber, CultureInfo.InvariantCulture);
@@ -930,6 +934,38 @@ public sealed class Compiler
         strategies.Add(strategyJson);
         ApplyOptions(entry, ctx.Options);
     }
+
+    /// <summary>
+    /// A classification has one pattern (RFC #92). A later DEFINE IDENTIFIER for
+    /// a classification that already has one must repeat its pattern, GROUP, and
+    /// CASE; otherwise it would replace the earlier pattern, and the values only
+    /// that pattern matches would no longer be redacted. A left-out GROUP or CASE
+    /// counts as its schema default (0 and sensitive).
+    /// </summary>
+    private static void CheckSameIdentifierDefinition(
+        JsonObject entry, string classification, string pattern, DefineIdentifierStmt ctx)
+    {
+        string group = ctx.GroupNumber is null
+            ? "0"
+            : long.Parse(ctx.GroupNumber, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
+        string caseSensitive = ctx.Sensitivity is null || ctx.Sensitivity == "SENSITIVE" ? "true" : "false";
+
+        string? differs = null;
+        if (!(entry["pattern"] is JsonValue p && p.TryGetValue(out string? existing) && existing == pattern))
+            differs = "pattern";
+        else if (JsonText(entry["groupNumber"], "0") != group)
+            differs = "GROUP";
+        else if (JsonText(entry["caseSensitive"], "true") != caseSensitive)
+            differs = "CASE";
+
+        if (differs is not null)
+            throw new CompileException(
+                $"Custom identifier '{classification}' is already defined with a different {differs}. "
+                + "A classification has one pattern: combine the patterns into one, or use a different classification.");
+    }
+
+    private static string JsonText(JsonNode? node, string whenMissing) =>
+        node is null ? whenMissing : node.ToJsonString();
 
     // --- DEFINE DICTIONARY ---------------------------------------------------
 
