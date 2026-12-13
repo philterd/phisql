@@ -122,6 +122,15 @@ def test_rejects_duplicate_generator_name():
     assert "Duplicate generator name" in str(exc.value)
 
 
+@pytest.mark.parametrize("value", ["other", "ollama"])
+def test_rejects_generator_type_option(value):
+    with pytest.raises(CompileException) as exc:
+        Compiler().compile(
+            f"DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS (timeoutMs = 1000, 'type' = '{value}');"
+        )
+    assert str(exc.value) == "Unsupported generator option 'type' on generator 'g'"
+
+
 def test_allows_two_distinct_generators():
     # Positive control: distinct names both land in the generators block.
     generators = (

@@ -1143,6 +1143,8 @@ public sealed class Compiler
         string name = Unquote(ctx.NameRaw);
         if (generators.ContainsKey(name))
             throw new CompileException($"Duplicate generator name: '{name}'");
+        if (ctx.Options?.Any(option => SettingKeyText(option.Key) == "type") == true)
+            throw new CompileException($"Unsupported generator option 'type' on generator '{name}'");
         var generator = new JsonObject { ["type"] = Unquote(ctx.TypeRaw) };
         generators[name] = generator;
         ApplyOptions(generator, ctx.Options);

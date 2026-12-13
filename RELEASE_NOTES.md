@@ -20,6 +20,10 @@ As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): ad
 - **`spec/v1.3.0/examples/address-classes`** example pair; the `accept/predicates/token-is-residential`, `token-is-not-organizational`, `token-is-role-unknown`, and `class-cues` conformance cases; and the `reject/semantic/predicate-address-class-on-date`, `predicate-date-class-on-address`, `predicate-class-minor`, and `predicate-class-adult` cases.
 - **`spec/v1.3.0/examples/where-predicates`** example pair; 16 `accept/predicates` conformance cases and `accept/policy/token`; and 17 `reject/semantic/predicate-*` cases.
 
+### Fixed
+
+- **`DEFINE GENERATOR`** ([#114](https://github.com/philterd/phisql/issues/114)). A `'type'` key in `OPTIONS` could override the `TYPE` clause and produce an invalid policy. The new `reject/semantic/generator-type-option` case checks that all three compilers reject it.
+
 ## [1.7.0] - 2026-12-07
 
 Keyed pseudonymization: the keyed hash strategy `HMAC_SHA256`, with a token template and a filter type for column rules, and the keyed date shift, which moves one subject's dates by the same offset in every document. These are additions to schema `1.4.0`, edited in place, so every policy valid against it before still validates. `SHIFT` also takes `scope` for a random shift kept per context, with no schema change.

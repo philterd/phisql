@@ -287,7 +287,9 @@ def page_verbs(rules: dict[str, str], examples: list[dict]) -> str:
         ("define-generator", "DEFINE GENERATOR", ["define generator stmt"],
          "Declares a named, reusable replacement generator (a local model "
          "endpoint) that the `MAP_REPLACE` strategy invokes for a detected "
-         "value absent from its lookup table."),
+         "value absent from its lookup table. Set the backend in the `TYPE` "
+         "clause. A `'type'` key in `OPTIONS` is a compile error, even if it "
+         "repeats the same backend."),
         ("define-classifier", "DEFINE CLASSIFIER", ["define classifier stmt"],
          "Declares a named decision model that decides the class of a value "
          "tested by `TOKEN IS`, for the values cue words leave unsettled. A "

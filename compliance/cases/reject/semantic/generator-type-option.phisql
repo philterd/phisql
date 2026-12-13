@@ -1,0 +1,2 @@
+DEFINE GENERATOR 'g' TYPE 'ollama'
+  OPTIONS ('endpoint' = 'http://localhost:11434', 'model' = 'llama3.1', prompt = 'Rewrite: {{token}}', timeoutMs = 2000, 'type' = 'other');

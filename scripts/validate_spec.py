@@ -121,8 +121,8 @@ TOPLEVEL_DEFERRED: dict[str, str] = {}
 # need a field-by-field map.
 # ---------------------------------------------------------------------------
 
-# Objects whose every leaf (scalar, array, or nested object) is reachable by
-# passthrough. (Entity filter $defs are added dynamically.) phEyeConfiguration is
+# Objects with a passthrough for settings beyond their dedicated clauses.
+# (Entity filter $defs are added dynamically.) phEyeConfiguration is
 # reachable as a nested value inside a PhEye filter's OPTIONS.
 FIELD_PASSTHROUGH_CONTAINERS = {
     "filterCustomDictionary", "filterSection", "filterIdentifier", "filterPhEye",
@@ -130,8 +130,8 @@ FIELD_PASSTHROUGH_CONTAINERS = {
     "splitting", "pdf", "postFilters", "analysis", "review", "email", "word", "excel", "csv", "boundingBox",
     "classCueWords", "tabular", "tabularSheet", "tabularColumn", "columnStrategy",
     "ignored", "ignoredPattern", "phEyeConfiguration",
-    # A generator's leaves are reachable by name through DEFINE GENERATOR's
-    # OPTIONS ( ... ) passthrough (with `type` also set by the dedicated TYPE clause).
+    # DEFINE GENERATOR sets `type` only through TYPE. Its other properties
+    # are reachable by name through OPTIONS ( ... ).
     "generator",
     # Likewise a classifier's, through DEFINE CLASSIFIER's OPTIONS, and a
     # classifications entry's, through the filter's OPTIONS.

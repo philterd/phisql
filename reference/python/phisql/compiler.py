@@ -587,6 +587,8 @@ class Compiler:
         generators = _get_or_create_object(policy_json, "generators")
         if name in generators:
             raise CompileException("Duplicate generator name: '" + name + "'")
+        if ctx.options and any(_setting_key_text(option.key) == "type" for option in ctx.options):
+            raise CompileException(f"Unsupported generator option 'type' on generator '{name}'")
         generator = {"type": _unquote_string(ctx.type_raw)}
         self._apply_options(generator, ctx.options)
         generators[name] = generator
