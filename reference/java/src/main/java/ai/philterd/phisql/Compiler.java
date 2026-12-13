@@ -1180,6 +1180,11 @@ public final class Compiler {
         if (generators.has(name)) {
             throw new CompileException("Duplicate generator name: '" + name + "'");
         }
+        for (PhiSQLParser.SettingContext option : ctx.optionsClause().settingList().setting()) {
+            if ("type".equals(settingKeyText(option.settingKey()))) {
+                throw new CompileException("Unsupported generator option 'type' on generator '" + name + "'");
+            }
+        }
         ObjectNode generator = generators.putObject(name);
         generator.put("type", unquoteString(ctx.generatorType.getText()));
         applyOptions(generator, ctx.optionsClause());

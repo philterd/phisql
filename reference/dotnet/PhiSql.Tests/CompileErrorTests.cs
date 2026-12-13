@@ -102,6 +102,16 @@ public class CompileErrorTests
         Assert.Contains("Duplicate generator name", ex.Message);
     }
 
+    [Theory]
+    [InlineData("other")]
+    [InlineData("ollama")]
+    public void RejectsGeneratorTypeOption(string value)
+    {
+        var ex = Assert.Throws<CompileException>(() => new Compiler().Compile(
+            $"DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS (timeoutMs = 1000, 'type' = '{value}');"));
+        Assert.Equal("Unsupported generator option 'type' on generator 'g'", ex.Message);
+    }
+
     [Fact]
     public void AllowsTwoDistinctGenerators()
     {

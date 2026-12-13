@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -149,6 +150,16 @@ class CompileErrorTest {
         );
         assertTrue(ex.getMessage().contains("Duplicate generator name"),
                 "Expected a duplicate-generator error: " + ex.getMessage());
+    }
+
+    @Test
+    void rejectsGeneratorTypeOption() {
+        for (String value : new String[] {"other", "ollama"}) {
+            Compiler.CompileException ex = assertThrows(Compiler.CompileException.class,
+                    () -> new Compiler().compile("DEFINE GENERATOR 'g' TYPE 'ollama' "
+                            + "OPTIONS (timeoutMs = 1000, 'type' = '" + value + "');"));
+            assertEquals("Unsupported generator option 'type' on generator 'g'", ex.getMessage());
+        }
     }
 
     @Test
