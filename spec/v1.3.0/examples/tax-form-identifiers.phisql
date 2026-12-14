@@ -1,0 +1,15 @@
+-- Custom identifiers with cue words, for values that have no fixed format and
+-- are only personal data because of the form box they sit in, such as a W-2
+-- control number or the dollar amounts on a W-2 or 1040. A match only counts
+-- when one of the identifier's cueWords comes within windowSize tokens before
+-- it, so other numbers in the document are left alone. Set through the existing
+-- OPTIONS passthrough; no grammar change. Added to schema 1.4.0 in place
+-- (additive). Compiles to tax-form-identifiers.json.
+
+POLICY tax_form_identifiers;
+
+DEFINE IDENTIFIER 'w2-control-number' MATCHING '\b[0-9A-Z-]{4,}\b' WITH REDACT
+  OPTIONS (cueWords = ['Control number'], windowSize = 7);
+
+DEFINE IDENTIFIER 'tax-form-amount' MATCHING '\b[0-9][0-9,]*\.[0-9]{2}\b' WITH REDACT
+  OPTIONS (cueWords = ['compensation', 'withheld', 'wages', 'tips', 'income'], windowSize = 25);
