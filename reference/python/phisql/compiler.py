@@ -196,6 +196,7 @@ class Compiler:
         warnings.extend(self._passthrough_warnings(document))
         if "classifiers" in policy_json:
             warnings.append(CLASSIFIER_WARNING)
+        warnings.extend(_shift_key_warnings(policy_json))
         return CompileResult(policy_name, description, policy_json, warnings)
 
     def _enforce_entity_only_strategies(self, policy_json: dict, restricted: set, entity: str,
@@ -1158,6 +1159,42 @@ def _validate_shift_keys(policy_json: dict) -> None:
                 for i in identifiers.get("identifiers") or []):
             raise CompileException(
                 f"SHIFT classification '{shift_key['classification']}' is not a custom identifier the policy defines")
+
+
+LITERAL_SHIFT_KEY_WARNING = (
+    "SHIFT key is written into the policy, so anyone with the policy can compute each "
+    "subject's date offset; read it from an environment variable with key='env:NAME'.")
+
+
+def _shared_shift_key_warning(key: str) -> str:
+    return (f"SHIFT key {key} is also the HMAC key, so an HMAC_SHA256 token of the identifier "
+            "the shift is computed from reveals how far its dates moved; give SHIFT its own key.")
+
+
+def _shift_key_warnings(policy_json: dict) -> List[str]:
+    """Warns when a keyed date shift's key can leak: when it is written into the
+    policy instead of read with env:, or when it is also the HMAC key, since the
+    offset is computed from the first 8 bytes of the HMAC that HMAC_SHA256 writes
+    as its token. Each warning is given once. Runs after _validate_shift_keys."""
+    identifiers = policy_json.get("identifiers") or {}
+    date = identifiers.get("date")
+    strategies = date.get("dateFilterStrategies") if isinstance(date, dict) else None
+    hmac = policy_json.get("hmac")
+    hmac_key = hmac.get("key") if isinstance(hmac, dict) else None
+    warnings = []
+    for strategy in strategies or []:
+        if not isinstance(strategy, dict) or not isinstance(strategy.get("shiftKey"), dict):
+            continue
+        key = strategy["shiftKey"]["key"]
+        found = []
+        if not key.startswith("env:"):
+            found.append(LITERAL_SHIFT_KEY_WARNING)
+        if key == hmac_key:
+            found.append(_shared_shift_key_warning(key))
+        for warning in found:
+            if warning not in warnings:
+                warnings.append(warning)
+    return warnings
 
 
 # Schema objects whose keys are user-chosen names (a mapping's detected values, a

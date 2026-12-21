@@ -198,6 +198,7 @@ public sealed class Compiler
         warnings.AddRange(ConditionWarnings(document));
         warnings.AddRange(PassthroughWarnings(document));
         if (policyJson.ContainsKey("classifiers")) warnings.Add(ClassifierWarning);
+        warnings.AddRange(ShiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
 
@@ -508,6 +509,39 @@ public sealed class Compiler
                         $"SHIFT classification '{classification}' is not a custom identifier the policy defines");
             }
         }
+    }
+
+    public const string LiteralShiftKeyWarning = "SHIFT key is written into the policy, so anyone with the "
+        + "policy can compute each subject's date offset; read it from an environment variable with key='env:NAME'.";
+
+    public static string SharedShiftKeyWarning(string key) =>
+        $"SHIFT key {key} is also the HMAC key, so an HMAC_SHA256 token of the identifier "
+        + "the shift is computed from reveals how far its dates moved; give SHIFT its own key.";
+
+    // Warns when a keyed date shift's key can leak: when it is written into the
+    // policy instead of read with env:, or when it is also the HMAC key, since the
+    // offset is computed from the first 8 bytes of the HMAC that HMAC_SHA256 writes
+    // as its token. Each warning is given once. Runs after ValidateShiftKeys.
+    private static List<string> ShiftKeyWarnings(JsonObject policyJson)
+    {
+        var warnings = new List<string>();
+        if (policyJson["identifiers"] is not JsonObject identifiers) return warnings;
+        if (identifiers["date"] is not JsonObject date || date["dateFilterStrategies"] is not JsonArray strategies)
+            return warnings;
+        string? hmacKey = policyJson["hmac"] is JsonObject hmac ? AsString(hmac["key"]) : null;
+        foreach (JsonNode? node in strategies)
+        {
+            if (node is not JsonObject strategy || strategy["shiftKey"] is not JsonObject shiftKey) continue;
+            string key = AsString(shiftKey["key"]) ?? "";
+            var found = new List<string>();
+            if (!key.StartsWith("env:", StringComparison.Ordinal)) found.Add(LiteralShiftKeyWarning);
+            if (key == hmacKey) found.Add(SharedShiftKeyWarning(key));
+            foreach (string warning in found)
+            {
+                if (!warnings.Contains(warning)) warnings.Add(warning);
+            }
+        }
+        return warnings;
     }
 
     // Checks the tabular sheets here rather than leaving it to schema validation,

@@ -20,6 +20,10 @@ As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): ad
 - **`spec/v1.3.0/examples/address-classes`** example pair; the `accept/predicates/token-is-residential`, `token-is-not-organizational`, `token-is-role-unknown`, and `class-cues` conformance cases; and the `reject/semantic/predicate-address-class-on-date`, `predicate-date-class-on-address`, `predicate-class-minor`, and `predicate-class-adult` cases.
 - **`spec/v1.3.0/examples/where-predicates`** example pair; 16 `accept/predicates` conformance cases and `accept/policy/token`; and 17 `reject/semantic/predicate-*` cases.
 
+### Changed
+
+- **The compilers warn when a `SHIFT` key can leak** ([#112](https://github.com/philterd/phisql/pull/112)). The `SHIFT` entry in `strategies.yaml` now says that a compiler warns when `key` is not read with `env:`, since the secret is then written into the policy, and when it is the same as the `hmac` key, since the offset is computed from the first 8 bytes of the HMAC that `HMAC_SHA256` writes as its token. With the schema's test vectors, the 16-character token of `123-45-6789` under `test-key`, `e14a1195aad4a72f`, gives the offset of 332 days that the `dateShiftKey` description lists for it. The reference compilers add the warnings; no output changes.
+
 ## [1.7.0] - 2026-12-07
 
 Keyed pseudonymization: the keyed hash strategy `HMAC_SHA256`, with a token template and a filter type for column rules, and the keyed date shift, which moves one subject's dates by the same offset in every document. These are additions to schema `1.4.0`, edited in place, so every policy valid against it before still validates. `SHIFT` also takes `scope` for a random shift kept per context, with no schema change.

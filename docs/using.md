@@ -147,6 +147,22 @@ warning: MASK argument 'mask_character' at line 1 was passed through, but it is 
 
 Here the argument is `mask_char`, which compiles to the schema property `maskCharacter`: `MASK(mask_char='#')`.
 
+The key of a keyed date shift is a secret: with it and a subject's identifier, anyone can
+compute how far that subject's dates moved. The compilers warn when `SHIFT`'s `key` is
+written into the policy instead of read from an environment variable with `env:`, and when
+it is the same as the `CONFIGURE HMAC KEY` key, since the shift is computed from the first
+8 bytes of the HMAC that `HMAC_SHA256` writes as its token.
+
+```sql
+CONFIGURE HMAC KEY FROM ENV 'PHI_KEY';
+REDACT SSN WITH HMAC_SHA256(length=16);
+REDACT DATE WITH SHIFT(key='env:PHI_KEY', filter=SSN, min_days=30, max_days=365);
+```
+
+```text
+warning: SHIFT key env:PHI_KEY is also the HMAC key, so an HMAC_SHA256 token of the identifier the shift is computed from reveals how far its dates moved; give SHIFT its own key.
+```
+
 ## Checking your work
 
 Every construct on this site has a
