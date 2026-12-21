@@ -160,7 +160,7 @@ REDACT DATE WITH SHIFT(key='env:PHI_KEY', filter=SSN, min_days=30, max_days=365)
 ```
 
 ```text
-warning: SHIFT key env:PHI_KEY is also the HMAC key, so an HMAC_SHA256 token of the identifier the shift is computed from reveals how far its dates moved; give SHIFT its own key.
+warning: SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 token made with it can reveal the date offset of the identifier it replaces.
 ```
 
 ## Checking your work

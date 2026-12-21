@@ -1167,8 +1167,8 @@ LITERAL_SHIFT_KEY_WARNING = (
 
 
 def _shared_shift_key_warning(key: str) -> str:
-    return (f"SHIFT key {key} is also the HMAC key, so an HMAC_SHA256 token of the identifier "
-            "the shift is computed from reveals how far its dates moved; give SHIFT its own key.")
+    return (f"SHIFT key {key} is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 "
+            "token made with it can reveal the date offset of the identifier it replaces.")
 
 
 def _shift_key_warnings(policy_json: dict) -> List[str]:

@@ -23,8 +23,8 @@ from phisql import Compiler
 
 LITERAL = ("SHIFT key is written into the policy, so anyone with the policy can compute each "
            "subject's date offset; read it from an environment variable with key='env:NAME'.")
-SHARED = ("SHIFT key env:PHI_KEY is also the HMAC key, so an HMAC_SHA256 token of the identifier "
-          "the shift is computed from reveals how far its dates moved; give SHIFT its own key.")
+SHARED = ("SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 "
+          "token made with it can reveal the date offset of the identifier it replaces.")
 
 
 def _shift_key(result):
@@ -46,6 +46,14 @@ def test_hmac_key_configured_after_the_shift_warns():
         "REDACT SSN WITH HMAC_SHA256;\n"
         "REDACT DATE WITH SHIFT(key='env:PHI_KEY', filter=SSN, min_days=1, max_days=365);\n"
         "CONFIGURE HMAC KEY FROM ENV 'PHI_KEY';")
+    assert r.warnings() == [SHARED]
+
+
+def test_shared_key_warns_without_an_hmac_strategy():
+    r = Compiler().compile(
+        "CONFIGURE HMAC KEY FROM ENV 'PHI_KEY';\n"
+        "REDACT SSN WITH REDACT;\n"
+        "REDACT DATE WITH SHIFT(key='env:PHI_KEY', filter=SSN, min_days=1, max_days=365);")
     assert r.warnings() == [SHARED]
 
 

@@ -16,8 +16,8 @@ public class ShiftKeyWarningsTests
 {
     private const string Literal = "SHIFT key is written into the policy, so anyone with the policy can compute each "
         + "subject's date offset; read it from an environment variable with key='env:NAME'.";
-    private const string Shared = "SHIFT key env:PHI_KEY is also the HMAC key, so an HMAC_SHA256 token of the identifier "
-        + "the shift is computed from reveals how far its dates moved; give SHIFT its own key.";
+    private const string Shared = "SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 "
+        + "token made with it can reveal the date offset of the identifier it replaces.";
 
     private static string ShiftKey(CompileResult result) =>
         result.PolicyJson["identifiers"]!["date"]!["dateFilterStrategies"]![0]!["shiftKey"]!["key"]!.GetValue<string>();
@@ -41,6 +41,16 @@ public class ShiftKeyWarningsTests
             "REDACT SSN WITH HMAC_SHA256;\n"
             + "REDACT DATE WITH SHIFT(key='env:PHI_KEY', filter=SSN, min_days=1, max_days=365);\n"
             + "CONFIGURE HMAC KEY FROM ENV 'PHI_KEY';");
+        Assert.Equal(new[] { Shared }, r.Warnings);
+    }
+
+    [Fact]
+    public void SharedKeyWarnsWithoutAnHmacStrategy()
+    {
+        CompileResult r = new Compiler().Compile(
+            "CONFIGURE HMAC KEY FROM ENV 'PHI_KEY';\n"
+            + "REDACT SSN WITH REDACT;\n"
+            + "REDACT DATE WITH SHIFT(key='env:PHI_KEY', filter=SSN, min_days=1, max_days=365);");
         Assert.Equal(new[] { Shared }, r.Warnings);
     }
 

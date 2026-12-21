@@ -515,8 +515,8 @@ public sealed class Compiler
         + "policy can compute each subject's date offset; read it from an environment variable with key='env:NAME'.";
 
     public static string SharedShiftKeyWarning(string key) =>
-        $"SHIFT key {key} is also the HMAC key, so an HMAC_SHA256 token of the identifier "
-        + "the shift is computed from reveals how far its dates moved; give SHIFT its own key.";
+        $"SHIFT key {key} is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 "
+        + "token made with it can reveal the date offset of the identifier it replaces.";
 
     // Warns when a keyed date shift's key can leak: when it is written into the
     // policy instead of read with env:, or when it is also the HMAC key, since the
