@@ -2,7 +2,7 @@
 
 All notable changes to the PhiSQL specification are documented here: the language, grammar, redaction policy schema, catalog, examples, and conformance suite. Release notes for the reference implementations live alongside each one, under `reference/<language>/`.
 
-As of v1.0.0 this project follows [Semantic Versioning](https://semver.org/): additive, backward-compatible changes bump the minor version, and changes that break existing PhiSQL or Phileas JSON require a new major version.
+Minor versions can include breaking changes, listed at the top of that version's notes. See the [versioning policy](CONTRIBUTING.md#versioning-policy).
 
 ## [Unreleased]
 

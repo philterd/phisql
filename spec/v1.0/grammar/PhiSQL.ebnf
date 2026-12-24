@@ -6,9 +6,8 @@
  * a tool-independent presentation for human readers and for implementations
  * that prefer to consume EBNF.
  *
- * Status: Stable (v1.0). The v1.0 grammar is frozen; changes follow the
- * versioning policy in CONTRIBUTING.md (additive features in a minor version,
- * breaking changes in a major version).
+ * PhiSQL is still changing. Minor versions can include breaking changes, listed
+ * in RELEASE_NOTES.md. See the versioning policy in CONTRIBUTING.md.
  *
  * Covers redaction statements and discovery query verbs (FIND PII,
  * DISCOVER ENTITIES, SCAN) plus a SELECT projection over a findings store.

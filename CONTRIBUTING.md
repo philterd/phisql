@@ -104,7 +104,7 @@ Weigh every proposal against these, the questions that actually catch breakage:
 
 1. **Necessity.** Is there a real problem? Could it be solved without a spec change (a library or convention)?
 2. **Phileas-JSON representability.** Does it compile to existing Phileas JSON, or need a Phileas runtime change? The latter raises the bar: "the schema leads; PhiSQL follows."
-3. **Backward compatibility.** Does it break existing `.phisql` files or existing Phileas JSON policies? If so it is a major bump and needs a migration story.
+3. **Backward compatibility.** Does it break existing `.phisql` files or existing Phileas JSON policies? If so it needs a migration story, and it is a [breaking change](#versioning-policy).
 4. **Spec clarity.** Is the `schema/<version>/schema.json` delta well-formed? Does the EBNF match the ANTLR grammar, and the catalog match the schema?
 5. **Coverage.** Are there worked examples that round-trip through the reference compilers?
 6. **Alternatives.** Was the design space genuinely explored, or just the first idea?
@@ -122,7 +122,7 @@ A **minor** version bump (`v1.0` → `v1.1`) is warranted when an Accepted RFC:
 - Relaxes a previous restriction (formerly-rejected input is now accepted).
 - Adds a new catalog file or new fields to an existing one in a backward-compatible way.
 
-A **major** version bump (`v1.x` → `v2.0`) is warranted when an Accepted RFC:
+A change is **breaking** when an Accepted RFC:
 
 - Removes or renames any existing statement, clause, entity, or strategy.
 - Tightens a previous permissive rule (formerly-accepted input is now rejected).
@@ -130,16 +130,16 @@ A **major** version bump (`v1.x` → `v2.0`) is warranted when an Accepted RFC:
 - Reserves a new keyword that could have been used as an identifier in a prior version.
 - Changes the policy-naming, file-layout, or any other normative convention downstream consumers rely on.
 
-As of the `v1.0` release the compatibility contract is in force: the spec is no longer a draft, the rules above are binding, and a breaking change requires a major version bump rather than landing within a minor version.
+A breaking change may ship in a minor version if the maintainers agree. The release notes must list it at the top and say how to migrate. A **major** version bump (`v1.x` → `v2.0`) is for larger changes, such as a redesign of the language.
 
-**Defect fixes to compiled output.** A change to the compiled Phileas JSON for an existing valid input is a defect fix, allowed within the current major version, when both of these hold:
+**Defect fixes to compiled output.** A change to the compiled Phileas JSON for an existing valid input is a defect fix, not a breaking change, when both of these hold:
 
 - the existing output fails or misbehaves in at least one supported Phileas runtime (it is rejected, crashes, or is evaluated with a different meaning than the PhiSQL source states); and
 - the new output is accepted by every runtime that accepted the old output, with the same meaning, so no deployment that works today changes behavior.
 
 The RFC proposing the fix must show both, and the release notes must call out the output change. RFC #58 (`WHERE CONFIDENCE =` compiling to `==` instead of `=`) was the first change made under this rule.
 
-Each accepted RFC notes which kind of bump it requires (in the issue); accepted changes are bundled into the next version following these rules.
+Each accepted RFC notes (in the issue) which kind of bump it requires and whether it is breaking. Accepted changes are bundled into the next version following these rules.
 
 ## Licensing and sign-off
 

@@ -4,9 +4,8 @@
  * Normative reference. Implementations may generate a parser directly from this file.
  * Reference parser: https://github.com/philterd/phisql.
  *
- * Status: Stable (v1.0). The v1.0 grammar is frozen; changes follow the
- * versioning policy in CONTRIBUTING.md (additive features in a minor version,
- * breaking changes in a major version).
+ * PhiSQL is still changing. Minor versions can include breaking changes, listed
+ * in RELEASE_NOTES.md. See the versioning policy in CONTRIBUTING.md.
  *
  * Discovery query verbs (FIND PII, DISCOVER ENTITIES, SCAN) and a SELECT
  * projection over a findings store are supported alongside the redaction

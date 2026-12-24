@@ -80,11 +80,12 @@ body:
       label: Expected versioning impact
       description: >
         Your best guess per the [versioning policy](https://github.com/philterd/phisql/blob/main/CONTRIBUTING.md#versioning-policy).
-        A maintainer will confirm. Additive features are minor; removals, renames, tightened rules, or
-        changed compiled output are major.
+        A maintainer will confirm. Additive features are minor. Removals, renames, tightened rules, or
+        changed compiled output are breaking.
       options:
-        - "Minor: additive, backward compatible"
-        - "Major: removes, renames, tightens, or changes existing output"
+        - "Minor (additive, backward compatible)"
+        - "Minor and breaking (removes, renames, tightens, or changes existing output)"
+        - "Major (a redesign of the language)"
         - "Not sure yet"
     validations:
       required: true

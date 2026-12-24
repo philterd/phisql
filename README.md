@@ -10,7 +10,7 @@ Adding an entity type or strategy updates the schema, grammar, and catalog in th
 ## Status
 
 > [!IMPORTANT]
-> **PhiSQL v1.0 is stable.** The v1.0 grammar and semantics are frozen, and conforming implementations may claim conformance to v1.0. Changes follow the [versioning policy](CONTRIBUTING.md#versioning-policy).
+> **PhiSQL is still changing.** Minor versions can include breaking changes, listed in the [release notes](RELEASE_NOTES.md). Pin your compiler version, and recompile your policies before you upgrade. Conforming implementations may claim conformance to v1.0.
 
 v1.0 covers the full Phileas redaction policy schema. The discovery verbs (`FIND PII`, `DISCOVER ENTITIES`, `SCAN`, `SELECT`) parse but are not compiled to a policy yet; monitoring and cross-tool verbs are proposed for later versions.
 
