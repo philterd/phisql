@@ -487,7 +487,7 @@
       "required": ["key", "tweak"]
     },
     "hmac": {
-      "description": "Keyed hash settings used by the HMAC_SHA256_REPLACE strategy, which replaces a value with a keyed hash of it, so the same value gets the same token in every document, run, and machine without storing a mapping, and a token cannot be looked up by hashing candidate values without the key. The replacement is computed in four steps. First, the value is normalized with the rules of the keyed date shift (dateShiftKey): it is converted with Unicode NFKC; then a value found by ssn, itin, or canadaSin keeps only the ASCII digits 0 to 9; a value found by medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, or passportNumber is upper-cased, with spaces (U+0020) and hyphens (U+002D) removed; and any other value has surrounding whitespace removed, and a custom identifier's value is then lowercased when every custom identifier with its classification has caseSensitive false. A data cell a redact column rule replaces (tabularColumn) is normalized as a value found by the filter its filterType names, or as any other value when it has no filterType. Second, HMAC-SHA256 is computed over the normalized value's UTF-8 bytes, with the key's UTF-8 bytes as the HMAC key. Third, the result is written as lowercase hexadecimal and its first hmacLength characters (default 64) are the token. Fourth, the replacement is hmacFormat (default %h) with its placeholders replaced in one pass, from left to right, so a substituted value is never scanned again: %h by the token; %t by the filter type and %l by the label, as redactionFormat's %t and %l give them (for example ssn, email-address, or person for %t, and a custom identifier's classification for %l), with %l replaced by nothing when there is no label; and any other character, including a % not followed by h, t, or l, is written as it is. A runtime rejects an hmacFormat without %h or with %v when the policy is loaded, since %v would write the original value. For example, with the key test-key, the SSNs 123-45-6789 and 123456789 (both normalized 123456789) are replaced by e14a1195aad4a72f97667b742568d0ee633965278be016a958608e486e3dc662, or by e14a1195aad4a72f with hmacLength 16, and 234-56-7890 by 9fa2a63f39129006175d3eff246f2297260701ac15fe21e066c6e3921021f17a. With hmacLength 16 and hmacFormat [%t-%h], 123-45-6789 found by ssn is replaced by [ssn-e14a1195aad4a72f]. Use a long random key, and not the key of a keyed date shift: that offset is computed from the first 8 bytes of the same HMAC, so a full token made under that key would reveal the offset of the identifier's dates. A runtime rejects a policy that uses HMAC_SHA256_REPLACE without hmac.",
+      "description": "Keyed hash settings used by the HMAC_SHA256_REPLACE strategy, which replaces a value with a keyed hash of it, so the same value gets the same token in every document, run, and machine without storing a mapping, and a token cannot be looked up by hashing candidate values without the key. The replacement is computed in four steps. First, the value is normalized with the rules of the keyed date shift (dateShiftKey), and a value found by financialAccount, which dateShiftKey does not take, as one found by medicalRecordNumber: it is converted with Unicode NFKC; then a value found by ssn, itin, or canadaSin keeps only the ASCII digits 0 to 9; a value found by medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, passportNumber, or financialAccount is upper-cased, with spaces (U+0020) and hyphens (U+002D) removed; and any other value has surrounding whitespace removed, and a custom identifier's value is then lowercased when every custom identifier with its classification has caseSensitive false. A data cell a redact column rule replaces (tabularColumn) is normalized as a value found by the filter its filterType names, or as any other value when it has no filterType. Second, HMAC-SHA256 is computed over the normalized value's UTF-8 bytes, with the key's UTF-8 bytes as the HMAC key. Third, the result is written as lowercase hexadecimal and its first hmacLength characters (default 64) are the token. Fourth, the replacement is hmacFormat (default %h) with its placeholders replaced in one pass, from left to right, so a substituted value is never scanned again: %h by the token; %t by the filter type and %l by the label, as redactionFormat's %t and %l give them (for example ssn, email-address, or person for %t, and a custom identifier's classification for %l), with %l replaced by nothing when there is no label; and any other character, including a % not followed by h, t, or l, is written as it is. A runtime rejects an hmacFormat without %h or with %v when the policy is loaded, since %v would write the original value. For example, with the key test-key, the SSNs 123-45-6789 and 123456789 (both normalized 123456789) are replaced by e14a1195aad4a72f97667b742568d0ee633965278be016a958608e486e3dc662, or by e14a1195aad4a72f with hmacLength 16, and 234-56-7890 by 9fa2a63f39129006175d3eff246f2297260701ac15fe21e066c6e3921021f17a. With hmacLength 16 and hmacFormat [%t-%h], 123-45-6789 found by ssn is replaced by [ssn-e14a1195aad4a72f]. Use a long random key, and not the key of a keyed date shift: that offset is computed from the first 8 bytes of the same HMAC, so a full token made under that key would reveal the offset of the identifier's dates. A runtime rejects a policy that uses HMAC_SHA256_REPLACE without hmac.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -735,6 +735,7 @@
             "driversLicense",
             "ein",
             "emailAddress",
+            "financialAccount",
             "firstName",
             "healthPlanMemberId",
             "hospital",
@@ -865,6 +866,10 @@
         "emailAddress": {
           "description": "Detects email addresses.",
           "$ref": "#/$defs/filterEmailAddress"
+        },
+        "financialAccount": {
+          "description": "Detects bank, brokerage, and loan account numbers: 6 to 17 digits, allowing single spaces and hyphens between them, that follow a cue word such as 'Account' within windowSize tokens.",
+          "$ref": "#/$defs/filterFinancialAccount"
         },
         "firstName": {
           "description": "Detects first names using dictionary matching.",
@@ -2460,6 +2465,34 @@
           "description": "Only detect emails with recognized top-level domains.",
           "type": "boolean",
           "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "filterFinancialAccount": {
+      "description": "Detects bank, brokerage, and loan account numbers: 6 to 17 digits, allowing single spaces and hyphens between them, that follow a cue word such as 'Account' within windowSize tokens.",
+      "type": "object",
+      "allOf": [
+        { "$ref": "#/$defs/abstractFilterProperties" },
+        { "$ref": "#/$defs/cueWordFilterProperties" }
+      ],
+      "properties": {
+        "enabled": true,
+        "ignored": true,
+        "ignoredFiles": true,
+        "ignoredPatterns": true,
+        "windowSize": true,
+        "priority": true,
+        "id": true,
+        "patterns": true,
+        "cueWords": true,
+        "defaultCueWords": true,
+        "financialAccountFilterStrategies": {
+          "description": "Strategies for handling detected financial account numbers. Strategies are evaluated in order, and the first one with no condition or a satisfied condition is applied. If every strategy has a condition and none is satisfied, the value is left unchanged. If no strategies are given, the value is redacted with the default format. To transform every detected value, end with a strategy that has no condition.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/baseFilterStrategy"
+          }
         }
       },
       "additionalProperties": false

@@ -431,6 +431,20 @@ def page_entity_types(cat: dict) -> str:
             f"| `{e['name']}` | {md_escape(e.get('description', ''))} | "
             f"`{e['phileas_field']}` |\n"
         )
+    with_cues = [e for e in cat["entities"] if e.get("default_cue_words")]
+    if with_cues:
+        out += (
+            "\n## Default cue words\n\n"
+            "Some types are detected by a cue word that comes before the value. This table "
+            "has the types whose default cue words are in the catalog. The default cue "
+            "words of `DEVICE_IDENTIFIER`, `HEALTH_PLAN_MEMBER_ID`, and "
+            "`MEDICAL_RECORD_NUMBER` are in the release notes. A policy adds its own with "
+            "`cueWords`, and turns the defaults off with `defaultCueWords = false`.\n\n"
+            "| Entity type | Default cue words |\n|---|---|\n"
+        )
+        for e in with_cues:
+            words = ", ".join(f"`{w}`" for w in e["default_cue_words"])
+            out += f"| `{e['name']}` | {words} |\n"
     ci = cat.get("custom_identifier")
     if ci:
         out += (

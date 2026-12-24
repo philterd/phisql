@@ -1,0 +1,1 @@
+DEIDENTIFY FINANCIAL_ACCOUNT AS LAST_4 OPTIONS (cueWords = ['Escrow'], defaultCueWords = FALSE);

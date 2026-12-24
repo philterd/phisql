@@ -473,6 +473,28 @@ def check_validators_match_schema(schema: dict) -> list[str]:
     return errors
 
 
+def default_cue_word_errors(entry: dict, filter_def: dict) -> list[str]:
+    """An entity's default_cue_words must be usable by its filter, and each listed once."""
+    if "default_cue_words" not in entry:
+        return []
+    prefix = f"entity-types.yaml: default_cue_words (for entity {entry['name']})"
+    cues = entry["default_cue_words"]
+    if not isinstance(cues, list) or not cues:
+        return [f"{prefix} must be a list with at least one cue word"]
+    errors = []
+    if "cueWords" not in filter_def.get("properties", {}):
+        errors.append(f"{prefix}: '{entry['phileas_field']}' is not a cue word filter")
+    seen = set()
+    for cue in cues:
+        if not isinstance(cue, str) or not any(c.isalnum() for c in cue):
+            errors.append(f"{prefix}: a cue word has no letter or digit: {cue!r}")
+        elif cue.lower() in seen:
+            errors.append(f"{prefix}: '{cue}' is listed twice")
+        else:
+            seen.add(cue.lower())
+    return errors
+
+
 def check_catalog_references_phileas_schema(schema: dict) -> list[str]:
     """Every Phileas field referenced by the catalogs must exist in the schema."""
     errors = []
@@ -518,6 +540,8 @@ def check_catalog_references_phileas_schema(schema: dict) -> list[str]:
                     f"'{alias}' (for entity {entry['name']}) duplicates the primary "
                     f"phileas_strategies_field"
                 )
+
+        errors.extend(default_cue_word_errors(entry, filter_def))
 
     # Strategies. Each strategy is validated against its declared Phileas
     # strategy $def (baseFilterStrategy by default; date-only strategies such as
