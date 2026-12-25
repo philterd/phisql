@@ -2646,6 +2646,16 @@
           "type": "string",
           "default": "custom-identifier"
         },
+        "cueWords": {
+          "description": "Cue words for this identifier. When set, a match only counts when one of them appears within windowSize tokens before the value (the groupNumber group when one is set). They match as the cue words of cueWordFilterProperties do: case-insensitively as whole words, a multi-word cue word as a phrase, optionally followed by punctuation such as ':' or '#', and the cue word itself is not part of the match. An identifier has no default cue words. Without cueWords, every match counts.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
         "validator": {
           "description": "Optional post-match validation. A regex match is kept only if the named built-in validator passes, so a generic identifier can reject format-valid but checksum-invalid values (for example a SIN that fails the Luhn check). Names a validator from the catalog (spec/v1.0/catalog/validators.yaml); no executable code is carried in the policy. An unknown name is a policy error, never silently ignored.",
           "oneOf": [
