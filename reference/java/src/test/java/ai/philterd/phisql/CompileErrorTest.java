@@ -238,6 +238,27 @@ class CompileErrorTest {
     }
 
     @Test
+    void warnsAboutIdentifierCueWords() {
+        String define = "DEFINE IDENTIFIER 'a' MATCHING '[0-9]+' WITH REDACT";
+        CompileResult result = new Compiler().compile(define + " OPTIONS (cueWords = ['Box 1', '#']);\n"
+                + define.replace("'a'", "'b'") + " OPTIONS (cueWords = ['Box 2']);");
+        assertTrue(result.warnings().equals(java.util.List.of(Compiler.IDENTIFIER_CUE_WORDS_WARNING)),
+                result.warnings().toString());
+        assertTrue(new Compiler().compile(define + ";").warnings().isEmpty());
+    }
+
+    @Test
+    void rejectsBlankIdentifierCueWord() {
+        for (String cueWord : new String[]{"", " ", "\t", "\u00a0", "\u0085", "\u001c"}) {
+            Compiler.CompileException ex = assertThrows(
+                    Compiler.CompileException.class,
+                    () -> new Compiler().compile("DEFINE IDENTIFIER 'a' MATCHING '[0-9]+' WITH REDACT"
+                            + " OPTIONS (cueWords = ['Box 1', '" + cueWord + "']);"));
+            assertTrue(ex.getMessage().contains("Custom identifier 'a' has a blank cue word"), ex.getMessage());
+        }
+    }
+
+    @Test
     void compilesOcrConfig() {
         CompileResult ocr = new Compiler().compile("REDACT SSN WITH MASK;\nCONFIGURE ocr (textSource = 'ocr');");
         assertTrue(json(ocr).path("config").path("ocr").path("textSource").asString().equals("ocr"),

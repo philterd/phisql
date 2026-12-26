@@ -199,6 +199,9 @@ public sealed class Compiler
         warnings.AddRange(PassthroughWarnings(document));
         if (policyJson.ContainsKey("classifiers")) warnings.Add(ClassifierWarning);
         if (AsString(policyJson["config"]?["ocr"]?["textSource"]) == "ocr") warnings.Add(OcrTextWarning);
+        if (policyJson["identifiers"]?["identifiers"] is JsonArray custom
+            && custom.Any(entry => entry is JsonObject o && o.ContainsKey("cueWords")))
+            warnings.Add(IdentifierCueWordsWarning);
         warnings.AddRange(ShiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
@@ -520,6 +523,20 @@ public sealed class Compiler
 
     public const string OcrTextWarning = "CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
         + "supports yet (philterd/phileas#679).";
+
+    public const string IdentifierCueWordsWarning = "DEFINE IDENTIFIER has cueWords, which no Phileas runtime "
+        + "supports yet; Phileas may redact every match of the pattern (RFC #90).";
+
+    // Rejects a blank cue word on a custom identifier. An identifier has no default cue words,
+    // so with only blank ones it would never match and its values would be left in the text.
+    private static void ValidateIdentifierCueWords(string classification, JsonNode? cueWords)
+    {
+        // The same characters are whitespace in all three compilers.
+        if (cueWords is JsonArray words
+            && words.Any(word => AsString(word) is { } text
+                && text.All(c => char.IsWhiteSpace(c) || c is >= '\u001c' and <= '\u001f')))
+            throw new CompileException($"Custom identifier '{classification}' has a blank cue word");
+    }
 
     public const string LiteralShiftKeyWarning = "SHIFT key is written into the policy, so anyone with the "
         + "policy can compute each subject's date offset; read it from an environment variable with key='env:NAME'.";
@@ -978,6 +995,7 @@ public sealed class Compiler
         JsonArray strategies = GetOrCreateArray(entry, "identifierFilterStrategies");
         strategies.Add(strategyJson);
         ApplyOptions(entry, ctx.Options);
+        ValidateIdentifierCueWords(classification, entry["cueWords"]);
     }
 
     // --- DEFINE DICTIONARY ---------------------------------------------------

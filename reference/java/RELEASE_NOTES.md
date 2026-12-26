@@ -14,6 +14,7 @@ The implementation version is independent of the PhiSQL policy schema version it
 - **Warnings for a `SHIFT` key that can leak** ([#112](https://github.com/philterd/phisql/pull/112)). Compiling adds a warning when a keyed date shift's `key` is not an `env:` reference, so the secret is written into the policy, and when it is the same as the `hmac` key from `CONFIGURE HMAC KEY`, so an `HMAC_SHA256` token of the identifier would reveal the shift. Each warning is given once. The compiled output and the exit code do not change.
 - **`FINANCIAL_ACCOUNT` entity type** ([#55](https://github.com/philterd/phisql/issues/55)). Compiles to `financialAccount`, with `cueWords`, `defaultCueWords`, and `patterns` set through `OPTIONS`. A `redact` column rule's `filterType` also takes `financialAccount`. The bundled schema `1.4.0` gains the filter.
 - **`CONFIGURE OCR (textSource = ...)`** ([#123](https://github.com/philterd/phisql/issues/123)). Compiles to `config.ocr.textSource`, `'digital'` or `'ocr'`. An unknown setting and any other value are compile errors. `'ocr'` adds a compile warning, because no Phileas runtime supports it yet. `OCR` is matched as an identifier, so it is not a reserved keyword. The bundled schema `1.4.0` gains `config.ocr`.
+- **`cueWords` on `DEFINE IDENTIFIER`** ([#90](https://github.com/philterd/phisql/issues/90)). Compiling rejects a blank cue word, and warns when an identifier has `cueWords`, because no Phileas runtime supports them yet. The bundled schema `1.4.0` gains `cueWords` on `filterIdentifier`.
 
 ## 1.8.0 - 2026-12-07
 

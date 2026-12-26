@@ -12,10 +12,10 @@
         "cueWords": [
           "Control number"
         ],
-        "windowSize": 7
+        "windowSize": 25
       },
       {
-        "classification": "tax-form-amount",
+        "classification": "w2-amount",
         "pattern": "\\b[0-9][0-9,]*\\.[0-9]{2}\\b",
         "identifierFilterStrategies": [
           {

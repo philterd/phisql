@@ -198,6 +198,8 @@ class Compiler:
             warnings.append(CLASSIFIER_WARNING)
         if policy_json.get("config", {}).get("ocr", {}).get("textSource") == "ocr":
             warnings.append(OCR_TEXT_WARNING)
+        if any("cueWords" in entry for entry in policy_json["identifiers"].get("identifiers", [])):
+            warnings.append(IDENTIFIER_CUE_WORDS_WARNING)
         warnings.extend(_shift_key_warnings(policy_json))
         return CompileResult(policy_name, description, policy_json, warnings)
 
@@ -431,6 +433,7 @@ class Compiler:
         strategies = _get_or_create_array(entry, "identifierFilterStrategies")
         strategies.append(strategy_json)
         self._apply_options(entry, ctx.options)
+        _validate_identifier_cue_words(classification, entry.get("cueWords"))
 
     # --- DEFINE DICTIONARY ---------------------------------------------------
 
@@ -939,6 +942,9 @@ CLASSIFIER_WARNING = ("DEFINE CLASSIFIER declares a decision model, which no Phi
 OCR_TEXT_WARNING = ("CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
                     "supports yet (philterd/phileas#679).")
 
+IDENTIFIER_CUE_WORDS_WARNING = ("DEFINE IDENTIFIER has cueWords, which no Phileas runtime supports yet; "
+                                "Phileas may redact every match of the pattern (RFC #90).")
+
 CLASS_WARNING = ("WHERE uses TOKEN IS, which only the Java Phileas runtime evaluates today; "
                  "the Python and .NET Phileas runtimes do not support it yet.")
 
@@ -990,6 +996,14 @@ def _condition_warnings(document: ast.Document) -> List[str]:
     if found["class"]:
         warnings.append(CLASS_WARNING)
     return warnings
+
+
+def _validate_identifier_cue_words(classification: str, cue_words) -> None:
+    """Rejects a blank cue word on a custom identifier. An identifier has no default cue
+    words, so with only blank ones it would never match and its values would be left in
+    the text."""
+    if isinstance(cue_words, list) and any(isinstance(w, str) and not w.strip() for w in cue_words):
+        raise CompileException(f"Custom identifier '{classification}' has a blank cue word")
 
 
 _LEFTOVER_MODES = ("off", "onRequest", "always")

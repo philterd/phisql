@@ -198,6 +198,12 @@ public final class Compiler {
         if (policyJson.path("config").path("ocr").path("textSource").asString("").equals("ocr")) {
             warnings.add(OCR_TEXT_WARNING);
         }
+        for (JsonNode identifier : policyJson.path("identifiers").path("identifiers")) {
+            if (identifier.has("cueWords")) {
+                warnings.add(IDENTIFIER_CUE_WORDS_WARNING);
+                break;
+            }
+        }
         warnings.addAll(shiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
@@ -557,6 +563,23 @@ public final class Compiler {
 
     static final String OCR_TEXT_WARNING = "CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
             + "supports yet (philterd/phileas#679).";
+
+    static final String IDENTIFIER_CUE_WORDS_WARNING = "DEFINE IDENTIFIER has cueWords, which no Phileas runtime "
+            + "supports yet; Phileas may redact every match of the pattern (RFC #90).";
+
+    /**
+     * Rejects a blank cue word on a custom identifier. An identifier has no default cue words,
+     * so with only blank ones it would never match and its values would be left in the text.
+     */
+    private static void validateIdentifierCueWords(String classification, JsonNode cueWords) {
+        for (JsonNode cueWord : cueWords) {
+            // The same characters are whitespace in all three compilers.
+            if (cueWord.isString() && cueWord.asString().codePoints()
+                    .allMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c) || c == 0x85)) {
+                throw new CompileException("Custom identifier '" + classification + "' has a blank cue word");
+            }
+        }
+    }
 
     static final String LITERAL_SHIFT_KEY_WARNING = "SHIFT key is written into the policy, so anyone with the "
             + "policy can compute each subject's date offset; read it from an environment variable with key='env:NAME'.";
@@ -1174,6 +1197,7 @@ public final class Compiler {
                 : entry.putArray("identifierFilterStrategies");
         strategies.add(strategyJson);
         applyOptions(entry, ctx.optionsClause());
+        validateIdentifierCueWords(classification, entry.path("cueWords"));
     }
 
     // ------------------------------------------------------------------

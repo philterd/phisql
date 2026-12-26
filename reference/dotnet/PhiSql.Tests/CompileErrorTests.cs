@@ -195,6 +195,30 @@ public class CompileErrorTests
     }
 
     [Fact]
+    public void WarnsAboutIdentifierCueWords()
+    {
+        const string define = "DEFINE IDENTIFIER 'a' MATCHING '[0-9]+' WITH REDACT";
+        var result = new Compiler().Compile(define + " OPTIONS (cueWords = ['Box 1', '#']);\n"
+            + define.Replace("'a'", "'b'") + " OPTIONS (cueWords = ['Box 2']);");
+        Assert.Equal(new[] { Compiler.IdentifierCueWordsWarning }, result.Warnings);
+        Assert.Empty(new Compiler().Compile(define + ";").Warnings);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("\t")]
+    [InlineData("\u00a0")]
+    [InlineData("\u0085")]
+    [InlineData("\u001c")]
+    public void RejectsBlankIdentifierCueWord(string cueWord)
+    {
+        var ex = Assert.Throws<CompileException>(() => new Compiler().Compile(
+            "DEFINE IDENTIFIER 'a' MATCHING '[0-9]+' WITH REDACT OPTIONS (cueWords = ['Box 1', '" + cueWord + "']);"));
+        Assert.Contains("Custom identifier 'a' has a blank cue word", ex.Message);
+    }
+
+    [Fact]
     public void CompilesOcrConfig()
     {
         var ocr = new Compiler().Compile("REDACT SSN WITH MASK;\nCONFIGURE ocr (textSource = 'ocr');");
