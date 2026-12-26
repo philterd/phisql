@@ -62,7 +62,7 @@ configureStmt
       | GRAPHICAL BOX '(' settingList ')'
       // A config block named by one or two identifiers, so its name is not a
       // reserved keyword. The compiler accepts only REVIEW, EMAIL, WORD, EXCEL,
-      // CSV, and TABULAR SHEET (case-insensitive) and rejects any other name as
+      // CSV, OCR, and TABULAR SHEET (case-insensitive) and rejects any other name as
       // a semantic error.
       | blockName=ID subName=ID? '(' settingList ')'
       )

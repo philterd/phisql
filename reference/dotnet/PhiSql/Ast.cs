@@ -221,7 +221,7 @@ public sealed class ConfigureStmt : IStatement
     public string? FpeTweakEnvRaw { get; set; }
     public string? HmacKeyEnvRaw { get; set; }
     public string? ConfigBlock { get; set; }   // SPLITTING/PDF/POSTFILTERS/ANALYSIS
-    public string? BlockName { get; set; }     // identifier-named block (REVIEW, EMAIL, WORD, EXCEL, CSV, TABULAR), as written
+    public string? BlockName { get; set; }     // identifier-named block (REVIEW, EMAIL, WORD, EXCEL, CSV, OCR, TABULAR), as written
     public string? SubName { get; set; }       // second identifier of a two-word block (SHEET in TABULAR SHEET)
     public bool GraphicalBox { get; set; }
     public List<Setting>? Settings { get; set; }

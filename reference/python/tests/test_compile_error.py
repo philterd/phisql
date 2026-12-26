@@ -19,6 +19,7 @@ CompileException with a useful message.
 import pytest
 
 from phisql import CompileException, Compiler
+from phisql.compiler import OCR_TEXT_WARNING
 
 
 def test_rejects_unknown_entity_type():
@@ -196,6 +197,36 @@ def test_email_is_not_reserved():
 def test_rejects_invalid_email_config(settings, message):
     with pytest.raises(CompileException) as exc:
         Compiler().compile(f"REDACT SSN WITH MASK;\nCONFIGURE EMAIL ({settings});")
+    assert message in str(exc.value)
+
+
+def test_compiles_ocr_config():
+    ocr = Compiler().compile("REDACT SSN WITH MASK;\nCONFIGURE ocr (textSource = 'ocr');")
+    assert ocr.policy_json()["config"]["ocr"] == {"textSource": "ocr"}
+    assert OCR_TEXT_WARNING in ocr.warnings()
+
+    digital = Compiler().compile("REDACT SSN WITH MASK;\nCONFIGURE OCR (textSource = 'digital');")
+    assert digital.policy_json()["config"]["ocr"] == {"textSource": "digital"}
+    assert digital.warnings() == []
+
+
+def test_ocr_is_not_reserved():
+    policy = Compiler().compile("POLICY ocr;\nREDACT SSN WITH MASK;").policy_json()
+    assert "ssn" in policy["identifiers"]
+
+
+@pytest.mark.parametrize(
+    "settings,message",
+    [
+        ("source = 'ocr'", "Unknown ocr setting: source"),
+        ("textSource = 'auto'", "ocr setting textSource must be one of digital, ocr"),
+        ("textSource = 'OCR'", "ocr setting textSource must be one of digital, ocr"),
+        ("textSource = TRUE", "ocr setting textSource must be one of digital, ocr"),
+    ],
+)
+def test_rejects_invalid_ocr_config(settings, message):
+    with pytest.raises(CompileException) as exc:
+        Compiler().compile(f"REDACT SSN WITH MASK;\nCONFIGURE OCR ({settings});")
     assert message in str(exc.value)
 
 

@@ -99,7 +99,7 @@ TOPLEVEL_EXPOSED = {
     "identifiers": "entity statements, DEFINE IDENTIFIER/DICTIONARY/SECTION, DETECT PHEYE",
     "ignored": "IGNORE TERMS",
     "ignoredPatterns": "IGNORE PATTERN",
-    "config": "CONFIGURE SPLITTING | PDF | POSTFILTERS | ANALYSIS | REVIEW | EMAIL | WORD | EXCEL | CSV ( ... )",
+    "config": "CONFIGURE SPLITTING | PDF | POSTFILTERS | ANALYSIS | REVIEW | EMAIL | WORD | EXCEL | CSV | OCR ( ... )",
     "graphical": "CONFIGURE GRAPHICAL BOX ( ... )",
     "tabular": "CONFIGURE TABULAR SHEET ( ... )",
     "generators": "DEFINE GENERATOR '<name>' TYPE '<type>' OPTIONS ( ... )",
@@ -127,7 +127,7 @@ TOPLEVEL_DEFERRED: dict[str, str] = {}
 FIELD_PASSTHROUGH_CONTAINERS = {
     "filterCustomDictionary", "filterSection", "filterIdentifier", "filterPhEye",
     "baseFilterStrategy", "dateFilterStrategy", "zipCodeFilterStrategy",
-    "splitting", "pdf", "postFilters", "analysis", "review", "email", "word", "excel", "csv", "boundingBox",
+    "splitting", "pdf", "postFilters", "analysis", "review", "email", "word", "excel", "csv", "ocr", "boundingBox",
     "classCueWords", "tabular", "tabularSheet", "tabularColumn", "columnStrategy",
     "ignored", "ignoredPattern", "phEyeConfiguration",
     # A generator's leaves are reachable by name through DEFINE GENERATOR's

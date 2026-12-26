@@ -195,6 +195,37 @@ public class CompileErrorTests
     }
 
     [Fact]
+    public void CompilesOcrConfig()
+    {
+        var ocr = new Compiler().Compile("REDACT SSN WITH MASK;\nCONFIGURE ocr (textSource = 'ocr');");
+        Assert.Equal("ocr", ocr.PolicyJson["config"]!["ocr"]!["textSource"]!.GetValue<string>());
+        Assert.Contains(Compiler.OcrTextWarning, ocr.Warnings);
+
+        var digital = new Compiler().Compile("REDACT SSN WITH MASK;\nCONFIGURE OCR (textSource = 'digital');");
+        Assert.Equal("digital", digital.PolicyJson["config"]!["ocr"]!["textSource"]!.GetValue<string>());
+        Assert.Empty(digital.Warnings);
+    }
+
+    [Fact]
+    public void OcrIsNotReserved()
+    {
+        var policy = new Compiler().Compile("POLICY ocr;\nREDACT SSN WITH MASK;").PolicyJson;
+        Assert.NotNull(policy["identifiers"]!["ssn"]);
+    }
+
+    [Theory]
+    [InlineData("source = 'ocr'", "Unknown ocr setting: source")]
+    [InlineData("textSource = 'auto'", "ocr setting textSource must be one of digital, ocr")]
+    [InlineData("textSource = 'OCR'", "ocr setting textSource must be one of digital, ocr")]
+    [InlineData("textSource = TRUE", "ocr setting textSource must be one of digital, ocr")]
+    public void RejectsInvalidOcrConfig(string settings, string message)
+    {
+        var ex = Assert.Throws<CompileException>(() => new Compiler().Compile(
+            "REDACT SSN WITH MASK;\nCONFIGURE OCR (" + settings + ");"));
+        Assert.Contains(message, ex.Message);
+    }
+
+    [Fact]
     public void CompilesLeftoverCheck()
     {
         var review = new Compiler().Compile(

@@ -195,6 +195,9 @@ public final class Compiler {
         if (policyJson.has("classifiers")) {
             warnings.add(CLASSIFIER_WARNING);
         }
+        if (policyJson.path("config").path("ocr").path("textSource").asString("").equals("ocr")) {
+            warnings.add(OCR_TEXT_WARNING);
+        }
         warnings.addAll(shiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
@@ -251,9 +254,9 @@ public final class Compiler {
      * policy's top-level {@code crypto}/{@code fpe}/{@code hmac} blocks, with secrets stored
      * as {@code env:} references Phileas resolves at runtime (never inline). The
      * SPLITTING/PDF/POSTFILTERS/ANALYSIS forms write the corresponding
-     * {@code config} sub-block, REVIEW, EMAIL, WORD, and EXCEL write
-     * {@code config.review}, {@code config.email}, {@code config.word}, and
-     * {@code config.excel}, and
+     * {@code config} sub-block, REVIEW, EMAIL, WORD, EXCEL, CSV, and
+     * OCR write {@code config.review}, {@code config.email}, {@code config.word},
+     * {@code config.excel}, {@code config.csv}, and {@code config.ocr}, and
      * GRAPHICAL BOX appends a fixed bounding box to
      * {@code graphical.boundingBoxes}.
      */
@@ -318,6 +321,10 @@ public final class Compiler {
                 ObjectNode csv = getOrCreateObject(getOrCreateObject(policyJson, "config"), "csv");
                 applySettings(csv, ctx.settingList());
                 validateCsv(csv);
+            } else if (name.equals("OCR")) {
+                ObjectNode ocr = getOrCreateObject(getOrCreateObject(policyJson, "config"), "ocr");
+                applySettings(ocr, ctx.settingList());
+                validateDocumentSettings("ocr", ocr, OCR_SETTINGS);
             } else if (name.equals("TABULAR SHEET")) {
                 // Each statement adds a sheet entry. Its rules are checked by
                 // validateTabular once every statement is compiled, since a
@@ -547,6 +554,9 @@ public final class Compiler {
             }
         }
     }
+
+    static final String OCR_TEXT_WARNING = "CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
+            + "supports yet (philterd/phileas#679).";
 
     static final String LITERAL_SHIFT_KEY_WARNING = "SHIFT key is written into the policy, so anyone with the "
             + "policy can compute each subject's date offset; read it from an environment variable with key='env:NAME'.";
@@ -799,7 +809,11 @@ public final class Compiler {
             "uninspectableObjects", List.of("remove", "keep"),
             "removeDocumentProperties", BOOLEAN);
 
-    /** Checks {@code config.word} or {@code config.excel}, as {@link #validateEmail} does for email. */
+    /** {@code config.ocr} settings and their allowed values. */
+    private static final Map<String, List<String>> OCR_SETTINGS = Map.of(
+            "textSource", List.of("digital", "ocr"));
+
+    /** Checks {@code config.word}, {@code config.excel}, or {@code config.ocr}, as {@link #validateEmail} does for email. */
     private static void validateDocumentSettings(String block, ObjectNode settings,
                                                  Map<String, List<String>> allowed) {
         for (String key : settings.propertyNames()) {

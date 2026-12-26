@@ -196,6 +196,8 @@ class Compiler:
         warnings.extend(self._passthrough_warnings(document))
         if "classifiers" in policy_json:
             warnings.append(CLASSIFIER_WARNING)
+        if policy_json.get("config", {}).get("ocr", {}).get("textSource") == "ocr":
+            warnings.append(OCR_TEXT_WARNING)
         warnings.extend(_shift_key_warnings(policy_json))
         return CompileResult(policy_name, description, policy_json, warnings)
 
@@ -281,6 +283,10 @@ class Compiler:
                 csv = _get_or_create_object(_get_or_create_object(policy_json, "config"), "csv")
                 self._apply_settings(csv, ctx.settings)
                 _validate_csv(csv)
+            elif name == "OCR":
+                ocr = _get_or_create_object(_get_or_create_object(policy_json, "config"), "ocr")
+                self._apply_settings(ocr, ctx.settings)
+                _validate_document_settings("ocr", ocr, _OCR_SETTINGS)
             elif name == "TABULAR SHEET":
                 # Each statement adds a sheet entry. Its rules are checked by
                 # _validate_tabular once every statement is compiled, since a
@@ -930,6 +936,9 @@ PAREN_WARNING = ("WHERE uses parentheses, which only phileas-python evaluates to
 CLASSIFIER_WARNING = ("DEFINE CLASSIFIER declares a decision model, which no Phileas "
                       "runtime supports yet (philterd/phileas#564).")
 
+OCR_TEXT_WARNING = ("CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
+                    "supports yet (philterd/phileas#679).")
+
 CLASS_WARNING = ("WHERE uses TOKEN IS, which only the Java Phileas runtime evaluates today; "
                  "the Python and .NET Phileas runtimes do not support it yet.")
 
@@ -1038,7 +1047,7 @@ def _validate_email(email: dict) -> None:
             raise CompileException(f"Unknown email setting: {key}")
 
 
-# config.word and config.excel settings and their allowed values; an empty tuple
+# config.word, config.excel, and config.ocr settings and their allowed values; an empty tuple
 # marks a boolean setting.
 _WORD_SETTINGS = {
     "headersFooters": ("redact", "keep"),
@@ -1060,9 +1069,11 @@ _EXCEL_SETTINGS = {
     "removeDocumentProperties": (),
 }
 
+_OCR_SETTINGS = {"textSource": ("digital", "ocr")}
+
 
 def _validate_document_settings(block: str, settings: dict, allowed: dict) -> None:
-    """Checks config.word or config.excel, as _validate_email does for email."""
+    """Checks config.word, config.excel, or config.ocr, as _validate_email does for email."""
     for key, value in settings.items():
         if key not in allowed:
             raise CompileException(f"Unknown {block} setting: {key}")

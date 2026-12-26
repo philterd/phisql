@@ -102,6 +102,38 @@ Add `ai.philterd:phisql` from Maven Central. Phileas can also load PhiSQL direct
 `Policy.fromPhiSQL(...)`, which compiles the document and applies the resulting policy in
 one step, so a Java caller does not have to handle the JSON at all.
 
+## Text that came from OCR
+
+OCR often reads every digit of a number written one digit to a box, but puts a space in only
+some of the gaps, such as `51248732 9`. By default that is not detected as an SSN or ITIN.
+When a policy is for documents whose text came from OCR, such as searchable scans, say so:
+
+```sql
+POLICY scanned_forms;
+CONFIGURE OCR (textSource = 'ocr');
+REDACT SSN, ITIN WITH REDACT;
+```
+
+| `textSource` | Effect |
+|---|---|
+| `'digital'` (default) | Detection is unchanged. |
+| `'ocr'` | `SSN` and `ITIN` also accept nine digits with a space in any gap, when a label such as "social security number", "SSN", or "ITIN" is next to the number. |
+
+The label must be just before the number on its line, or on the line above and directly over
+it. Plain text has no positions, so there only a label on the same line counts. The digits
+must not be part of a longer run or touch `-`, `.`, `,`, `/`, or `$`, and the usual SSN and
+ITIN checks still apply.
+
+These matches have a lower confidence than a number written with a space between every digit,
+so a `WHERE CONFIDENCE` condition can leave them out, along with any other match of the same or
+lower confidence. The looser match can also find numbers that are not SSNs or ITINs, so test it
+on your own documents.
+
+The setting does not turn OCR on. It says how to treat text that OCR has already produced.
+No Phileas runtime implements it yet
+([philterd/phileas#679](https://github.com/philterd/phileas/issues/679)), so the compilers
+warn when `textSource` is `'ocr'`.
+
 ## Compile warnings
 
 Some valid PhiSQL compiles but may not do what it says in every Phileas runtime. The
