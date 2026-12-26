@@ -18,6 +18,14 @@
 #                        that an engine must still read, so a policy written
 #                        against an older schema keeps working. Emit the primary
 #                        name; accept the primary name and every alias.
+#     default_cue_words : optional; the cue words a cue word filter looks for
+#                        by default. A policy's cueWords are added to them
+#                        unless it sets defaultCueWords to false. The rules in
+#                        the schema's cueWordFilterProperties apply: whole
+#                        words, ignoring case, before the value within
+#                        windowSize tokens. In a listed word, a '#' may follow
+#                        with no space and a trailing '.' may be left out.
+#                        Every runtime uses this list.
 #     description    : human-readable description (informative).
 
 version: v1.0
@@ -97,6 +105,18 @@ entities:
     phileas_field: emailAddress
     phileas_strategies_field: emailAddressFilterStrategies
     description: Email addresses.
+
+  - name: FINANCIAL_ACCOUNT
+    phileas_field: financialAccount
+    phileas_strategies_field: financialAccountFilterStrategies
+    default_cue_words:
+      - account
+      - acct
+      - a/c
+      - loan no.
+      - loan number
+      - "loan #"
+    description: Bank, brokerage, and loan account numbers (6 to 17 digits, allowing single spaces and hyphens between them) that follow a cue word such as Account. A number with letters in it, or with no cue word before it, is not detected by default.
 
   - name: FIRST_NAME
     phileas_field: firstName

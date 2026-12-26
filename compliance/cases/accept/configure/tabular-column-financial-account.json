@@ -1,0 +1,22 @@
+{
+  "identifiers": {},
+  "tabular": {
+    "sheets": [
+      {
+        "headerRows": 1,
+        "columns": [
+          {
+            "header": "Account",
+            "action": "redact",
+            "filterType": "financialAccount",
+            "strategies": [
+              {
+                "strategy": "LAST_4"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

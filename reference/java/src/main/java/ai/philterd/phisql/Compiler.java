@@ -408,7 +408,7 @@ public final class Compiler {
     private static final Set<String> COLUMN_FILTER_TYPES = Set.of(
             "age", "bankRoutingNumber", "bitcoinAddress", "canadaSin", "city", "county",
             "creditCard", "currency", "date", "deaNumber", "deviceIdentifier", "driversLicense",
-            "ein", "emailAddress", "firstName", "healthPlanMemberId", "hospital", "ibanCode",
+            "ein", "emailAddress", "financialAccount", "firstName", "healthPlanMemberId", "hospital", "ibanCode",
             "ipAddress", "itin", "macAddress", "mbi", "medicalRecordNumber", "npi",
             "passportNumber", "person", "phoneNumber", "phoneNumberExtension", "ssn", "state",
             "streetAddress", "surname", "trackingNumber", "url", "vin", "zipCode");
