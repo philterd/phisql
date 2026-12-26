@@ -1,0 +1,2 @@
+DEFINE IDENTIFIER 'mrn' MATCHING '\b[0-9]{6}\b' WITH REDACT;
+DEFINE IDENTIFIER 'chart' MATCHING '\b[A-Z]{2}[0-9]{6}\b' WITH REDACT OPTIONS (classification = 'mrn');

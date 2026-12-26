@@ -244,6 +244,12 @@ entities:
 # before the DEFINE IDENTIFIER creates the entry without a pattern, and the
 # DEFINE IDENTIFIER fills it in. To match several formats, combine them into
 # one pattern with an alternation, or use one classification per pattern.
+#
+# OPTIONS on a custom identifier cannot set classification, pattern,
+# groupNumber, or caseSensitive, in DEFINE IDENTIFIER or on a REDACT or
+# DEIDENTIFY of an IDENTIFIER('<classification>') reference: that is a compile
+# error (RFC #92), since it would replace what the DEFINE IDENTIFIER says. Keys
+# in a nested value, such as 'pattern' in ignoredPatterns, are not affected.
 
 custom_identifier:
   phileas_path: identifiers.identifiers[]

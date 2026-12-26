@@ -457,6 +457,31 @@ class CompileErrorTest {
     }
 
     @Test
+    void rejectsOptionsThatChangeAnIdentifierDefinition() {
+        String[][] options = {
+                {"classification = 'other'", "classification"},
+                {"'pattern' = '[A-Z]{6}'", "pattern"},
+                {"groupNumber = 1", "groupNumber"},
+                {"caseSensitive = FALSE", "caseSensitive"},
+        };
+        String[] statements = {
+                "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH REDACT OPTIONS (%s);",
+                "REDACT IDENTIFIER('mrn') WITH REDACT OPTIONS (%s);",
+                "REDACT SSN, IDENTIFIER('mrn') OPTIONS (validator = 'luhn', %s);",
+                "DEIDENTIFY IDENTIFIER('mrn') AS REDACT OPTIONS (%s);",
+        };
+        for (String statement : statements) {
+            for (String[] option : options) {
+                String script = String.format(statement, option[0]);
+                Compiler.CompileException ex = assertThrows(
+                        Compiler.CompileException.class, () -> new Compiler().compile(script), script);
+                assertTrue(ex.getMessage().contains("OPTIONS cannot set '" + option[1] + "' on a custom identifier"),
+                        ex.getMessage());
+            }
+        }
+    }
+
+    @Test
     void acceptsRepeatedDefinitionOfCustomIdentifier() {
         String[] scripts = {
                 "DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH MASK;\n"

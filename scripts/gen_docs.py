@@ -281,7 +281,9 @@ def page_verbs(rules: dict[str, str], examples: list[dict]) -> str:
          "what it matches. A classification has one pattern: a second "
          "`DEFINE IDENTIFIER` for it with a different pattern, `GROUP`, or "
          "`CASE` is a compile error, and repeating the same definition adds "
-         "its strategy."),
+         "its strategy. `OPTIONS` cannot set `classification`, `pattern`, "
+         "`groupNumber`, or `caseSensitive`, here or on an "
+         "`IDENTIFIER('...')` reference: use the clauses of this statement."),
         ("define-dictionary", "DEFINE DICTIONARY", ["define dictionary stmt"],
          "Defines a custom dictionary of terms, optionally fuzzy-matched, and "
          "redacts them."),
@@ -353,7 +355,9 @@ def page_clauses(rules: dict[str, str]) -> str:
                      "setting key", "setting value", "object value",
                      "array value"],
          "Sets arbitrary leaf properties on the filter a statement compiles "
-         "to, including nested objects and arrays."),
+         "to, including nested objects and arrays. On a custom identifier it "
+         "cannot set `classification`, `pattern`, `groupNumber`, or "
+         "`caseSensitive`, which `DEFINE IDENTIFIER` sets."),
         ("IN", ["in clause"],
          "Names the discovery source URI. See [Sources](sources.md) for the "
          "recognized URI schemes."),
