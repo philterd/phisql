@@ -198,6 +198,7 @@ public sealed class Compiler
         warnings.AddRange(ConditionWarnings(document));
         warnings.AddRange(PassthroughWarnings(document));
         if (policyJson.ContainsKey("classifiers")) warnings.Add(ClassifierWarning);
+        if (AsString(policyJson["config"]?["ocr"]?["textSource"]) == "ocr") warnings.Add(OcrTextWarning);
         warnings.AddRange(ShiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
@@ -311,6 +312,12 @@ public sealed class Compiler
                 JsonObject csv = GetOrCreateObject(GetOrCreateObject(policyJson, "config"), "csv");
                 ApplySettings(csv, ctx.Settings!);
                 ValidateCsv(csv);
+            }
+            else if (name == "OCR")
+            {
+                JsonObject ocr = GetOrCreateObject(GetOrCreateObject(policyJson, "config"), "ocr");
+                ApplySettings(ocr, ctx.Settings!);
+                ValidateDocumentSettings("ocr", ocr, OcrSettings);
             }
             else if (name == "TABULAR SHEET")
             {
@@ -511,6 +518,9 @@ public sealed class Compiler
         }
     }
 
+    public const string OcrTextWarning = "CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
+        + "supports yet (philterd/phileas#679).";
+
     public const string LiteralShiftKeyWarning = "SHIFT key is written into the policy, so anyone with the "
         + "policy can compute each subject's date offset; read it from an environment variable with key='env:NAME'.";
 
@@ -705,7 +715,7 @@ public sealed class Compiler
         }
     }
 
-    // config.word and config.excel settings and their allowed values; an empty
+    // config.word, config.excel, and config.ocr settings and their allowed values; an empty
     // array marks a boolean setting.
     private static readonly Dictionary<string, string[]> WordSettings = new()
     {
@@ -729,7 +739,12 @@ public sealed class Compiler
         ["removeDocumentProperties"] = Array.Empty<string>(),
     };
 
-    // Checks config.word or config.excel, as ValidateEmail does for email.
+    private static readonly Dictionary<string, string[]> OcrSettings = new()
+    {
+        ["textSource"] = new[] { "digital", "ocr" },
+    };
+
+    // Checks config.word, config.excel, or config.ocr, as ValidateEmail does for email.
     private static void ValidateDocumentSettings(
         string block, JsonObject settings, Dictionary<string, string[]> allowed)
     {

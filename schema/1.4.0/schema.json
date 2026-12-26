@@ -131,6 +131,10 @@
         "csv": {
           "description": "Settings for reading CSV documents: delimiter, quote character, and encoding.",
           "$ref": "#/$defs/csv"
+        },
+        "ocr": {
+          "description": "Settings for text that came from OCR. They do not turn OCR on.",
+          "$ref": "#/$defs/ocr"
         }
       }
     },
@@ -455,6 +459,19 @@
           "type": "string",
           "minLength": 1,
           "default": "UTF-8"
+        }
+      }
+    },
+    "ocr": {
+      "description": "Settings for text that came from OCR, such as the text layer of a searchable scan. They do not turn OCR on: they say how to treat text that OCR has already produced.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "textSource": {
+          "description": "Where the text came from. digital: it was not produced by OCR, and detection is unchanged. ocr: it is OCR output, so the ssn and itin filters also accept nine digits with a space in any of the gaps, such as 51248732 9, because OCR often reads every digit of a number written one digit to a box but spaces them unevenly. The number is accepted only when all of these hold: a label such as 'social security number', 'SSN', or 'ITIN' is just before it on its line, or on the line above and directly over it (text with no positions, such as plain text, can only use a label on the same line); the digits are not part of a longer run of digits and do not touch '-', '.', ',', '/', or '$'; and the filter's area, group, and serial checks pass. The confidence of such a span is lower than that of a number written with a space between every digit, which is 0.75 before any increase for a contextual term near it, so a strategy condition can leave these out, along with any other span of the same or lower confidence. No other filter changes, and every value detected with digital is also detected with ocr.",
+          "type": "string",
+          "enum": ["digital", "ocr"],
+          "default": "digital"
         }
       }
     },

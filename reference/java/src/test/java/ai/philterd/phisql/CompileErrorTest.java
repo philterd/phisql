@@ -238,6 +238,42 @@ class CompileErrorTest {
     }
 
     @Test
+    void compilesOcrConfig() {
+        CompileResult ocr = new Compiler().compile("REDACT SSN WITH MASK;\nCONFIGURE ocr (textSource = 'ocr');");
+        assertTrue(json(ocr).path("config").path("ocr").path("textSource").asString().equals("ocr"),
+                "CONFIGURE OCR should write config.ocr: " + json(ocr));
+        assertTrue(ocr.warnings().contains(Compiler.OCR_TEXT_WARNING), ocr.warnings().toString());
+
+        CompileResult digital = new Compiler().compile(
+                "REDACT SSN WITH MASK;\nCONFIGURE OCR (textSource = 'digital');");
+        assertTrue(json(digital).path("config").path("ocr").path("textSource").asString().equals("digital"),
+                "CONFIGURE OCR should write config.ocr: " + json(digital));
+        assertTrue(digital.warnings().isEmpty(), digital.warnings().toString());
+    }
+
+    @Test
+    void ocrIsNotReserved() {
+        JsonNode policy = json(new Compiler().compile("POLICY ocr;\nREDACT SSN WITH MASK;"));
+        assertTrue(policy.path("identifiers").has("ssn"), "POLICY ocr should compile: " + policy);
+    }
+
+    @Test
+    void rejectsInvalidOcrConfig() {
+        String[][] cases = {
+                {"source = 'ocr'", "Unknown ocr setting: source"},
+                {"textSource = 'auto'", "ocr setting textSource must be one of digital, ocr"},
+                {"textSource = 'OCR'", "ocr setting textSource must be one of digital, ocr"},
+                {"textSource = TRUE", "ocr setting textSource must be one of digital, ocr"},
+        };
+        for (String[] c : cases) {
+            Compiler.CompileException ex = assertThrows(
+                    Compiler.CompileException.class,
+                    () -> new Compiler().compile("REDACT SSN WITH MASK;\nCONFIGURE OCR (" + c[0] + ");"));
+            assertTrue(ex.getMessage().contains(c[1]), "Expected '" + c[1] + "': " + ex.getMessage());
+        }
+    }
+
+    @Test
     void compilesLeftoverCheck() {
         JsonNode review = json(new Compiler().compile(
                 "REDACT SSN WITH MASK;\nCONFIGURE REVIEW (samplingRate = 0.1,"

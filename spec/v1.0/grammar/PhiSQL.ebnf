@@ -46,8 +46,8 @@ configure stmt   = "CONFIGURE"
 
 (* The last configure form names its block with one or two identifiers rather
    than keywords, so the names are not reserved. The only such blocks are
-   REVIEW, EMAIL, WORD, EXCEL, CSV, and TABULAR SHEET (case-insensitive); any
-   other name is a compile error. *)
+   REVIEW, EMAIL, WORD, EXCEL, CSV, OCR, and TABULAR SHEET (case-insensitive);
+   any other name is a compile error. *)
 
 setting list     = setting , { "," , setting } ;
 

@@ -1,0 +1,2 @@
+REDACT SSN WITH REDACT;
+CONFIGURE OCR (textSource = 'scanned');
