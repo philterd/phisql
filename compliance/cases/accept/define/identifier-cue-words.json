@@ -1,0 +1,19 @@
+{
+  "identifiers": {
+    "identifiers": [
+      {
+        "classification": "w2-control-number",
+        "pattern": "[0-9A-Z-]{4,}",
+        "identifierFilterStrategies": [
+          {
+            "strategy": "REDACT"
+          }
+        ],
+        "cueWords": [
+          "Control number"
+        ],
+        "windowSize": 7
+      }
+    ]
+  }
+}
