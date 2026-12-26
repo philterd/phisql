@@ -18,6 +18,10 @@ The implementation version is independent of the PhiSQL policy schema version it
 - **`CONFIGURE OCR (textSource = ...)`** ([#123](https://github.com/philterd/phisql/issues/123)). Compiles to `config.ocr.textSource`, `'digital'` or `'ocr'`. An unknown setting and any other value are compile errors. `'ocr'` adds a compile warning, because no Phileas runtime supports it yet. `OCR` is matched as an identifier, so it is not a reserved keyword. The bundled schema `1.4.0` gains `config.ocr`.
 - **`cueWords` on `DEFINE IDENTIFIER`** ([#90](https://github.com/philterd/phisql/issues/90)). Compiling rejects a blank cue word, and warns when an identifier has `cueWords`, because no Phileas runtime supports them yet. The bundled schema `1.4.0` gains `cueWords` on `filterIdentifier`.
 
+### Fixed
+
+- **A second `DEFINE IDENTIFIER` replaced the first one's pattern** (RFC [#92](https://github.com/philterd/phisql/issues/92)). Compiling rejects a `DEFINE IDENTIFIER` for a classification that already has a pattern unless its pattern, `GROUP`, and `CASE` are the same, a left-out `GROUP` or `CASE` counting as its default; before, it overwrote the pattern, so the values only the first pattern matched were no longer redacted. Repeating the same definition adds its strategy as before. See the repository [release notes](../../RELEASE_NOTES.md).
+
 ## 1.7.0 - 2026-12-07
 
 Implements PhiSQL 1.7.0. Targets policy schema 1.4.0, extended in place with `shiftKey`, `HMAC_SHA256_REPLACE`, `hmac`, `hmacLength`, `hmacFormat`, and `filterType` on column rules. Some input that compiled before is now rejected (the `HMAC` and `HMAC_SHA256` keywords, `WHERE` without `WITH`, `REDACT PERSON;`, and `SHIFT` with `scope` and without `random=TRUE`), and `REDACT` without `WITH` now compiles to a filter that redacts. See the repository [release notes](../../RELEASE_NOTES.md).

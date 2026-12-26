@@ -121,6 +121,40 @@ public class GrammarFeaturesTests
         Assert.Equal(2, identifiers[0]!["identifierFilterStrategies"]!.AsArray().Count);
     }
 
+    // RFC #92: a classification has one pattern. A second DEFINE IDENTIFIER with
+    // another pattern, GROUP, or CASE used to replace the first pattern.
+    [Theory]
+    [InlineData(@"DEFINE IDENTIFIER 'mrn' MATCHING '\b[A-Z]{2}[0-9]{6}\b' WITH REDACT;", "pattern")]
+    [InlineData(@"DEFINE IDENTIFIER 'mrn' MATCHING '\b[0-9]{6}\b' GROUP 1 WITH REDACT;", "GROUP")]
+    [InlineData(@"DEFINE IDENTIFIER 'mrn' MATCHING '\b[0-9]{6}\b' CASE INSENSITIVE WITH REDACT;", "CASE")]
+    public void SecondDefinitionOfCustomIdentifierIsRejected(string second, string differs)
+    {
+        var ex = Assert.Throws<CompileException>(() => new Compiler().Compile(
+            @"DEFINE IDENTIFIER 'mrn' MATCHING '\b[0-9]{6}\b' WITH REDACT;" + "\n" + second));
+        Assert.Contains($"Custom identifier 'mrn' is already defined with a different {differs}", ex.Message);
+    }
+
+    [Fact]
+    public void SecondDefinitionDoesNotCarryAValidatorOntoANewPattern() =>
+        Assert.Throws<CompileException>(() => new Compiler().Compile(
+            @"DEFINE IDENTIFIER 'account' MATCHING '\b[0-9]{16}\b' WITH REDACT OPTIONS (validator = 'luhn');" + "\n"
+            + @"DEFINE IDENTIFIER 'account' MATCHING '\b[0-9]{4}-[0-9]{6}\b' WITH REDACT;"));
+
+    [Theory]
+    [InlineData("DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH MASK;\n"
+        + "DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH LAST_4;")]
+    // A left-out GROUP or CASE is the same as its default.
+    [InlineData("DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH MASK;\n"
+        + "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' GROUP 0 CASE SENSITIVE WITH LAST_4;")]
+    // A reference before the DEFINE has no pattern yet; the DEFINE fills it in.
+    [InlineData("REDACT IDENTIFIER('mrn') WITH MASK;\nDEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH LAST_4;")]
+    public void RepeatedDefinitionOfCustomIdentifierAddsItsStrategy(string src)
+    {
+        JsonNode identifiers = new Compiler().Compile(src).PolicyJson["identifiers"]!["identifiers"]!;
+        Assert.Single(identifiers.AsArray());
+        Assert.Equal(2, identifiers[0]!["identifierFilterStrategies"]!.AsArray().Count);
+    }
+
     [Fact]
     public void ScopedIgnoreWithOptionsIsRejected()
     {
