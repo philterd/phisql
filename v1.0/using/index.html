@@ -414,6 +414,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#text-that-came-from-ocr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text that came from OCR
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#compile-warnings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2640,6 +2651,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../examples/ocr-text-source/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ocr-text-source
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../examples/office-production/" class="md-nav__link">
         
   
@@ -2960,6 +2999,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#text-that-came-from-ocr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text that came from OCR
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#compile-warnings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3099,14 +3149,52 @@ policy to stdout. The Python package installs it as the <code>phisql</code> comm
 <p>Add <code>ai.philterd:phisql</code> from Maven Central. Phileas can also load PhiSQL directly with
 <code>Policy.fromPhiSQL(...)</code>, which compiles the document and applies the resulting policy in
 one step, so a Java caller does not have to handle the JSON at all.</p>
+<h2 id="text-that-came-from-ocr">Text that came from OCR<a class="headerlink" href="#text-that-came-from-ocr" title="Permanent link">&para;</a></h2>
+<p>OCR often reads every digit of a number written one digit to a box, but puts a space in only
+some of the gaps, such as <code>51248732 9</code>. By default that is not detected as an SSN or ITIN.
+When a policy is for documents whose text came from OCR, such as searchable scans, say so:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">POLICY</span><span class="w"> </span><span class="n">scanned_forms</span><span class="p">;</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">CONFIGURE</span><span class="w"> </span><span class="n">OCR</span><span class="w"> </span><span class="p">(</span><span class="n">textSource</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'ocr'</span><span class="p">);</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="p">,</span><span class="w"> </span><span class="n">ITIN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">REDACT</span><span class="p">;</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th><code>textSource</code></th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>'digital'</code> (default)</td>
+<td>Detection is unchanged.</td>
+</tr>
+<tr>
+<td><code>'ocr'</code></td>
+<td><code>SSN</code> and <code>ITIN</code> also accept nine digits with a space in any gap, when a label such as "social security number", "SSN", or "ITIN" is next to the number.</td>
+</tr>
+</tbody>
+</table>
+<p>The label must be just before the number on its line, or on the line above and directly over
+it. Plain text has no positions, so there only a label on the same line counts. The digits
+must not be part of a longer run or touch <code>-</code>, <code>.</code>, <code>,</code>, <code>/</code>, or <code>$</code>, and the usual SSN and
+ITIN checks still apply.</p>
+<p>These matches have a lower confidence than a number written with a space between every digit,
+so a <code>WHERE CONFIDENCE</code> condition can leave them out, along with any other match of the same or
+lower confidence. The looser match can also find numbers that are not SSNs or ITINs, so test it
+on your own documents.</p>
+<p>The setting does not turn OCR on. It says how to treat text that OCR has already produced.
+No Phileas runtime implements it yet
+(<a href="https://github.com/philterd/phileas/issues/679">philterd/phileas#679</a>), so the compilers
+warn when <code>textSource</code> is <code>'ocr'</code>.</p>
 <h2 id="compile-warnings">Compile warnings<a class="headerlink" href="#compile-warnings" title="Permanent link">&para;</a></h2>
 <p>Some valid PhiSQL compiles but may not do what it says in every Phileas runtime. The
 compilers report these cases as warnings without failing. For example, a <code>WHERE</code> clause
 that uses <code>OR</code> or parentheses: only phileas-python evaluates them, and the Java and .NET
 runtimes do not support them yet (RFC #15).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">LAST_4</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">CONFIDENCE</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">9</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="n">CONFIDENCE</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">2</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">LAST_4</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">CONFIDENCE</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">9</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="n">CONFIDENCE</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">2</span><span class="p">;</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>warning: WHERE uses OR, which only phileas-python evaluates today; the Java and .NET Phileas runtimes do not support it yet (RFC #15).
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>warning: WHERE uses OR, which only phileas-python evaluates today; the Java and .NET Phileas runtimes do not support it yet (RFC #15).
 </code></pre></div>
 <p>On the command line, warnings are printed to stderr as <code>warning: ...</code> lines, so they do not
 mix with the policy on stdout. A warning does not change the compiled policy or the exit
@@ -3124,9 +3212,9 @@ under its own name, so any property of the strategy in the redaction policy sche
 set, such as <code>MAP_REPLACE(mappings = (...))</code>. When the name is not a property of that
 strategy in the schema, the compilers warn, because Phileas may reject the policy or ignore
 the setting. Names are matched case-sensitively.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">MASK</span><span class="p">(</span><span class="n">mask_character</span><span class="o">=</span><span class="s1">'#'</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">MASK</span><span class="p">(</span><span class="n">mask_character</span><span class="o">=</span><span class="s1">'#'</span><span class="p">);</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>warning: MASK argument 'mask_character' at line 1 was passed through, but it is not a property of baseFilterStrategy in the redaction policy schema; Phileas may reject or ignore it.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>warning: MASK argument 'mask_character' at line 1 was passed through, but it is not a property of baseFilterStrategy in the redaction policy schema; Phileas may reject or ignore it.
 </code></pre></div>
 <p>Here the argument is <code>mask_char</code>, which compiles to the schema property <code>maskCharacter</code>: <code>MASK(mask_char='#')</code>.</p>
 <p>The key of a keyed date shift is a secret: with it and a subject's identifier, anyone can
@@ -3134,11 +3222,11 @@ compute how far that subject's dates moved. The compilers warn when <code>SHIFT<
 written into the policy instead of read from an environment variable with <code>env:</code>, and when
 it is the same as the <code>CONFIGURE HMAC KEY</code> key, since the shift is computed from the first
 8 bytes of the HMAC that <code>HMAC_SHA256</code> writes as its token.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">CONFIGURE</span><span class="w"> </span><span class="n">HMAC</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">ENV</span><span class="w"> </span><span class="s1">'PHI_KEY'</span><span class="p">;</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">HMAC_SHA256</span><span class="p">(</span><span class="k">length</span><span class="o">=</span><span class="mi">16</span><span class="p">);</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">(</span><span class="k">key</span><span class="o">=</span><span class="s1">'env:PHI_KEY'</span><span class="p">,</span><span class="w"> </span><span class="n">filter</span><span class="o">=</span><span class="n">SSN</span><span class="p">,</span><span class="w"> </span><span class="n">min_days</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="n">max_days</span><span class="o">=</span><span class="mi">365</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">CONFIGURE</span><span class="w"> </span><span class="n">HMAC</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">ENV</span><span class="w"> </span><span class="s1">'PHI_KEY'</span><span class="p">;</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">HMAC_SHA256</span><span class="p">(</span><span class="k">length</span><span class="o">=</span><span class="mi">16</span><span class="p">);</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">(</span><span class="k">key</span><span class="o">=</span><span class="s1">'env:PHI_KEY'</span><span class="p">,</span><span class="w"> </span><span class="n">filter</span><span class="o">=</span><span class="n">SSN</span><span class="p">,</span><span class="w"> </span><span class="n">min_days</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="n">max_days</span><span class="o">=</span><span class="mi">365</span><span class="p">);</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>warning: SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 token made with it can reveal the date offset of the identifier it replaces.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>warning: SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 token made with it can reveal the date offset of the identifier it replaces.
 </code></pre></div>
 <h2 id="checking-your-work">Checking your work<a class="headerlink" href="#checking-your-work" title="Permanent link">&para;</a></h2>
 <p>Every construct on this site has a
