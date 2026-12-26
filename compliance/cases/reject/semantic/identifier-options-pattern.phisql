@@ -1,0 +1,2 @@
+DEFINE IDENTIFIER 'mrn' MATCHING '\b[0-9]{6}\b' WITH REDACT;
+REDACT IDENTIFIER('mrn') WITH REDACT OPTIONS ('pattern' = '\b[A-Z]{2}[0-9]{6}\b');

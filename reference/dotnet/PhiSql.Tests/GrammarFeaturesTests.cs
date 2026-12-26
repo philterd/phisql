@@ -134,6 +134,27 @@ public class GrammarFeaturesTests
         Assert.Contains($"Custom identifier 'mrn' is already defined with a different {differs}", ex.Message);
     }
 
+    [Theory]
+    [InlineData("classification = 'other'", "classification")]
+    [InlineData("'pattern' = '[A-Z]{6}'", "pattern")]
+    [InlineData("groupNumber = 1", "groupNumber")]
+    [InlineData("caseSensitive = FALSE", "caseSensitive")]
+    public void OptionsCannotChangeAnIdentifierDefinition(string option, string key)
+    {
+        string[] statements =
+        [
+            $"DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{{6}}' WITH REDACT OPTIONS ({option});",
+            $"REDACT IDENTIFIER('mrn') WITH REDACT OPTIONS ({option});",
+            $"REDACT SSN, IDENTIFIER('mrn') OPTIONS (validator = 'luhn', {option});",
+            $"DEIDENTIFY IDENTIFIER('mrn') AS REDACT OPTIONS ({option});",
+        ];
+        foreach (string statement in statements)
+        {
+            var ex = Assert.Throws<CompileException>(() => new Compiler().Compile(statement));
+            Assert.Contains($"OPTIONS cannot set '{key}' on a custom identifier", ex.Message);
+        }
+    }
+
     [Fact]
     public void SecondDefinitionDoesNotCarryAValidatorOntoANewPattern() =>
         Assert.Throws<CompileException>(() => new Compiler().Compile(

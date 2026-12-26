@@ -45,6 +45,9 @@ from .phisql import parse
 from .policy_schema import PolicySchema
 
 # Allowed values for the dictionary FUZZY SENSITIVITY clause.
+# The fields that DEFINE IDENTIFIER sets, which OPTIONS cannot (RFC #92).
+_IDENTIFIER_DEFINITION_FIELDS = ("classification", "pattern", "groupNumber", "caseSensitive")
+
 _SENSITIVITY_LEVELS = frozenset({"auto", "off", "low", "medium", "high"})
 
 # CONFIGURE config-block keyword -> Phileas `config` sub-object name.
@@ -355,6 +358,8 @@ class Compiler:
                 self._append_strategy(identifiers, entity, copy.deepcopy(strategy_json))
             filter_node = self._resolve_filter_node(identifiers, entity)
             if ctx.options is not None:
+                if isinstance(entity, ast.CustomIdentifier):
+                    _reject_identifier_definition_options(ctx.options)
                 self._apply_options(filter_node, ctx.options)
 
     # --- DEIDENTIFY ----------------------------------------------------------
@@ -364,6 +369,8 @@ class Compiler:
             strategy_json = self._build_strategy_object(assignment.strategy)
             self._append_strategy(identifiers, assignment.entity, strategy_json)
             if assignment.options is not None:
+                if isinstance(assignment.entity, ast.CustomIdentifier):
+                    _reject_identifier_definition_options(assignment.options)
                 self._apply_options(
                     self._resolve_filter_node(identifiers, assignment.entity),
                     assignment.options)
@@ -414,6 +421,7 @@ class Compiler:
     def _compile_define_identifier(self, ctx: ast.DefineIdentifierStmt, identifiers: dict):
         classification = _unquote_string(ctx.classification_raw)
         pattern = _unquote_string(ctx.pattern_raw)
+        _reject_identifier_definition_options(ctx.options)
 
         strategy_json = self._build_strategy_object(ctx.strategy)
         if ctx.predicate is not None:
@@ -843,6 +851,19 @@ def _find_by_classification(entries: list, classification: str):
         if candidate.get("classification") == classification:
             return candidate
     return None
+
+
+def _reject_identifier_definition_options(options):
+    """Rejects an OPTIONS key that would change what a custom identifier matches or
+    its classification (RFC #92). It would replace the DEFINE IDENTIFIER's own value
+    without any warning. Only the keys of the OPTIONS clause itself count, not keys
+    in a nested value such as ``ignoredPatterns``."""
+    for setting in options or []:
+        key = _setting_key_text(setting.key)
+        if key in _IDENTIFIER_DEFINITION_FIELDS:
+            raise CompileException(
+                f"OPTIONS cannot set '{key}' on a custom identifier. Set it in DEFINE IDENTIFIER: "
+                "the classification, MATCHING, GROUP, and CASE.")
 
 
 def _check_same_identifier_definition(entry: dict, classification: str, pattern: str,

@@ -567,6 +567,10 @@ public final class Compiler {
     static final String IDENTIFIER_CUE_WORDS_WARNING = "DEFINE IDENTIFIER has cueWords, which no Phileas runtime "
             + "supports yet; Phileas may redact every match of the pattern (RFC #90).";
 
+    /** The fields that DEFINE IDENTIFIER sets, which OPTIONS cannot (RFC #92). */
+    private static final Set<String> IDENTIFIER_DEFINITION_FIELDS =
+            Set.of("classification", "pattern", "groupNumber", "caseSensitive");
+
     /**
      * Rejects a blank cue word on a custom identifier. An identifier has no default cue words,
      * so with only blank ones it would never match and its values would be left in the text.
@@ -1062,6 +1066,9 @@ public final class Compiler {
             }
             ObjectNode filter = resolveFilterNode(identifiers, entityCtx);
             if (ctx.optionsClause() != null) {
+                if (entityCtx instanceof PhiSQLParser.CustomIdentifierContext) {
+                    rejectIdentifierDefinitionOptions(ctx.optionsClause());
+                }
                 applyOptions(filter, ctx.optionsClause());
             }
         }
@@ -1076,6 +1083,9 @@ public final class Compiler {
             ObjectNode strategyJson = buildStrategyObject(assignment.strategyExpr());
             appendStrategy(identifiers, assignment.entityType(), strategyJson);
             if (assignment.optionsClause() != null) {
+                if (assignment.entityType() instanceof PhiSQLParser.CustomIdentifierContext) {
+                    rejectIdentifierDefinitionOptions(assignment.optionsClause());
+                }
                 applyOptions(resolveFilterNode(identifiers, assignment.entityType()),
                         assignment.optionsClause());
             }
@@ -1161,6 +1171,7 @@ public final class Compiler {
                                          ObjectNode identifiers) {
         String classification = unquoteString(ctx.classification.getText());
         String pattern = unquoteString(ctx.pattern.getText());
+        rejectIdentifierDefinitionOptions(ctx.optionsClause());
 
         ObjectNode strategyJson = buildStrategyObject(ctx.strategyExpr());
         if (ctx.predicate() != null) {
@@ -1200,6 +1211,25 @@ public final class Compiler {
         strategies.add(strategyJson);
         applyOptions(entry, ctx.optionsClause());
         validateIdentifierCueWords(classification, entry.path("cueWords"));
+    }
+
+    /**
+     * Rejects an OPTIONS key that would change what a custom identifier matches or
+     * its classification (RFC #92). It would replace the DEFINE IDENTIFIER's own
+     * value without any warning. Only the keys of the OPTIONS clause itself count,
+     * not keys in a nested value such as {@code ignoredPatterns}.
+     */
+    private void rejectIdentifierDefinitionOptions(PhiSQLParser.OptionsClauseContext options) {
+        if (options == null) {
+            return;
+        }
+        for (PhiSQLParser.SettingContext setting : options.settingList().setting()) {
+            String key = settingKeyText(setting.settingKey());
+            if (IDENTIFIER_DEFINITION_FIELDS.contains(key)) {
+                throw new CompileException("OPTIONS cannot set '" + key + "' on a custom identifier. "
+                        + "Set it in DEFINE IDENTIFIER: the classification, MATCHING, GROUP, and CASE.");
+            }
+        }
     }
 
     /**

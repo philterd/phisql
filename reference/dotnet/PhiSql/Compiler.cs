@@ -527,6 +527,10 @@ public sealed class Compiler
     public const string IdentifierCueWordsWarning = "DEFINE IDENTIFIER has cueWords, which no Phileas runtime "
         + "supports yet; Phileas may redact every match of the pattern (RFC #90).";
 
+    // The fields that DEFINE IDENTIFIER sets, which OPTIONS cannot (RFC #92).
+    private static readonly string[] IdentifierDefinitionFields =
+        ["classification", "pattern", "groupNumber", "caseSensitive"];
+
     // Rejects a blank cue word on a custom identifier. An identifier has no default cue words,
     // so with only blank ones it would never match and its values would be left in the text.
     private static void ValidateIdentifierCueWords(string classification, JsonNode? cueWords)
@@ -895,7 +899,10 @@ public sealed class Compiler
                 AppendStrategy(identifiers, entity, (JsonObject)strategyJson.DeepClone());
             JsonObject filter = ResolveFilterNode(identifiers, entity);
             if (ctx.Options is not null)
+            {
+                if (entity is CustomIdentifier) RejectIdentifierDefinitionOptions(ctx.Options);
                 ApplyOptions(filter, ctx.Options);
+            }
         }
     }
 
@@ -908,7 +915,10 @@ public sealed class Compiler
             JsonObject strategyJson = BuildStrategyObject(assignment.Strategy);
             AppendStrategy(identifiers, assignment.Entity, strategyJson);
             if (assignment.Options is not null)
+            {
+                if (assignment.Entity is CustomIdentifier) RejectIdentifierDefinitionOptions(assignment.Options);
                 ApplyOptions(ResolveFilterNode(identifiers, assignment.Entity), assignment.Options);
+            }
         }
     }
 
@@ -975,6 +985,7 @@ public sealed class Compiler
     {
         string classification = Unquote(ctx.ClassificationRaw);
         string pattern = Unquote(ctx.PatternRaw);
+        RejectIdentifierDefinitionOptions(ctx.Options);
 
         JsonObject strategyJson = BuildStrategyObject(ctx.Strategy);
         if (ctx.Predicate is not null) strategyJson["condition"] = CompilePredicate(ctx.Predicate, ["custom identifiers"]);
@@ -1000,6 +1011,24 @@ public sealed class Compiler
         strategies.Add(strategyJson);
         ApplyOptions(entry, ctx.Options);
         ValidateIdentifierCueWords(classification, entry["cueWords"]);
+    }
+
+    /// <summary>
+    /// Rejects an OPTIONS key that would change what a custom identifier matches or
+    /// its classification (RFC #92). It would replace the DEFINE IDENTIFIER's own
+    /// value without any warning. Only the keys of the OPTIONS clause itself count,
+    /// not keys in a nested value such as ignoredPatterns.
+    /// </summary>
+    private static void RejectIdentifierDefinitionOptions(List<Setting>? options)
+    {
+        foreach (Setting setting in options ?? [])
+        {
+            string key = SettingKeyText(setting.Key);
+            if (IdentifierDefinitionFields.Contains(key))
+                throw new CompileException(
+                    $"OPTIONS cannot set '{key}' on a custom identifier. "
+                    + "Set it in DEFINE IDENTIFIER: the classification, MATCHING, GROUP, and CASE.");
+        }
     }
 
     /// <summary>

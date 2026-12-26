@@ -6,6 +6,13 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 ## Unreleased
 
+**This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92)):
+
+- A second `DEFINE IDENTIFIER` for a classification no longer compiles when its pattern, `GROUP`, or `CASE` is different. Before, it replaced the first pattern without any warning, so the values only that pattern matched were left in the text. **To migrate:** combine the patterns into one with an alternation, such as `'\b(?:[0-9]{6}|[A-Z]{2}[0-9]{6})\b'`, or use one classification per pattern.
+- `OPTIONS` on a custom identifier can no longer set `classification`, `pattern`, `groupNumber`, or `caseSensitive`. **To migrate:** set them in `DEFINE IDENTIFIER`, with the classification, `MATCHING`, `GROUP`, and `CASE`.
+
+No compiled output changes for a script that still compiles.
+
 ### Added
 
 - **`POPULATION`, `TOKEN`, `CONTEXT`, and `TOKEN IS [NOT]` in `WHERE`** ([#49](https://github.com/philterd/phisql/issues/49)). Compile to the Phileas conditions `population`, `token`, `context`, and `token is [not] "<class>"`. Compiling rejects an unknown predicate, operator, or class; `POPULATION` on anything but `ZIP_CODE`, and a class on anything but `DATE`; and a string that contains a double quote, a backslash, or a line break. `TOKEN IS` adds a compile warning, because only the Java Phileas runtime evaluates it today. `Catalog` exposes the predicates and classes through `getPredicate` and `getConditionClass`. See the repository [release notes](../../RELEASE_NOTES.md).
@@ -18,7 +25,7 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 ### Fixed
 
-- **A second `DEFINE IDENTIFIER` replaced the first one's pattern** (RFC [#92](https://github.com/philterd/phisql/issues/92)). Compiling rejects a `DEFINE IDENTIFIER` for a classification that already has a pattern unless its pattern, `GROUP`, and `CASE` are the same, a left-out `GROUP` or `CASE` counting as its default; before, it overwrote the pattern, so the values only the first pattern matched were no longer redacted. Repeating the same definition adds its strategy as before. See the repository [release notes](../../RELEASE_NOTES.md).
+- **A second `DEFINE IDENTIFIER` replaced the first one's pattern** (RFC [#92](https://github.com/philterd/phisql/issues/92)). Compiling rejects a `DEFINE IDENTIFIER` for a classification that already has a pattern unless its pattern, `GROUP`, and `CASE` are the same, a left-out `GROUP` or `CASE` counting as its default; before, it overwrote the pattern, so the values only the first pattern matched were no longer redacted. Repeating the same definition adds its strategy as before. `OPTIONS` on a custom identifier can no longer set `classification`, `pattern`, `groupNumber`, or `caseSensitive`, which could replace the pattern in the same way. See the repository [release notes](../../RELEASE_NOTES.md).
 
 ## 1.8.0 - 2026-12-07
 

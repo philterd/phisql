@@ -175,6 +175,24 @@ def test_define_identifier_does_not_carry_a_validator_onto_a_new_pattern(compile
             r"DEFINE IDENTIFIER 'account' MATCHING '\b[0-9]{4}-[0-9]{6}\b' WITH REDACT;")
 
 
+@pytest.mark.parametrize("option, key", [
+    ("classification = 'other'", "classification"),
+    ("'pattern' = '[A-Z]{6}'", "pattern"),
+    ("groupNumber = 1", "groupNumber"),
+    ("caseSensitive = FALSE", "caseSensitive"),
+])
+@pytest.mark.parametrize("statement", [
+    "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH REDACT OPTIONS (%s);",
+    "REDACT IDENTIFIER('mrn') WITH REDACT OPTIONS (%s);",
+    "REDACT SSN, IDENTIFIER('mrn') OPTIONS (validator = 'luhn', %s);",
+    "DEIDENTIFY IDENTIFIER('mrn') AS REDACT OPTIONS (%s);",
+])
+def test_options_cannot_change_an_identifier_definition(compiler, statement, option, key):
+    with pytest.raises(CompileException) as exc:
+        compiler.compile(statement % option)
+    assert f"OPTIONS cannot set '{key}' on a custom identifier" in str(exc.value)
+
+
 def test_define_identifier_repeated_adds_its_strategy(compiler):
     identifiers = compiler.compile(
         "DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH MASK;\n"
