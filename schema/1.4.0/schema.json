@@ -2697,11 +2697,11 @@
           "default": "custom-identifier"
         },
         "cueWords": {
-          "description": "Cue words for this identifier. When set, a match only counts when one of them appears within windowSize tokens before the value (the groupNumber group when one is set). They match as the cue words of cueWordFilterProperties do: case-insensitively as whole words, a multi-word cue word as a phrase, optionally followed by punctuation such as ':' or '#', and the cue word itself is not part of the match. An identifier has no default cue words. Without cueWords, every match counts.",
+          "description": "Cue words for this identifier. When set, a match only counts when one of them appears within windowSize tokens before the value (the groupNumber group when one is set). They match as the cue words of cueWordFilterProperties do: case-insensitively as whole words, a multi-word cue word as a phrase, optionally followed by punctuation such as ':' or '#', and the cue word itself is not part of the match. windowSize counts tokens across the lines of a PDF page, in the order they are extracted, so a cue word on another line counts, and so does a token that is only punctuation. A value in a list after a cue word is kept whatever its format. An identifier has no default cue words, so each cue word must have a character other than whitespace: with only blank ones, no value would match. Without cueWords, every match counts.",
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "pattern": "\\S"
           },
           "minItems": 1,
           "uniqueItems": true

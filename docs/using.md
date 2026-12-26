@@ -102,6 +102,24 @@ Add `ai.philterd:phisql` from Maven Central. Phileas can also load PhiSQL direct
 `Policy.fromPhiSQL(...)`, which compiles the document and applies the resulting policy in
 one step, so a Java caller does not have to handle the JSON at all.
 
+## Finding a value by its label
+
+Some values have no fixed format, and only the label next to them says what they are. A
+custom identifier's `cueWords` limit it to matches that come after one of those labels:
+
+```sql
+DEFINE IDENTIFIER 'w2-control-number' MATCHING '\b[0-9A-Z-]{4,}\b' WITH REDACT
+  OPTIONS (cueWords = ['Control number'], windowSize = 25);
+```
+
+A match counts only when a cue word comes within `windowSize` tokens before it. In a PDF, the
+cue word can be on another line of the page. Every match in the window counts, so a large
+window can also redact other values near the label. Cue words are matched as whole words,
+ignoring case, and are not redacted. A blank cue word is a compile error.
+
+No Phileas runtime supports `cueWords` on a custom identifier yet, so the compilers warn when
+one has them. Until then, Phileas may redact every match of the pattern.
+
 ## Text that came from OCR
 
 OCR often reads every digit of a number written one digit to a box, but puts a space in only
