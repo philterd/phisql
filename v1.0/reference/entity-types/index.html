@@ -546,6 +546,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#default-cue-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default cue words
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#custom-identifiers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2413,6 +2424,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/financial-accounts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    financial-accounts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../examples/graphical-box-id/" class="md-nav__link">
         
   
@@ -2868,6 +2907,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#default-cue-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Default cue words
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#custom-identifiers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3056,6 +3106,11 @@
 <td><code>emailAddress</code></td>
 </tr>
 <tr>
+<td><code>FINANCIAL_ACCOUNT</code></td>
+<td>Bank, brokerage, and loan account numbers (6 to 17 digits, allowing single spaces and hyphens between them) that follow a cue word such as Account. A number with letters in it, or with no cue word before it, is not detected by default.</td>
+<td><code>financialAccount</code></td>
+</tr>
+<tr>
 <td><code>FIRST_NAME</code></td>
 <td>Person first names (dictionary + fuzzy).</td>
 <td><code>firstName</code></td>
@@ -3159,6 +3214,22 @@
 <td><code>ZIP_CODE</code></td>
 <td>U.S. ZIP codes.</td>
 <td><code>zipCode</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="default-cue-words">Default cue words<a class="headerlink" href="#default-cue-words" title="Permanent link">&para;</a></h2>
+<p>Some types are detected by a cue word that comes before the value. This table has the types whose default cue words are in the catalog. The default cue words of <code>DEVICE_IDENTIFIER</code>, <code>HEALTH_PLAN_MEMBER_ID</code>, and <code>MEDICAL_RECORD_NUMBER</code> are in the release notes. A policy adds its own with <code>cueWords</code>, and turns the defaults off with <code>defaultCueWords = false</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Entity type</th>
+<th>Default cue words</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FINANCIAL_ACCOUNT</code></td>
+<td><code>account</code>, <code>acct</code>, <code>a/c</code>, <code>loan no.</code>, <code>loan number</code>, <code>loan #</code></td>
 </tr>
 </tbody>
 </table>
