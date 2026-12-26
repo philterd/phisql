@@ -3060,7 +3060,7 @@
 <p>A condition such as <code>token is "birthdate"</code> tests the class of a detected value. The class is decided by cue words near the value, or by a <a href="#deciding-with-a-decision-model">decision model</a>. This page lists every default cue word and how it is matched. The defaults are in English.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>No Phileas runtime supports the address classes or <code>classCues</code> yet (<a href="https://github.com/philterd/phileas/issues/395">phileas#395</a>).</p>
+<p>The address classes and <code>classCues</code> need Phileas Java 4.7.0 or later (<a href="https://github.com/philterd/phileas/issues/395">phileas#395</a>). The Python and .NET runtimes do not support them yet.</p>
 </div>
 <p>Cue words are a heuristic. A value with no cue near it, or with a misleading one, is put in the wrong class, so check the results on your own documents.</p>
 <h2 id="classes">Classes<a class="headerlink" href="#classes" title="Permanent link">&para;</a></h2>
