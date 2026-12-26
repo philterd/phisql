@@ -98,7 +98,7 @@ There is no fixed review window. Accept when you are satisfied, or leave the iss
 
 While Philterd is the sole maintainer, **accept** an RFC by adding the `accepted` label once you are satisfied the design answers the core questions below. No approval quorum, no waiting period. (Once a third party ships a conforming implementation, a review window and shared merge authority return, established by their own RFC.)
 
-**Implement** in a normal pull request that references the issue and closes it on merge (`Closes #N`). The PR carries the change (schema, catalog, grammar, the Java and Python reference implementations, and examples), and CI is the reviewer: `validate_spec.py`, the conformance suite, and the accept-case schema check must pass. The issue and its discussion are the durable record of *why*; the merged PR is the record of *what*.
+**Implement** in a normal pull request that references the issue and closes it on merge (`Closes #N`). The PR carries the change (schema, catalog, grammar, the Java, Python, and .NET reference implementations, and examples), and CI is the reviewer: `validate_spec.py`, the conformance suite, and the accept-case schema check must pass. The issue and its discussion are the durable record of *why*; the merged PR is the record of *what*.
 
 Weigh every proposal against these, the questions that actually catch breakage:
 
