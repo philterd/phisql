@@ -224,6 +224,31 @@ REDACT DATE WITH SHIFT(key='env:PHI_KEY', filter=SSN, min_days=30, max_days=365)
 warning: SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 token made with it can reveal the date offset of the identifier it replaces.
 ```
 
+## Matching tokens across documents
+
+`HMAC_SHA256` gives the same value the same token in every document. Policy schema `1.5.0` says
+how a value is normalized first, so that the common ways of writing it give one token too.
+**No released Phileas version follows these rules yet.** Phileas Java 4.6.0 follows schema
+`1.4.0`, which has only the rows for `SSN` (with `ITIN` and `CANADA_SIN`) and
+`MEDICAL_RECORD_NUMBER`, so its tokens can be different.
+
+| Entity types | One token for |
+|---|---|
+| `SSN`, `ITIN`, `CANADA_SIN`, `CREDIT_CARD`, `EIN`, `ZIP_CODE`, `BANK_ROUTING_NUMBER`, `NPI` | `4111 1111 1111 1111` and `4111-1111-1111-1111` |
+| `IBAN_CODE`, `VIN`, `TRACKING_NUMBER`, `DEA_NUMBER` | `GB82 WEST 1234 5698 7654 32` and `gb82west12345698765432` |
+| `MAC_ADDRESS` | `00:1A:2B:3C:4D:5E` and `001a.2b3c.4d5e` |
+| `MEDICAL_RECORD_NUMBER`, `HEALTH_PLAN_MEMBER_ID`, `MBI`, `DRIVERS_LICENSE`, `PASSPORT_NUMBER`, `FINANCIAL_ACCOUNT` | `ab-12345` and `AB 12345` |
+| `EMAIL_ADDRESS` | `Jane.Doe@example.com` and `jane.doe@example.com` |
+| `FIRST_NAME`, `SURNAME`, `CITY`, `COUNTY`, `STATE`, `HOSPITAL`, custom dictionaries, and `DETECT PHEYE` values labeled `person` or `name` | `John Smith` and `JOHN SMITH` |
+
+Any other type only has surrounding spaces removed, and a custom identifier defined with
+`CASE INSENSITIVE` is also lowercased. So two ways of writing one phone number get
+two tokens. So do `Smith, John` and `John Smith`, and `West Virginia` and `WV`.
+
+In a table column with a `filterType` from the first three rows, a cell that is not that type of
+value, such as `N/A` or a masked card number, is only trimmed. A cell with other text around the value, such as
+`card 4111 1111 1111 1111`, does not get the token of that card.
+
 ## Checking your work
 
 Every construct on this site has a

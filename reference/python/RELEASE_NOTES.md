@@ -28,6 +28,10 @@ No compiled output changes for a script that still compiles.
 - **`CONFIGURE OCR (textSource = ...)`** ([#123](https://github.com/philterd/phisql/issues/123)). Compiles to `config.ocr.textSource`, `'digital'` or `'ocr'`. An unknown setting and any other value are compile errors. `'ocr'` adds a compile warning, because no Phileas runtime supports it yet. `OCR` is matched as an identifier, so it is not a reserved keyword. The bundled schema `1.4.0` gains `config.ocr`.
 - **`cueWords` on `DEFINE IDENTIFIER`** ([#90](https://github.com/philterd/phisql/issues/90)). Compiling rejects a blank cue word, and warns when an identifier has `cueWords`, because no Phileas runtime supports them yet. The bundled schema `1.4.0` gains `cueWords` on `filterIdentifier`.
 
+### Changed
+
+- **The bundled schema is `1.5.0`** ([#119](https://github.com/philterd/phisql/issues/119)). It has every addition to `1.4.0` listed above, and new rules for normalizing a value before `HMAC_SHA256_REPLACE` hashes it. The compiled output does not change, and a policy valid against `1.4.0` is valid against `1.5.0`. See the repository [release notes](../../RELEASE_NOTES.md) for the rules and which tokens can change.
+
 ### Fixed
 
 - **A number that must be whole crashed the compiler when it was not** ([#128](https://github.com/philterd/phisql/issues/128)). `GROUP 1.0` and integer strategy arguments such as `SHIFT(days = 1.5)` or `SHIFT(days = 'ten')` ended the reference compilers with an uncaught exception. They are now compile errors that name the `GROUP` or the argument, as are a negative `GROUP` and a number that does not fit in 32 bits. See the repository [release notes](../../RELEASE_NOTES.md).

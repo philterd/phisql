@@ -106,7 +106,11 @@ strategies:
     description: >-
       Replace with the HMAC-SHA256 of the normalized detected value, as
       lowercase hexadecimal, under a secret key, so the same value gets the
-      same token in every document without storing a mapping. Configure the
+      same token in every document without storing a mapping. Normalizing
+      gives the common ways of writing one value one token: a card number with
+      spaces or hyphens, or a name in another case (see hmac in the schema for
+      each filter's rule). It does not merge Smith, John with John Smith.
+      Configure the
       key with "CONFIGURE HMAC KEY FROM ENV '<name>'". length keeps the first
       16 to 64 hexadecimal characters (default 64). format places the token in
       a template: %h is the token, %t the filter type, and %l the label. Under

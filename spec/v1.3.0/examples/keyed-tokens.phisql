@@ -8,7 +8,7 @@
 -- alice@example.com becomes <email-address:f4ec100211f13d19>. Use a different key
 -- from any keyed date shift's.
 -- Added to schema 1.4.0 as the hmac object, HMAC_SHA256_REPLACE, hmacLength,
--- and hmacFormat.
+-- and hmacFormat. Schema 1.5.0 changed how some values are normalized.
 -- Compiles to keyed-tokens.json.
 
 POLICY keyed_tokens;
