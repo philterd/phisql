@@ -474,7 +474,7 @@ public final class Compiler {
         if (node.has("hmacLength")) {
             JsonNode length = node.get("hmacLength");
             if (!isHmac) {
-                throw new CompileException(node.path("strategy").asText(null)
+                throw new CompileException(strategyLabel(node)
                         + " does not take an HMAC length; only HMAC_SHA256 does");
             }
             if (!isWholeNumber(length, 16) || length.asLong() > 64) {
@@ -484,7 +484,7 @@ public final class Compiler {
         if (node.has("hmacFormat")) {
             JsonNode format = node.get("hmacFormat");
             if (!isHmac) {
-                throw new CompileException(node.path("strategy").asText(null)
+                throw new CompileException(strategyLabel(node)
                         + " does not take an HMAC format; only HMAC_SHA256 does");
             }
             if (!format.isTextual()) {
@@ -506,6 +506,16 @@ public final class Compiler {
     }
 
     /**
+     * A compiled strategy's name for an error message. OPTIONS can set it to any
+     * value, so one that is not a string is written as JSON.
+     */
+    private static String strategyLabel(JsonNode strategy) {
+        JsonNode name = strategy.get("strategy");
+        if (name == null) return "REDACT";  // the schema default
+        return name.isString() ? name.asString() : name.toString();
+    }
+
+    /**
      * Checks each keyed date shift (SHIFT with key) against the rest of the
      * policy, which the schema cannot: the filter it names must be configured,
      * and the classification it names must be a custom identifier's. Runs
@@ -523,7 +533,7 @@ public final class Compiler {
             }
             JsonNode shiftKey = strategy.get("shiftKey");
             if (!"SHIFT".equals(strategy.path("strategy").asText(null))) {
-                throw new CompileException(strategy.path("strategy").asText() + " does not take a key; only SHIFT does");
+                throw new CompileException(strategyLabel(strategy) + " does not take a key; only SHIFT does");
             }
             if (!shiftKey.isObject()) {
                 throw new CompileException("SHIFT key settings must be a setting list");
@@ -1650,6 +1660,11 @@ public final class Compiler {
                     // (handles aliases like days -> shiftDays and enum checks).
                     placeArgValue(out, arg, argCtx.settingValue().literal());
                     scopeGiven |= "scope".equals(arg.name());
+                } else if (argName.equals("strategy")) {
+                    // A schema property, but the strategy is already named (#134).
+                    throw new CompileException(strategy.name() + " argument 'strategy' at line "
+                            + argCtx.argName.getLine() + " is not allowed: the strategy is already "
+                            + strategy.name());
                 } else {
                     // Any other strategy property (salt, condition, truncateDirection,
                     // anonymizationCandidates, ...) passes through by its schema name.

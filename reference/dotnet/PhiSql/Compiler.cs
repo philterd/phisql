@@ -247,7 +247,7 @@ public sealed class Compiler
                         || fkv.Value is not JsonArray strategies) continue;
                     foreach (JsonNode? strat in strategies)
                     {
-                        string? enumVal = (strat as JsonObject)?["strategy"]?.GetValue<string>();
+                        string? enumVal = strat is JsonObject strategy ? AsString(strategy["strategy"]) : null;
                         if (enumVal is not null && restricted.Contains(enumVal))
                         {
                             string target = _catalog.EntityNameForField(kv.Key) ?? kv.Key;
@@ -413,6 +413,14 @@ public sealed class Compiler
     private static string? AsString(JsonNode? node) =>
         node is JsonValue v && v.TryGetValue(out string? s) ? s : null;
 
+    // A compiled strategy's name for an error message. OPTIONS can set it to any value, so
+    // one that is not a string is written as JSON.
+    private static string StrategyLabel(JsonObject strategy)
+    {
+        if (!strategy.TryGetPropertyValue("strategy", out JsonNode? name)) return "REDACT"; // the schema default
+        return AsString(name) ?? Json(name);
+    }
+
     private static bool IsSingleCharacter(JsonNode? node) =>
         AsString(node) is { } s && s.EnumerateRunes().Count() == 1 && s != "\r" && s != "\n";
 
@@ -463,7 +471,7 @@ public sealed class Compiler
         {
             JsonNode? length = obj["hmacLength"];
             if (!isHmac)
-                throw new CompileException($"{AsString(obj["strategy"])} does not take an HMAC length; only HMAC_SHA256 does");
+                throw new CompileException($"{StrategyLabel(obj)} does not take an HMAC length; only HMAC_SHA256 does");
             if (!IsWholeNumber(length, 16, out long value) || value > 64)
                 throw new CompileException($"HMAC_SHA256 length must be from 16 to 64; got {length?.ToJsonString() ?? "null"}");
         }
@@ -472,7 +480,7 @@ public sealed class Compiler
             JsonNode? format = obj["hmacFormat"];
             string shown = format?.ToJsonString() ?? "null";
             if (!isHmac)
-                throw new CompileException($"{AsString(obj["strategy"])} does not take an HMAC format; only HMAC_SHA256 does");
+                throw new CompileException($"{StrategyLabel(obj)} does not take an HMAC format; only HMAC_SHA256 does");
             if (AsString(format) is not { } text)
                 throw new CompileException($"HMAC_SHA256 format must be a string; got {shown}");
             if (!text.Contains("%h", StringComparison.Ordinal))
@@ -499,8 +507,8 @@ public sealed class Compiler
         foreach (JsonNode? node in strategies)
         {
             if (node is not JsonObject strategy || !strategy.ContainsKey("shiftKey")) continue;
-            string? name = AsString(strategy["strategy"]);
-            if (name != "SHIFT") throw new CompileException($"{name} does not take a key; only SHIFT does");
+            if (AsString(strategy["strategy"]) != "SHIFT")
+                throw new CompileException($"{StrategyLabel(strategy)} does not take a key; only SHIFT does");
             if (strategy["shiftKey"] is not JsonObject shiftKey)
                 throw new CompileException("SHIFT key settings must be a setting list");
             var combined = FixedShiftFields.Where(f => strategy.ContainsKey(f.Field)).Select(f => f.Arg).ToList();
@@ -1386,6 +1394,13 @@ public sealed class Compiler
             {
                 PlaceArgValue(output, catArg, arg.Value.Literal);
                 scopeGiven |= catArg.Name == "scope";
+            }
+            else if (arg.ArgName == "strategy")
+            {
+                // A schema property, but the strategy is already named (#134).
+                string atLine = arg.Line is int line ? $" at line {line}" : "";
+                throw new CompileException($"{strategy.Name} argument 'strategy'{atLine} is not allowed: "
+                    + $"the strategy is already {strategy.Name}");
             }
             else
                 SetOrMerge(output, arg.ArgName, BuildValue(arg.Value));

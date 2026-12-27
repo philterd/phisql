@@ -95,6 +95,52 @@ public class PassthroughTests
             Error($"REDACT EMAIL_ADDRESS WITH REDACT;\nCONFIGURE TABULAR SHEET ({sheet});"));
     }
 
+    [Theory]
+    [InlineData("REDACT SSN WITH MASK(strategy=1);")]
+    [InlineData("REDACT SSN WITH MASK(strategy=('a'='b'));")]
+    [InlineData("REDACT SSN WITH MASK(strategy='REDACT');")]
+    [InlineData("DEIDENTIFY SSN AS MASK(strategy='MASK');")]
+    public void ArgumentNamedStrategyIsRejected(string source)
+    {
+        Assert.Equal("MASK argument 'strategy' at line 1 is not allowed: the strategy is already MASK", Error(source));
+    }
+
+    // OPTIONS is not checked (docs/using.md), but no value there may crash the compiler.
+    [Theory]
+    [InlineData("REDACT SSN OPTIONS (ssnFilterStrategies = [(strategy = 1)]);")]
+    [InlineData("REDACT SSN OPTIONS (ssnFilterStrategies = [(strategy = ('a' = 'b'))]);")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = [1])]);")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [1]);")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = 1);")]
+    public void MalformedStrategiesInOptionsDoNotCrash(string source)
+    {
+        new Compiler().Compile(source);
+    }
+
+    [Theory]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 1, shiftKey = 1)]);",
+        "1 does not take a key; only SHIFT does")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 1, hmacLength = 16)]);",
+        "1 does not take an HMAC length; only HMAC_SHA256 does")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 1, hmacFormat = '%h')]);",
+        "1 does not take an HMAC format; only HMAC_SHA256 does")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = ('a' = 'b'), shiftKey = 1)]);",
+        "{\"a\":\"b\"} does not take a key; only SHIFT does")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = ('a' = 'b'), hmacLength = 16)]);",
+        "{\"a\":\"b\"} does not take an HMAC length; only HMAC_SHA256 does")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = ('a' = 'b'), hmacFormat = '%h')]);",
+        "{\"a\":\"b\"} does not take an HMAC format; only HMAC_SHA256 does")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(shiftKey = 1)]);",
+        "REDACT does not take a key; only SHIFT does")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(hmacLength = 16)]);",
+        "REDACT does not take an HMAC length; only HMAC_SHA256 does")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(hmacFormat = '%h')]);",
+        "REDACT does not take an HMAC format; only HMAC_SHA256 does")]
+    public void StrategyInOptionsIsNamedInErrors(string source, string message)
+    {
+        Assert.Equal(message, Error(source));
+    }
+
     [Fact]
     public void TheFirstUnknownArgumentIsReported()
     {

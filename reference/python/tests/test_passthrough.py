@@ -101,6 +101,52 @@ def test_unknown_setting_on_a_column_strategy_is_rejected(sheet, where):
     assert _error(source) == f"Unknown setting in {where}: bogus"
 
 
+@pytest.mark.parametrize("source", [
+    "REDACT SSN WITH MASK(strategy=1);",
+    "REDACT SSN WITH MASK(strategy=('a'='b'));",
+    "REDACT SSN WITH MASK(strategy='REDACT');",
+    "DEIDENTIFY SSN AS MASK(strategy='MASK');",
+])
+def test_argument_named_strategy_is_rejected(source):
+    assert _error(source) == "MASK argument 'strategy' at line 1 is not allowed: the strategy is already MASK"
+
+
+# OPTIONS is not checked (docs/using.md), but no value there may crash the compiler.
+@pytest.mark.parametrize("source", [
+    "REDACT SSN OPTIONS (ssnFilterStrategies = [(strategy = 1)]);",
+    "REDACT SSN OPTIONS (ssnFilterStrategies = [(strategy = ('a' = 'b'))]);",
+    "REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = [1])]);",
+    "REDACT DATE OPTIONS (dateFilterStrategies = [1]);",
+    "REDACT DATE OPTIONS (dateFilterStrategies = 1);",
+])
+def test_malformed_strategies_in_options_do_not_crash(source):
+    Compiler().compile(source)
+
+
+@pytest.mark.parametrize("source, message", [
+    ("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 1, shiftKey = 1)]);",
+     '1 does not take a key; only SHIFT does'),
+    ("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 1, hmacLength = 16)]);",
+     '1 does not take an HMAC length; only HMAC_SHA256 does'),
+    ("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 1, hmacFormat = '%h')]);",
+     '1 does not take an HMAC format; only HMAC_SHA256 does'),
+    ("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = ('a' = 'b'), shiftKey = 1)]);",
+     '{"a":"b"} does not take a key; only SHIFT does'),
+    ("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = ('a' = 'b'), hmacLength = 16)]);",
+     '{"a":"b"} does not take an HMAC length; only HMAC_SHA256 does'),
+    ("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = ('a' = 'b'), hmacFormat = '%h')]);",
+     '{"a":"b"} does not take an HMAC format; only HMAC_SHA256 does'),
+    ("REDACT DATE OPTIONS (dateFilterStrategies = [(shiftKey = 1)]);",
+     'REDACT does not take a key; only SHIFT does'),
+    ("REDACT DATE OPTIONS (dateFilterStrategies = [(hmacLength = 16)]);",
+     'REDACT does not take an HMAC length; only HMAC_SHA256 does'),
+    ("REDACT DATE OPTIONS (dateFilterStrategies = [(hmacFormat = '%h')]);",
+     'REDACT does not take an HMAC format; only HMAC_SHA256 does'),
+])
+def test_strategy_in_options_is_named_in_errors(source, message):
+    assert _error(source) == message
+
+
 def test_the_first_unknown_argument_is_reported():
     assert "'first' at line 1" in _error(
         "REDACT SSN WITH MASK(first=1);\nDEIDENTIFY EMAIL_ADDRESS AS MASK(second=1);")
