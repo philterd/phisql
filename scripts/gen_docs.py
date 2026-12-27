@@ -357,7 +357,8 @@ def page_clauses(rules: dict[str, str]) -> str:
                      "setting key", "setting value", "object value",
                      "array value"],
          "Sets arbitrary leaf properties on the filter a statement compiles "
-         "to, including nested objects and arrays. On a custom identifier it "
+         "to, including nested objects and arrays. A whole number must fit in "
+         "64 bits. On a custom identifier it "
          "cannot set `classification`, `pattern`, `groupNumber`, or "
          "`caseSensitive`, which `DEFINE IDENTIFIER` sets."),
         ("IN", ["in clause"],

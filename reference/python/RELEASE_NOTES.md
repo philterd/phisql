@@ -8,12 +8,12 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 ## Unreleased
 
-**This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#128](https://github.com/philterd/phisql/issues/128)):
+**This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#113](https://github.com/philterd/phisql/issues/113), [#128](https://github.com/philterd/phisql/issues/128)):
 
 - A second `DEFINE IDENTIFIER` for a classification no longer compiles when its pattern, `GROUP`, or `CASE` is different. Before, it replaced the first pattern without any warning, so the values only that pattern matched were left in the text. **To migrate:** combine the patterns into one with an alternation, such as `'\b(?:[0-9]{6}|[A-Z]{2}[0-9]{6})\b'`, or use one classification per pattern.
 - `OPTIONS` on a custom identifier can no longer set `classification`, `pattern`, `groupNumber`, or `caseSensitive`. **To migrate:** set them in `DEFINE IDENTIFIER`, with the classification, `MATCHING`, `GROUP`, and `CASE`.
 - `GROUP` with a negative number no longer compiles. Its policy was never valid, since the schema's minimum for `groupNumber` is 0. **To migrate:** use the number of a capture group, or 0 or no `GROUP` for the whole match.
-- A `GROUP` or an integer strategy argument that does not fit in 64 bits no longer compiles. The limit is new, so that the three reference compilers accept the same numbers. **To migrate:** use a number from -9223372036854775808 to 9223372036854775807, or from 0 for `GROUP`.
+- A whole number that does not fit in 64 bits no longer compiles as a `GROUP`, an integer strategy argument, or a value in `OPTIONS` or `CONFIGURE`. The limit is new, so that the three reference compilers accept the same numbers. **To migrate:** use a number from -9223372036854775808 to 9223372036854775807, or from 0 for `GROUP`.
 
 No compiled output changes for a script that still compiles.
 

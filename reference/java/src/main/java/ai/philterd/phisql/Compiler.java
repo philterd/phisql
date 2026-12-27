@@ -947,7 +947,7 @@ public final class Compiler {
             String text = literal.getText();
             return text.contains(".")
                     ? MAPPER.getNodeFactory().numberNode(Double.parseDouble(text))
-                    : MAPPER.getNodeFactory().numberNode(Integer.parseInt(text));
+                    : wholeNumberNode(wholeNumber("Setting value", text));
         }
         if (literal.STRING_LITERAL() != null) {
             return MAPPER.getNodeFactory().stringNode(unquoteString(literal.getText()));

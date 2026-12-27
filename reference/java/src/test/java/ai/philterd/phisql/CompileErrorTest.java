@@ -494,6 +494,26 @@ class CompileErrorTest {
     }
 
     @Test
+    void aWholeNumberInASettingMustFitIn64Bits() {
+        String[] statements = {
+                "REDACT SSN WITH MASK OPTIONS (windowSize = %s);",
+                "CONFIGURE SPLITTING (threshold = %s);",
+                "CONFIGURE GRAPHICAL BOX (x = %s, y = 1, w = 1, h = 1);",
+                "REDACT SSN WITH MASK(anonymizationCandidates = [%s]);",
+        };
+        for (String statement : statements) {
+            for (String number : new String[] {"99999999999", "9223372036854775807", "-9223372036854775808"}) {
+                String policy = json(new Compiler().compile(String.format(statement, number))).toString();
+                assertTrue(policy.contains(number), policy);
+            }
+            Compiler.CompileException ex = assertThrows(Compiler.CompileException.class,
+                    () -> new Compiler().compile(String.format(statement, "9223372036854775808")), statement);
+            assertTrue(ex.getMessage().contains("Setting value is out of range; got 9223372036854775808"),
+                    ex.getMessage());
+        }
+    }
+
+    @Test
     void rejectsOptionsThatChangeAnIdentifierDefinition() {
         String[][] options = {
                 {"classification = 'other'", "classification"},

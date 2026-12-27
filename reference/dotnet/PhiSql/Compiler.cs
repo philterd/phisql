@@ -1702,7 +1702,7 @@ public sealed class Compiler
     private static JsonNode NumberNode(string text) =>
         text.Contains('.')
             ? JsonValue.Create(double.Parse(text, CultureInfo.InvariantCulture))
-            : JsonValue.Create(long.Parse(text, CultureInfo.InvariantCulture));
+            : JsonValue.Create(WholeNumber("Setting value", text));
 
     private static string SettingKeyText(SettingKey key) =>
         key.Kind == SettingKeyKind.Id ? key.Text : Unquote(key.Text);

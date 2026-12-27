@@ -334,7 +334,7 @@ class Compiler:
             return literal.text.lower() == "true"
         if literal.kind == "NUMERIC":
             text = literal.text
-            return float(text) if "." in text else int(text)
+            return float(text) if "." in text else _whole_number("Setting value", text)
         if literal.kind == "STRING":
             return _unquote_string(literal.text)
         # Bare identifier: treated as a string value.
