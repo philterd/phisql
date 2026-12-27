@@ -67,14 +67,6 @@ class ShiftWithoutOffsetTest {
     }
 
     @Test
-    void misspelledOffsetWarnsAboutTheNameAndTheDates() {
-        List<String> warnings = warnings("REDACT DATE WITH SHIFT(day=30);");
-        assertEquals(2, warnings.size());
-        assertTrue(warnings.get(0).startsWith("SHIFT argument 'day' at line 1 was passed through"), warnings.get(0));
-        assertEquals(NO_OFFSET, warnings.get(1));
-    }
-
-    @Test
     void warningIsGivenOnce() {
         assertEquals(List.of(NO_OFFSET), warnings(
                 "REDACT DATE WITH SHIFT WHERE CONFIDENCE > 0.9;\n"

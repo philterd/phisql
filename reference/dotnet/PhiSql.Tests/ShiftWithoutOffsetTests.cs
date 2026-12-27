@@ -39,15 +39,6 @@ public class ShiftWithoutOffsetTests
     }
 
     [Fact]
-    public void MisspelledOffsetWarnsAboutTheNameAndTheDates()
-    {
-        var warnings = new Compiler().Compile("REDACT DATE WITH SHIFT(day=30);").Warnings;
-        Assert.Equal(2, warnings.Count);
-        Assert.StartsWith("SHIFT argument 'day' at line 1 was passed through", warnings[0]);
-        Assert.Equal(NoOffset, warnings[1]);
-    }
-
-    [Fact]
     public void WarningIsGivenOnce()
     {
         CompileResult r = new Compiler().Compile(

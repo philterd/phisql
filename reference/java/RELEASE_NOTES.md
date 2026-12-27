@@ -6,11 +6,12 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 ## Unreleased
 
-**This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#128](https://github.com/philterd/phisql/issues/128)):
+**This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#128](https://github.com/philterd/phisql/issues/128), [#131](https://github.com/philterd/phisql/issues/131)):
 
 - A second `DEFINE IDENTIFIER` for a classification no longer compiles when its pattern, `GROUP`, or `CASE` is different. Before, it replaced the first pattern without any warning, so the values only that pattern matched were left in the text. **To migrate:** combine the patterns into one with an alternation, such as `'\b(?:[0-9]{6}|[A-Z]{2}[0-9]{6})\b'`, or use one classification per pattern.
 - `OPTIONS` on a custom identifier can no longer set `classification`, `pattern`, `groupNumber`, or `caseSensitive`. **To migrate:** set them in `DEFINE IDENTIFIER`, with the classification, `MATCHING`, `GROUP`, and `CASE`.
 - `GROUP` with a negative number no longer compiles. Its policy was never valid, since the schema's minimum for `groupNumber` is 0. **To migrate:** use the number of a capture group, or 0 or no `GROUP` for the whole match.
+- A strategy argument that sets a property the strategy does not have no longer compiles ([#131](https://github.com/philterd/phisql/issues/131)). Examples are `MASK(char='#')`, `TRUNCATE(digits=3)`, and `MASK(caseSensitive=true)` on `DATE`, and an unknown setting in a column rule's strategies. Before, it was written to the policy, where Phileas ignored it, so a value could be redacted differently than the script says. **To migrate:** use the name of the argument or schema property you meant, or remove the argument. Removing it gives the same output as before, except for `conditions`, an old name for `condition` that only phileas-python reads: write a `WHERE` clause instead. Correcting it can change what is redacted, so check the result.
 
 No compiled output changes for a script that still compiles.
 
@@ -27,7 +28,7 @@ No compiled output changes for a script that still compiles.
 
 ### Changed
 
-- **The bundled schema is `1.5.0`** ([#119](https://github.com/philterd/phisql/issues/119)). It has every addition to `1.4.0` listed above, and new rules for normalizing a value before `HMAC_SHA256_REPLACE` hashes it. The compiled output does not change, and a policy valid against `1.4.0` is valid against `1.5.0`. See the repository [release notes](../../RELEASE_NOTES.md) for the rules and which tokens can change.
+- **The bundled schema is `1.5.0`** ([#119](https://github.com/philterd/phisql/issues/119)). It has every addition to `1.4.0` listed above, and new rules for normalizing a value before `HMAC_SHA256_REPLACE` hashes it. The compiled output does not change, and a policy valid against `1.4.0` is valid against `1.5.0`, unless a filter strategy has a key the schema does not define ([#131](https://github.com/philterd/phisql/issues/131)). See the repository [release notes](../../RELEASE_NOTES.md) for the rules and which tokens can change.
 
 ### Fixed
 

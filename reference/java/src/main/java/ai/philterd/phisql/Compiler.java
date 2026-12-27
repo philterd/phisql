@@ -70,6 +70,16 @@ public final class Compiler {
         this(Catalog.loadDefault());
     }
 
+    /**
+     * The schema definition of the strategies on a filter: the definition for the
+     * filter's identifiers key here, or the base definition for every other filter.
+     */
+    private static final String BASE_STRATEGY_DEF = "baseFilterStrategy";
+    private static final Map<String, String> FIELD_STRATEGY_DEFS =
+            Map.of("date", "dateFilterStrategy", "zipCode", "zipCodeFilterStrategy");
+    private static final List<String> STRATEGY_DEFS =
+            List.of(BASE_STRATEGY_DEF, "dateFilterStrategy", "zipCodeFilterStrategy");
+
     /** The bundled schema's $defs, parsed once: the schema is a fixed resource. */
     private static final class SchemaDefs {
         static final JsonNode DEFS = MAPPER.readTree(PolicySchema.getSchema()).path("$defs");
@@ -79,7 +89,7 @@ public final class Compiler {
         this.catalog = catalog;
         JsonNode defs = SchemaDefs.DEFS;
         Map<String, Set<String>> properties = new java.util.HashMap<>();
-        for (String def : catalog.strategyDefs()) {
+        for (String def : STRATEGY_DEFS) {
             properties.put(def, Set.copyOf(defs.path(def).path("properties").propertyNames()));
         }
         this.strategyProperties = Map.copyOf(properties);
@@ -169,13 +179,14 @@ public final class Compiler {
         Set<String> zipCodeOnly = catalog.zipCodeOnlyStrategyEnums();
         enforceEntityOnlyStrategies(policyJson, dateOnly, "DATE", "date", "date-only");
         enforceEntityOnlyStrategies(policyJson, zipCodeOnly, "ZIP_CODE", "zipCode", "ZIP code-only");
+        checkStrategyArguments(document);
         // Strategy enum -> kind, for the strategies a whole-column rule cannot use.
         Map<String, String> restricted = new java.util.HashMap<>();
         dateOnly.forEach(e -> restricted.put(e, "date-only"));
         zipCodeOnly.forEach(e -> restricted.put(e, "ZIP code-only"));
         Set<String> columnStrategies = new HashSet<>(catalog.strategyEnums());
         columnStrategies.removeAll(restricted.keySet());
-        validateTabular(policyJson, columnStrategies, restricted);
+        validateTabular(policyJson, columnStrategies, restricted, strategyProperties.get(BASE_STRATEGY_DEF));
         validateShiftKeys(policyJson);
         validateHmacFields(policyJson);
         validateClassifications(policyJson);
@@ -191,7 +202,6 @@ public final class Compiler {
             warnings.add(skipped + " was skipped: " + DISCOVERY_WARNING);
         }
         warnings.addAll(conditionWarnings(document));
-        warnings.addAll(passthroughWarnings(document));
         if (hasShiftWithoutOffset(policyJson)) {
             warnings.add(SHIFT_WITHOUT_OFFSET_WARNING);
         }
@@ -664,7 +674,7 @@ public final class Compiler {
      * {@code identifiers} is complete.
      */
     private static void validateTabular(ObjectNode policyJson, Set<String> columnStrategies,
-                                        Map<String, String> restricted) {
+                                        Map<String, String> restricted, Set<String> properties) {
         JsonNode tabular = policyJson.get("tabular");
         if (tabular == null) return;
         JsonNode identifiers = policyJson.path("identifiers");
@@ -709,7 +719,7 @@ public final class Compiler {
                     throw new CompileException("unlistedStrategies applies only when unlistedColumns is 'redact'");
                 }
                 validateColumnStrategies("unlistedStrategies", sheet.get("unlistedStrategies"),
-                        columnStrategies, restricted);
+                        columnStrategies, restricted, properties);
             }
             if (!sheet.has("columns")) continue;
             JsonNode columns = sheet.get("columns");
@@ -718,7 +728,7 @@ public final class Compiler {
             }
             Set<String> selected = new HashSet<>();
             for (JsonNode column : columns) {
-                validateColumn(column, headerRows, identifiers, columnStrategies, restricted);
+                validateColumn(column, headerRows, identifiers, columnStrategies, restricted, properties);
                 String selector = column.has("header")
                         ? "header '" + column.get("header").asString().strip() + "'"
                         : "index " + column.get("index").asLong();
@@ -730,7 +740,7 @@ public final class Compiler {
     }
 
     private static void validateColumn(JsonNode column, long headerRows, JsonNode identifiers,
-                                       Set<String> columnStrategies, Map<String, String> restricted) {
+                                       Set<String> columnStrategies, Map<String, String> restricted, Set<String> properties) {
         if (!column.isObject()) {
             throw new CompileException("A tabular column rule must be a setting list: " + column);
         }
@@ -768,7 +778,7 @@ public final class Compiler {
             if (!column.has("strategies")) {
                 throw new CompileException("A redact column rule needs strategies");
             }
-            validateColumnStrategies("column strategies", column.get("strategies"), columnStrategies, restricted);
+            validateColumnStrategies("column strategies", column.get("strategies"), columnStrategies, restricted, properties);
         } else if (column.has("strategies")) {
             throw new CompileException("strategies apply only to a redact column rule");
         }
@@ -811,7 +821,7 @@ public final class Compiler {
     }
 
     private static void validateColumnStrategies(String where, JsonNode strategies,
-                                                 Set<String> columnStrategies, Map<String, String> restricted) {
+                                                 Set<String> columnStrategies, Map<String, String> restricted, Set<String> properties) {
         boolean valid = strategies.isArray() && !strategies.isEmpty();
         if (valid) {
             for (JsonNode s : strategies) {
@@ -830,13 +840,25 @@ public final class Compiler {
                         where + " cannot have a condition: a whole-column strategy replaces every cell");
             }
             JsonNode name = strategy.get("strategy");
-            if (name == null) continue;  // the schema default, REDACT
+            if (name == null) {  // the schema default, REDACT
+                checkColumnStrategyKeys(where, strategy, properties);
+                continue;
+            }
             if (name.isString() && restricted.containsKey(name.asString())) {
                 throw new CompileException(name.asString() + " is a " + restricted.get(name.asString())
                         + " strategy and cannot be applied to a column");
             }
             if (!name.isString() || !columnStrategies.contains(name.asString())) {
                 throw new CompileException("Unknown strategy in " + where + ": " + name);
+            }
+            checkColumnStrategyKeys(where, strategy, properties);
+        }
+    }
+
+    private static void checkColumnStrategyKeys(String where, JsonNode strategy, Set<String> properties) {
+        for (String key : strategy.propertyNames()) {
+            if (!properties.contains(key)) {
+                throw new CompileException("Unknown setting in " + where + ": " + key);
             }
         }
     }
@@ -1876,36 +1898,51 @@ public final class Compiler {
     }
 
     /**
-     * Warns about each strategy argument passed through under a name that is not a
-     * property of the strategy's schema definition, in source order.
+     * Rejects a strategy argument that sets a property the strategy definition of the
+     * filter being redacted does not have, in source order. The schema refuses such a
+     * property and Phileas ignores it (RFC #131).
      */
-    private List<String> passthroughWarnings(PhiSQLParser.DocumentContext document) {
-        List<String> warnings = new java.util.ArrayList<>();
-        collectPassthroughWarnings(document, warnings);
-        return warnings;
+    private void checkStrategyArguments(org.antlr.v4.runtime.tree.ParseTree node) {
+        if (node instanceof PhiSQLParser.RedactStmtContext redact) {
+            if (redact.strategyExpr() == null) return;
+            for (PhiSQLParser.EntityTypeContext entity : redact.entityList().entityType()) {
+                checkArguments(redact.strategyExpr(), strategyDef(entity));
+            }
+        } else if (node instanceof PhiSQLParser.EntityAssignmentContext assignment) {
+            checkArguments(assignment.strategyExpr(), strategyDef(assignment.entityType()));
+        } else if (node instanceof PhiSQLParser.StrategyExprContext expr) {
+            checkArguments(expr, BASE_STRATEGY_DEF);
+        } else {
+            for (int i = 0; i < node.getChildCount(); i++) {
+                checkStrategyArguments(node.getChild(i));
+            }
+        }
     }
 
-    private void collectPassthroughWarnings(org.antlr.v4.runtime.tree.ParseTree node, List<String> warnings) {
-        if (node instanceof PhiSQLParser.StrategyExprContext ctx) {
-            Catalog.Strategy strategy = catalog.getStrategy(ctx.strategyName().getText());
-            if (strategy == null || ctx.strategyArgs() == null) return;
-            String def = catalog.getStrategyDef(strategy.name());
-            Set<String> properties = strategyProperties.getOrDefault(def, Set.of());
-            for (PhiSQLParser.NamedArgContext argCtx : ctx.strategyArgs().namedArg()) {
-                String argName = argCtx.argName.getText();
-                if (strategy.findArg(argName) != null && argCtx.settingValue().literal() != null) {
-                    continue; // catalogued, mapped by placeArgValue
-                }
-                if (!properties.contains(argName)) {
-                    warnings.add(strategy.name() + " argument '" + argName + "' at line "
-                            + argCtx.argName.getLine() + " was passed through, but it is not a property of "
-                            + def + " in the redaction policy schema; Phileas may reject or ignore it.");
-                }
-            }
-            return;
+    /** The schema definition of the strategies on an entity's filter. */
+    private String strategyDef(PhiSQLParser.EntityTypeContext entity) {
+        if (entity instanceof PhiSQLParser.SimpleEntityTypeContext simple) {
+            String field = catalog.getEntity(simple.getText()).phileasField();
+            return FIELD_STRATEGY_DEFS.getOrDefault(field, BASE_STRATEGY_DEF);
         }
-        for (int i = 0; i < node.getChildCount(); i++) {
-            collectPassthroughWarnings(node.getChild(i), warnings);
+        return BASE_STRATEGY_DEF;
+    }
+
+    private void checkArguments(PhiSQLParser.StrategyExprContext expr, String def) {
+        if (expr.strategyArgs() == null) return;
+        Catalog.Strategy strategy = catalog.getStrategy(expr.strategyName().getText());
+        for (PhiSQLParser.NamedArgContext argCtx : expr.strategyArgs().namedArg()) {
+            String argName = argCtx.argName.getText();
+            Catalog.StrategyArg arg = strategy.findArg(argName);
+            // A catalogued argument with a single value is mapped to its field
+            // (placeArgValue); anything else passes through under its own name.
+            boolean mapped = arg != null && argCtx.settingValue().literal() != null;
+            String property = mapped ? arg.phileasField().split("\\.")[0] : argName;
+            if (!strategyProperties.get(def).contains(property)) {
+                throw new CompileException(strategy.name() + " argument '" + argName + "' at line "
+                        + argCtx.argName.getLine() + " is not a property of " + def
+                        + " in the redaction policy schema");
+            }
         }
     }
 

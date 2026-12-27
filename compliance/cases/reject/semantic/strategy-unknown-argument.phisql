@@ -1,0 +1,1 @@
+REDACT SSN WITH MASK(char='#', length=4);

@@ -1123,6 +1123,7 @@
     "baseFilterStrategy": {
       "description": "Common properties for all filter strategies.",
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "id": {
           "description": "Optional identifier for this strategy instance, assigned by the policy author or generated, so the strategy and its condition can be referenced in logs and diagnostics without printing content that may be PII. Opaque to redaction behavior: it never changes how a document is filtered. Must not itself contain PII.",
@@ -1335,6 +1336,7 @@
     "zipCodeFilterStrategy": {
       "description": "A filter strategy for ZIP code values. Supports all base strategies plus the ZIP code strategies ZERO_LEADING and SAFE_HARBOR.",
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "id": {
           "description": "Optional identifier for this strategy instance, assigned by the policy author or generated, so the strategy and its condition can be referenced in logs and diagnostics without printing content that may be PII. Opaque to redaction behavior: it never changes how a document is filtered. Must not itself contain PII.",

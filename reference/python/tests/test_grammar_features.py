@@ -81,9 +81,9 @@ def test_negative_integer_argument(compiler):
 
 def test_decimal_passthrough_argument(compiler):
     # An uncatalogued numeric arg with a fraction infers a float.
-    strategy = _strategy(compiler, "REDACT SSN WITH MASK(weight=0.25);",
+    strategy = _strategy(compiler, "REDACT SSN WITH MASK(maskLength=0.25);",
                          "ssn", "ssnFilterStrategies")
-    assert strategy["weight"] == 0.25
+    assert strategy["maskLength"] == 0.25
 
 
 # --- redaction WHERE predicates ---------------------------------------------

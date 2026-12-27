@@ -44,13 +44,6 @@ def test_deidentify_with_a_shift_without_an_offset_warns():
     assert Compiler().compile("DEIDENTIFY DATE AS SHIFT;").warnings() == [NO_OFFSET]
 
 
-def test_misspelled_offset_warns_about_the_name_and_the_dates():
-    warnings = Compiler().compile("REDACT DATE WITH SHIFT(day=30);").warnings()
-    assert len(warnings) == 2
-    assert warnings[0].startswith("SHIFT argument 'day' at line 1 was passed through")
-    assert warnings[1] == NO_OFFSET
-
-
 def test_warning_is_given_once():
     r = Compiler().compile(
         "REDACT DATE WITH SHIFT WHERE CONFIDENCE > 0.9;\n"
