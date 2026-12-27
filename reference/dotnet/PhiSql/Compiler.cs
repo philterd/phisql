@@ -99,12 +99,21 @@ public sealed class Compiler
     private static readonly Lazy<JsonObject?> SchemaDefs =
         new(() => PolicySchema.GetSchemaJson()["$defs"] as JsonObject);
 
+    // The schema definition of the strategies on a filter: the definition for the filter's
+    // identifiers key here, or the base definition for every other filter.
+    private const string BaseStrategyDef = "baseFilterStrategy";
+    private static readonly Dictionary<string, string> FieldStrategyDefs = new(StringComparer.Ordinal)
+    {
+        ["date"] = "dateFilterStrategy",
+        ["zipCode"] = "zipCodeFilterStrategy",
+    };
+
     public Compiler(Catalog catalog)
     {
         _catalog = catalog;
         JsonObject? defs = SchemaDefs.Value;
         var properties = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
-        foreach (string def in catalog.Strategies().Select(s => s.StrategyDef).Distinct())
+        foreach (string def in FieldStrategyDefs.Values.Append(BaseStrategyDef))
         {
             var names = defs?[def]?["properties"] as JsonObject;
             properties[def] = names is null
@@ -176,13 +185,14 @@ public sealed class Compiler
         IReadOnlySet<string> zipCodeOnly = _catalog.ZipCodeOnlyStrategyEnums();
         EnforceEntityOnlyStrategies(policyJson, dateOnly, "DATE", "date", "date-only");
         EnforceEntityOnlyStrategies(policyJson, zipCodeOnly, "ZIP_CODE", "zipCode", "ZIP code-only");
+        CheckStrategyArguments(document);
         // Strategy enum -> kind, for the strategies a whole-column rule cannot use.
         var restricted = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (string e in dateOnly) restricted[e] = "date-only";
         foreach (string e in zipCodeOnly) restricted[e] = "ZIP code-only";
         var columnStrategies = new HashSet<string>(_catalog.StrategyEnums());
         columnStrategies.ExceptWith(restricted.Keys);
-        ValidateTabular(policyJson, columnStrategies, restricted);
+        ValidateTabular(policyJson, columnStrategies, restricted, _strategyProperties[BaseStrategyDef]);
         ValidateShiftKeys(policyJson);
         ValidateHmacFields(policyJson);
         ValidateClassifications(policyJson);
@@ -196,7 +206,6 @@ public sealed class Compiler
 
         var warnings = skippedDiscovery.Select(s => $"{s} was skipped: {DiscoveryWarning}").ToList();
         warnings.AddRange(ConditionWarnings(document));
-        warnings.AddRange(PassthroughWarnings(document));
         if (HasShiftWithoutOffset(policyJson)) warnings.Add(ShiftWithoutOffsetWarning);
         if (policyJson.ContainsKey("classifiers")) warnings.Add(ClassifierWarning);
         if (AsString(policyJson["config"]?["ocr"]?["textSource"]) == "ocr") warnings.Add(OcrTextWarning);
@@ -604,7 +613,8 @@ public sealed class Compiler
     // so a mistake in a column rule fails at compile time instead of leaving a
     // column unredacted. Runs after every statement, once identifiers is complete.
     private static void ValidateTabular(
-        JsonObject policyJson, IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted)
+        JsonObject policyJson, IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted,
+        IReadOnlySet<string> properties)
     {
         if (policyJson["tabular"] is not JsonObject tabular) return;
         JsonObject identifiers = policyJson["identifiers"] as JsonObject ?? new JsonObject();
@@ -651,7 +661,7 @@ public sealed class Compiler
             {
                 if (unlisted != "redact")
                     throw new CompileException("unlistedStrategies applies only when unlistedColumns is 'redact'");
-                ValidateColumnStrategies("unlistedStrategies", unlistedStrategies, columnStrategies, restricted);
+                ValidateColumnStrategies("unlistedStrategies", unlistedStrategies, columnStrategies, restricted, properties);
             }
             if (!sheet.TryGetPropertyValue("columns", out JsonNode? columnsNode)) continue;
             if (columnsNode is not JsonArray columns)
@@ -660,7 +670,7 @@ public sealed class Compiler
             var selected = new HashSet<string>();
             foreach (JsonNode? column in columns)
             {
-                long index = ValidateColumn(column, headerRows, identifiers, columnStrategies, restricted);
+                long index = ValidateColumn(column, headerRows, identifiers, columnStrategies, restricted, properties);
                 string selector = column!["header"] is { } header
                     ? "header '" + AsString(header)!.Trim() + "'"
                     : "index " + index;
@@ -672,7 +682,8 @@ public sealed class Compiler
 
     // Returns the column's index, or 0 when it is picked by header.
     private static long ValidateColumn(JsonNode? node, long headerRows, JsonObject identifiers,
-        IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted)
+        IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted,
+        IReadOnlySet<string> properties)
     {
         if (node is not JsonObject column)
             throw new CompileException("A tabular column rule must be a setting list: " + Json(node));
@@ -707,7 +718,7 @@ public sealed class Compiler
         {
             if (!column.TryGetPropertyValue("strategies", out JsonNode? strategies))
                 throw new CompileException("A redact column rule needs strategies");
-            ValidateColumnStrategies("column strategies", strategies, columnStrategies, restricted);
+            ValidateColumnStrategies("column strategies", strategies, columnStrategies, restricted, properties);
         }
         else if (column.ContainsKey("strategies"))
         {
@@ -742,7 +753,8 @@ public sealed class Compiler
     }
 
     private static void ValidateColumnStrategies(string where, JsonNode? node,
-        IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted)
+        IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted,
+        IReadOnlySet<string> properties)
     {
         if (node is not JsonArray { Count: > 0 } strategies || !strategies.All(s => s is JsonObject))
             throw new CompileException(where + " must be a non-empty list of strategies: " + Json(node));
@@ -752,12 +764,19 @@ public sealed class Compiler
             if (strategy.ContainsKey("condition"))
                 throw new CompileException(
                     where + " cannot have a condition: a whole-column strategy replaces every cell");
-            if (!strategy.TryGetPropertyValue("strategy", out JsonNode? nameNode)) continue; // the schema default, REDACT
-            string? name = AsString(nameNode);
-            if (name is not null && restricted.TryGetValue(name, out string? kind))
-                throw new CompileException(name + " is a " + kind + " strategy and cannot be applied to a column");
-            if (name is null || !columnStrategies.Contains(name))
-                throw new CompileException("Unknown strategy in " + where + ": " + Json(nameNode));
+            if (strategy.TryGetPropertyValue("strategy", out JsonNode? nameNode)) // absent: the schema default, REDACT
+            {
+                string? name = AsString(nameNode);
+                if (name is not null && restricted.TryGetValue(name, out string? kind))
+                    throw new CompileException(name + " is a " + kind + " strategy and cannot be applied to a column");
+                if (name is null || !columnStrategies.Contains(name))
+                    throw new CompileException("Unknown strategy in " + where + ": " + Json(nameNode));
+            }
+            foreach ((string key, JsonNode? _) in strategy)
+            {
+                if (!properties.Contains(key))
+                    throw new CompileException("Unknown setting in " + where + ": " + key);
+            }
         }
     }
 
@@ -1588,47 +1607,54 @@ public sealed class Compiler
         + "the Python and .NET Phileas runtimes do not support it yet.";
 
     /// <summary>
-    /// Warns about each strategy argument passed through under a name that is not a
-    /// property of the strategy's schema definition, in source order.
+    /// Rejects a strategy argument that sets a property the strategy definition of the
+    /// filter being redacted does not have, in source order. The schema refuses such a
+    /// property and Phileas ignores it (RFC #131).
     /// </summary>
-    private List<string> PassthroughWarnings(Document document)
+    private void CheckStrategyArguments(Document document)
     {
-        var warnings = new List<string>();
-
-        void Check(StrategyExpr? expr)
-        {
-            Strategy? strategy = expr is null ? null : _catalog.GetStrategy(expr.Name);
-            if (strategy is null) return;
-            IReadOnlySet<string> properties = _strategyProperties.TryGetValue(strategy.StrategyDef, out var p)
-                ? p : new HashSet<string>();
-            foreach (NamedArg arg in expr!.Args)
-            {
-                if (strategy.FindArg(arg.ArgName) is not null && arg.Value.Literal is not null)
-                    continue; // catalogued, mapped by PlaceArgValue
-                if (!properties.Contains(arg.ArgName))
-                {
-                    string atLine = arg.Line is int line ? $" at line {line}" : "";
-                    warnings.Add($"{strategy.Name} argument '{arg.ArgName}'{atLine} was passed through, but it is "
-                        + $"not a property of {strategy.StrategyDef} in the redaction policy schema; "
-                        + "Phileas may reject or ignore it.");
-                }
-            }
-        }
-
         // Every statement the grammar gives a strategyExpr (spec/v1.0/grammar/PhiSQL.g4).
         foreach (IStatement stmt in document.Statements)
         {
             switch (stmt)
             {
-                case RedactStmt r: Check(r.Strategy); break;
-                case DeidentifyStmt d: foreach (EntityAssignment a in d.Assignments) Check(a.Strategy); break;
-                case DefineIdentifierStmt di: Check(di.Strategy); break;
-                case DefineDictionaryStmt dd: Check(dd.Strategy); break;
-                case DefineSectionStmt ds: Check(ds.Strategy); break;
-                case DetectStmt det: Check(det.Strategy); break;
+                case RedactStmt { Strategy: not null } r:
+                    foreach (IEntityType entity in r.Entities) CheckArguments(r.Strategy, StrategyDef(entity));
+                    break;
+                case DeidentifyStmt d:
+                    foreach (EntityAssignment a in d.Assignments) CheckArguments(a.Strategy, StrategyDef(a.Entity));
+                    break;
+                case DefineIdentifierStmt di: CheckArguments(di.Strategy, BaseStrategyDef); break;
+                case DefineDictionaryStmt dd: CheckArguments(dd.Strategy, BaseStrategyDef); break;
+                case DefineSectionStmt ds: CheckArguments(ds.Strategy, BaseStrategyDef); break;
+                case DetectStmt det: CheckArguments(det.Strategy, BaseStrategyDef); break;
             }
         }
-        return warnings;
+    }
+
+    /// <summary>The schema definition of the strategies on an entity's filter.</summary>
+    private string StrategyDef(IEntityType entity) =>
+        entity is SimpleEntityType simple
+            && FieldStrategyDefs.TryGetValue(RequireEntity(simple.Name).PhileasField, out string? def)
+            ? def : BaseStrategyDef;
+
+    private void CheckArguments(StrategyExpr expr, string def)
+    {
+        Strategy strategy = _catalog.GetStrategy(expr.Name)!;
+        foreach (NamedArg arg in expr.Args)
+        {
+            StrategyArg? catArg = strategy.FindArg(arg.ArgName);
+            // A catalogued argument with a single value is mapped to its field
+            // (PlaceArgValue); anything else passes through under its own name.
+            string property = catArg is not null && arg.Value.Literal is not null
+                ? catArg.PhileasField!.Split('.')[0] : arg.ArgName;
+            if (!_strategyProperties[def].Contains(property))
+            {
+                string atLine = arg.Line is int line ? $" at line {line}" : "";
+                throw new CompileException($"{strategy.Name} argument '{arg.ArgName}'{atLine} is not a property of "
+                    + $"{def} in the redaction policy schema");
+            }
+        }
     }
 
     /// <summary>Warns once per document for each WHERE construct not every runtime supports.</summary>

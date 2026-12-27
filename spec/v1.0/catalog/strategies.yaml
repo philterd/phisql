@@ -12,20 +12,23 @@
 #   strategies    : list of strategy entries.
 #     name        : the PhiSQL strategy keyword (case-insensitive).
 #     phileas_enum : the value of baseFilterStrategy.strategy in Phileas JSON.
-#     phileas_strategy_def : optional. The Phileas schema $def this strategy and
-#                   its args are validated against. Defaults to baseFilterStrategy.
-#                   Date-only strategies (SHIFT, TRUNCATE_TO_YEAR) set this to
-#                   dateFilterStrategy, which extends the base strategy. ZIP
-#                   code-only strategies (ZERO_LEADING, SAFE_HARBOR) set it to
-#                   zipCodeFilterStrategy, the base strategy plus those two.
+#     phileas_strategy_def : optional. The Phileas schema $def that has this
+#                   strategy and its args, which validate_spec.py checks.
+#                   Defaults to baseFilterStrategy. dateFilterStrategy marks a
+#                   date-only strategy (such as SHIFT or TRUNCATE_TO_YEAR), and
+#                   zipCodeFilterStrategy a ZIP code-only one (ZERO_LEADING,
+#                   SAFE_HARBOR).
 #     args        : list of catalogued named arguments, which a compiler
 #                   validates and maps to their Phileas fields. Any other
 #                   argument passes through to the strategy object under its
 #                   own name, unchanged, so that every property of the
 #                   strategy's schema definition can be set (for example
-#                   MAP_REPLACE's mappings). A compiler warns when a
-#                   passed-through name is not a property of that definition,
-#                   matched case-sensitively; the output is not changed.
+#                   MAP_REPLACE's mappings). It is a compile error when an
+#                   argument sets a property that the definition does not
+#                   have, matched case-sensitively. The definition is the one
+#                   the schema gives the filter being redacted:
+#                   dateFilterStrategy for DATE, zipCodeFilterStrategy for
+#                   ZIP_CODE, and baseFilterStrategy for every other filter.
 #       name       : PhiSQL argument name (case-insensitive).
 #       phileas_field : the property name on the strategy object. A dotted
 #                   name (shiftKey.key) sets a property of an object property,

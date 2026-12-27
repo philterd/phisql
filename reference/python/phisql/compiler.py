@@ -99,15 +99,21 @@ class CompileResult:
         return json.dumps(self._policy_json, indent=2, ensure_ascii=False)
 
 
+# The schema definition of the strategies on a filter: the definition for the
+# filter's identifiers key here, or the base definition for every other filter.
+_BASE_STRATEGY_DEF = "baseFilterStrategy"
+_FIELD_STRATEGY_DEFS = {"date": "dateFilterStrategy", "zipCode": "zipCodeFilterStrategy"}
+
+
 class Compiler:
     def __init__(self, catalog: Optional[Catalog] = None):
         self._catalog = catalog if catalog is not None else Catalog.load_default()
         # Property names of each strategy definition in the bundled schema, for
-        # checking the names a strategy argument passes through.
+        # checking the names of a strategy's arguments.
         schema_defs = PolicySchema.get_schema_dict().get("$defs", {})
         self._strategy_properties = {
             name: frozenset(schema_defs.get(name, {}).get("properties", {}))
-            for name in {s.phileas_strategy_def for s in self._catalog.strategies()}
+            for name in (_BASE_STRATEGY_DEF, *_FIELD_STRATEGY_DEFS.values())
         }
 
     # --- Public entry points -------------------------------------------------
@@ -182,9 +188,11 @@ class Compiler:
         zip_code_only = self._catalog.zip_code_only_strategy_enums()
         self._enforce_entity_only_strategies(policy_json, date_only, "DATE", "date", "date-only")
         self._enforce_entity_only_strategies(policy_json, zip_code_only, "ZIP_CODE", "zipCode", "ZIP code-only")
+        self._check_strategy_arguments(document)
         # Strategy enum -> kind, for the strategies a whole-column rule cannot use.
         restricted = {**{e: "date-only" for e in date_only}, **{e: "ZIP code-only" for e in zip_code_only}}
-        _validate_tabular(policy_json, self._catalog.strategy_enums() - set(restricted), restricted)
+        _validate_tabular(policy_json, self._catalog.strategy_enums() - set(restricted), restricted,
+                          self._strategy_properties[_BASE_STRATEGY_DEF])
         _validate_shift_keys(policy_json)
         _validate_hmac_fields(policy_json)
         self._validate_classifications(policy_json)
@@ -196,7 +204,6 @@ class Compiler:
 
         warnings = [f"{skipped} was skipped: {DISCOVERY_WARNING}" for skipped in skipped_discovery]
         warnings.extend(_condition_warnings(document))
-        warnings.extend(self._passthrough_warnings(document))
         if _has_shift_without_offset(policy_json):
             warnings.append(SHIFT_WITHOUT_OFFSET_WARNING)
         if "classifiers" in policy_json:
@@ -672,21 +679,41 @@ class Compiler:
             raise CompileException("SHIFT argument 'scope' needs random=TRUE")
         return out
 
-    def _passthrough_warnings(self, document: ast.Document) -> List[str]:
-        """Warns about each strategy argument passed through under a name that is
-        not a property of the strategy's schema definition, in source order."""
-        warnings = []
-        for expr in _strategy_exprs(document):
-            strategy = self._catalog.get_strategy(expr.name)
-            if strategy is None:
-                continue
-            properties = self._strategy_properties.get(strategy.phileas_strategy_def, frozenset())
-            for arg in expr.args:
-                if strategy.find_arg(arg.arg_name) is not None and arg.value.literal is not None:
-                    continue  # catalogued, mapped by _place_arg_value
-                if arg.arg_name not in properties:
-                    warnings.append(_passthrough_warning(strategy, arg))
-        return warnings
+    def _check_strategy_arguments(self, document: ast.Document) -> None:
+        """Rejects a strategy argument that sets a property the strategy definition
+        of the filter being redacted does not have, in source order. The schema
+        refuses such a property and Phileas ignores it (RFC #131)."""
+        for stmt in document.statements:
+            if isinstance(stmt, ast.RedactStmt):
+                for entity in stmt.entities if stmt.strategy is not None else ():
+                    self._check_arguments(stmt.strategy, self._strategy_def(entity))
+            elif isinstance(stmt, ast.DeidentifyStmt):
+                for assignment in stmt.assignments:
+                    self._check_arguments(assignment.strategy, self._strategy_def(assignment.entity))
+            else:
+                for expr in _strategy_exprs(stmt):
+                    self._check_arguments(expr, _BASE_STRATEGY_DEF)
+
+    def _strategy_def(self, entity) -> str:
+        """The schema definition of the strategies on an entity's filter."""
+        if isinstance(entity, ast.SimpleEntityType):
+            field = self._catalog.get_entity(entity.name).phileas_field
+            return _FIELD_STRATEGY_DEFS.get(field, _BASE_STRATEGY_DEF)
+        return _BASE_STRATEGY_DEF
+
+    def _check_arguments(self, expr: ast.StrategyExpr, definition: str) -> None:
+        strategy = self._catalog.get_strategy(expr.name)
+        for arg in expr.args:
+            cat_arg = strategy.find_arg(arg.arg_name)
+            # A catalogued argument with a single value is mapped to its field
+            # (_place_arg_value); anything else passes through under its own name.
+            mapped = cat_arg is not None and arg.value.literal is not None
+            name = cat_arg.phileas_field.split(".")[0] if mapped else arg.arg_name
+            if name not in self._strategy_properties[definition]:
+                at_line = f" at line {arg.line}" if arg.line is not None else ""
+                raise CompileException(
+                    f"{strategy.name} argument '{arg.arg_name}'{at_line} is not a property of "
+                    f"{definition} in the redaction policy schema")
 
     def _place_arg_value(self, strategy_obj: dict, arg, literal: ast.Literal):
         text = literal.text
@@ -1021,13 +1048,6 @@ CLASS_WARNING = ("WHERE uses TOKEN IS, which only the Java Phileas runtime evalu
                  "the Python and .NET Phileas runtimes do not support it yet.")
 
 
-def _passthrough_warning(strategy, arg: ast.NamedArg) -> str:
-    at_line = f" at line {arg.line}" if arg.line is not None else ""
-    return (f"{strategy.name} argument '{arg.arg_name}'{at_line} was passed through, but it is "
-            f"not a property of {strategy.phileas_strategy_def} in the redaction policy schema; "
-            f"Phileas may reject or ignore it.")
-
-
 def _strategy_exprs(node):
     """Yields every strategy expression under ``node``, in source order."""
     if isinstance(node, ast.StrategyExpr):
@@ -1351,7 +1371,8 @@ def _validate_hmac_fields(node) -> None:
             _validate_hmac_fields(value)
 
 
-def _validate_tabular(policy_json: dict, column_strategies: set, restricted: dict) -> None:
+def _validate_tabular(policy_json: dict, column_strategies: set, restricted: dict,
+                      properties: frozenset) -> None:
     """Checks the tabular sheets here rather than leaving it to schema validation,
     so a mistake in a column rule fails at compile time instead of leaving a column
     unredacted. Runs after every statement, once identifiers is complete."""
@@ -1393,13 +1414,13 @@ def _validate_tabular(policy_json: dict, column_strategies: set, restricted: dic
             if unlisted != "redact":
                 raise CompileException("unlistedStrategies applies only when unlistedColumns is 'redact'")
             _validate_column_strategies("unlistedStrategies", sheet["unlistedStrategies"],
-                                        column_strategies, restricted)
+                                        column_strategies, restricted, properties)
         columns = sheet.get("columns", [])
         if not isinstance(columns, list):
             raise CompileException(f"tabular sheet columns must be a list of column rules: {json.dumps(columns)}")
         selected = set()
         for column in columns:
-            _validate_column(column, header_rows, identifiers, column_strategies, restricted)
+            _validate_column(column, header_rows, identifiers, column_strategies, restricted, properties)
             if "header" in column:
                 selector = f"header '{column['header'].strip()}'"
             else:
@@ -1410,7 +1431,7 @@ def _validate_tabular(policy_json: dict, column_strategies: set, restricted: dic
 
 
 def _validate_column(column, header_rows: int, identifiers: dict,
-                     column_strategies: set, restricted: dict) -> None:
+                     column_strategies: set, restricted: dict, properties: frozenset) -> None:
     if not isinstance(column, dict):
         raise CompileException(f"A tabular column rule must be a setting list: {json.dumps(column)}")
     for key in column:
@@ -1438,7 +1459,7 @@ def _validate_column(column, header_rows: int, identifiers: dict,
     if action == "redact":
         if "strategies" not in column:
             raise CompileException("A redact column rule needs strategies")
-        _validate_column_strategies("column strategies", column["strategies"], column_strategies, restricted)
+        _validate_column_strategies("column strategies", column["strategies"], column_strategies, restricted, properties)
     elif "strategies" in column:
         raise CompileException("strategies apply only to a redact column rule")
     if action == "filter":
@@ -1464,7 +1485,8 @@ def _validate_column(column, header_rows: int, identifiers: dict,
                 "tabular column filterType must be the identifiers key of a single filter, such as ssn or driversLicense: " + json.dumps(filter_type))
 
 
-def _validate_column_strategies(where: str, strategies, column_strategies: set, restricted: dict) -> None:
+def _validate_column_strategies(where: str, strategies, column_strategies: set, restricted: dict,
+                                properties: frozenset) -> None:
     if (not isinstance(strategies, list) or not strategies
             or not all(isinstance(s, dict) for s in strategies)):
         raise CompileException(f"{where} must be a non-empty list of strategies: {json.dumps(strategies)}")
@@ -1478,3 +1500,6 @@ def _validate_column_strategies(where: str, strategies, column_strategies: set, 
             raise CompileException(f"{name} is a {restricted[name]} strategy and cannot be applied to a column")
         if not isinstance(name, str) or name not in column_strategies:
             raise CompileException(f"Unknown strategy in {where}: {json.dumps(name)}")
+        for key in strategy:
+            if key not in properties:
+                raise CompileException(f"Unknown setting in {where}: {key}")

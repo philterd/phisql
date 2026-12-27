@@ -8,89 +8,97 @@ using Xunit;
 namespace Philterd.PhiSql.Tests;
 
 /// <summary>
-/// Verifies the warning for a strategy argument passed through under a name that is
-/// not a property of the strategy's schema definition (issue #103). The argument
-/// still passes through unchanged; only the warning is new.
+/// Verifies that a strategy argument must set a property of the strategy definition
+/// of the filter being redacted (RFC #131), and that any such property passes through.
 /// </summary>
 public class PassthroughTests
 {
-    private static List<string> PassthroughWarnings(CompileResult result) =>
-        result.Warnings.Where(w => w.Contains("was passed through")).ToList();
+    private static string Error(string source) =>
+        Assert.Throws<CompileException>(() => new Compiler().Compile(source)).Message;
 
     [Fact]
-    public void UnknownArgumentOnABaseStrategyWarns()
+    public void UnknownArgumentIsRejected()
     {
-        CompileResult r = new Compiler().Compile("REDACT SSN WITH MASK(bogus='x');");
-        Assert.Equal(new[]
-        {
-            "MASK argument 'bogus' at line 1 was passed through, but it is not a property of "
-            + "baseFilterStrategy in the redaction policy schema; Phileas may reject or ignore it.",
-        }, r.Warnings);
-        // The output is unchanged: the argument still passes through.
-        Assert.Equal("x",
-            r.PolicyJson["identifiers"]!["ssn"]!["ssnFilterStrategies"]![0]!["bogus"]!.GetValue<string>());
+        Assert.Equal("MASK argument 'bogus' at line 2 is not a property of baseFilterStrategy "
+            + "in the redaction policy schema", Error("POLICY p;\nREDACT SSN WITH MASK(bogus='x');"));
     }
 
-    [Fact]
-    public void UnknownArgumentOnADateStrategyNamesItsDefinition()
+    [Theory]
+    [InlineData("REDACT DATE WITH SHIFT(days=3, foo=1);", "foo", "dateFilterStrategy")]
+    [InlineData("REDACT ZIP_CODE WITH TRUNCATE(digits=3);", "digits", "zipCodeFilterStrategy")]
+    // Base strategy properties that a date strategy does not have.
+    [InlineData("REDACT DATE WITH MASK(caseSensitive=true);", "caseSensitive", "dateFilterStrategy")]
+    [InlineData("REDACT DATE WITH MASK(mappings=('a'='b'));", "mappings", "dateFilterStrategy")]
+    // The same when the catalog maps the argument.
+    [InlineData("REDACT DATE WITH MAP_REPLACE(generator='g');", "generator", "dateFilterStrategy")]
+    // A date strategy property that a base strategy does not have.
+    [InlineData("REDACT SSN WITH MASK(shiftDays=3);", "shiftDays", "baseFilterStrategy")]
+    // Each entity is checked against its own filter.
+    [InlineData("REDACT SSN, DATE WITH MASK(caseSensitive=true);", "caseSensitive", "dateFilterStrategy")]
+    [InlineData("DEIDENTIFY SSN AS MASK(caseSensitive=true), DATE AS MASK(caseSensitive=true);",
+        "caseSensitive", "dateFilterStrategy")]
+    public void ArgumentIsCheckedAgainstTheFilterBeingRedacted(string source, string argument, string definition)
     {
-        List<string> warnings = PassthroughWarnings(
-            new Compiler().Compile("POLICY p;\nREDACT DATE WITH SHIFT(days=3, foo=1);"));
-        string warning = Assert.Single(warnings);
-        Assert.StartsWith("SHIFT argument 'foo' at line 2 was passed through", warning);
-        Assert.Contains("dateFilterStrategy", warning);
+        Assert.Contains($"argument '{argument}' at line 1 is not a property of {definition} ", Error(source));
     }
 
     [Theory]
     [InlineData("REDACT DATE WITH SHIFT(random=TRUE, replacementScope=CONTEXT);")]
     [InlineData("REDACT DATE WITH SHIFT(random=TRUE, scope=CONTEXT);")]
+    [InlineData("REDACT SSN WITH REDACT; REDACT DATE WITH SHIFT(key='env:K', filter=SSN, min_days=1, max_days=30);")]
+    [InlineData("REDACT DATE WITH MASK(shiftDays=3);")]
+    [InlineData("REDACT ZIP_CODE WITH MASK(caseSensitive=true);")]
     [InlineData("REDACT SURNAME WITH MAP_REPLACE(mappings = ('Smith' = 'Jones'), caseSensitive = FALSE);")]
     [InlineData("REDACT EMAIL_ADDRESS WITH MASK(salt=TRUE);")]
     [InlineData("REDACT SSN WITH STATIC_REPLACE(value='X', scope=CONTEXT);")]
     [InlineData("REDACT DATE WITH SHIFT(days=30);")]
-    public void SchemaPropertiesAndCatalogArgumentsDoNotWarn(string source)
+    public void SchemaPropertiesAndCatalogArgumentsAreAccepted(string source)
     {
         Assert.Empty(new Compiler().Compile(source).Warnings);
     }
 
     [Fact]
-    public void CatalogArgumentWithAListValuePassesThroughAndWarns()
+    public void CatalogArgumentWithAListValueIsRejected()
     {
         // A catalogued argument is mapped only from a single value; a list passes through by name.
-        CompileResult r = new Compiler().Compile("REDACT DATE WITH SHIFT(days=[3]);");
-        Assert.Equal(3L, r.PolicyJson["identifiers"]!["date"]!["dateFilterStrategies"]![0]!["days"]![0]!.GetValue<long>());
-        Assert.Equal(new[]
-        {
-            "SHIFT argument 'days' at line 1 was passed through, but it is not a property of "
-            + "dateFilterStrategy in the redaction policy schema; Phileas may reject or ignore it.",
-        }, PassthroughWarnings(r));
+        Assert.Contains("SHIFT argument 'days' at line 1", Error("REDACT DATE WITH SHIFT(days=[3]);"));
     }
 
     [Fact]
     public void ArgumentNamesAreMatchedToTheSchemaCaseSensitively()
     {
         // Phileas reads properties by exact name, so a wrongly cased one is not applied.
-        Assert.Single(PassthroughWarnings(new Compiler().Compile(
-            "REDACT DATE WITH SHIFT(random=TRUE, ReplacementScope=CONTEXT);")));
+        Assert.Contains("'ReplacementScope'", Error("REDACT DATE WITH SHIFT(random=TRUE, ReplacementScope=CONTEXT);"));
     }
 
     [Theory]
     [InlineData("DEIDENTIFY SSN AS MASK(bogus=1);")]
+    [InlineData("REDACT IDENTIFIER('mrn') WITH REDACT(bogus=1);")]
     [InlineData("DEFINE IDENTIFIER 'mrn' MATCHING '\\bMRN\\d+\\b' WITH REDACT(bogus=1);")]
     [InlineData("DEFINE DICTIONARY 'meds' TERMS ('aspirin') WITH REDACT(bogus=1);")]
     [InlineData("DEFINE SECTION START 'a' END 'b' WITH REDACT(bogus=1);")]
     [InlineData("DETECT PHEYE LABELS ('PERSON') WITH REDACT(bogus=1);")]
     public void EveryStatementWithAStrategyIsChecked(string source)
     {
-        Assert.Single(PassthroughWarnings(new Compiler().Compile(source)));
+        Assert.Contains("'bogus' at line 1 is not a property of baseFilterStrategy", Error(source));
+    }
+
+    [Theory]
+    [InlineData("columns = [(header = 'SSN', action = 'redact', strategies = [(strategy = 'MASK', bogus = 1)])]",
+        "column strategies")]
+    [InlineData("columns = [(header = 'SSN', action = 'redact', strategies = [(bogus = 1)])]", "column strategies")]
+    [InlineData("unlistedColumns = 'redact', unlistedStrategies = [(strategy = 'MASK', bogus = 1)]",
+        "unlistedStrategies")]
+    public void UnknownSettingOnAColumnStrategyIsRejected(string sheet, string where)
+    {
+        Assert.Equal($"Unknown setting in {where}: bogus",
+            Error($"REDACT EMAIL_ADDRESS WITH REDACT;\nCONFIGURE TABULAR SHEET ({sheet});"));
     }
 
     [Fact]
-    public void WarningsFollowSourceOrder()
+    public void TheFirstUnknownArgumentIsReported()
     {
-        CompileResult r = new Compiler().Compile("REDACT SSN WITH MASK(first=1);\n"
-            + "DEIDENTIFY EMAIL_ADDRESS AS MASK(second=1), PHONE_NUMBER AS MASK(third=1);");
-        Assert.Equal(new[] { "first", "second", "third" },
-            PassthroughWarnings(r).Select(w => w.Split('\'')[1]));
+        Assert.Contains("'first' at line 1",
+            Error("REDACT SSN WITH MASK(first=1);\nDEIDENTIFY EMAIL_ADDRESS AS MASK(second=1);"));
     }
 }

@@ -67,14 +67,13 @@ public class CliTests : IDisposable
     }
 
     [Fact]
-    public void PassthroughWarningGoesToStderr()
+    public void UnknownStrategyArgumentExitsWithCompileCode()
     {
         string file = Write("bogus.phisql", "REDACT SSN WITH MASK(bogus='x');\n");
         var (code, output, err) = Invoke(file);
-        Assert.Equal(Cli.ExitOk, code);
-        Assert.Contains("warning: MASK argument 'bogus' at line 1 was passed through", err);
-        JsonNode json = JsonNode.Parse(output)!;
-        Assert.Equal("x", json["identifiers"]!["ssn"]!["ssnFilterStrategies"]![0]!["bogus"]!.GetValue<string>());
+        Assert.Equal(Cli.ExitCompileError, code);
+        Assert.Contains("MASK argument 'bogus' at line 1 is not a property of", err);
+        Assert.Equal("", output);
     }
 
     [Fact]

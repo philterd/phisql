@@ -183,19 +183,29 @@ different strategy than the policy says.
 
 A strategy argument the catalog does not define is passed through to the strategy object
 under its own name, so any property of the strategy in the redaction policy schema can be
-set, such as `MAP_REPLACE(mappings = (...))`. When the name is not a property of that
-strategy in the schema, the compilers warn, because Phileas may reject the policy or ignore
-the setting. Names are matched case-sensitively.
+set, such as `MAP_REPLACE(mappings = (...))`. An argument that sets a property the strategy
+does not have is a compile error, because the schema refuses it and Phileas ignores it.
+Names are matched case-sensitively.
 
 ```sql
 REDACT SSN WITH MASK(mask_character='#');
 ```
 
 ```text
-warning: MASK argument 'mask_character' at line 1 was passed through, but it is not a property of baseFilterStrategy in the redaction policy schema; Phileas may reject or ignore it.
+MASK argument 'mask_character' at line 1 is not a property of baseFilterStrategy in the redaction policy schema
 ```
 
 Here the argument is `mask_char`, which compiles to the schema property `maskCharacter`: `MASK(mask_char='#')`.
+
+The properties depend on the filter being redacted. The strategies of `DATE` and `ZIP_CODE`
+have their own definitions in the schema, `dateFilterStrategy` and `zipCodeFilterStrategy`,
+and every other filter uses `baseFilterStrategy`. For example, `caseSensitive` can be set on
+an `SSN` strategy but not on a `DATE` strategy. The strategies of a column rule in
+`CONFIGURE TABULAR` are checked in the same way.
+
+The compilers do not check the names set in `OPTIONS`, including those of a strategy written
+there, such as `OPTIONS (ssnFilterStrategies = [(...)])`. Validate the compiled policy
+against the schema to find a mistake in one.
 
 `SHIFT` has no default offset. With no arguments, or with offsets that are all 0, it moves
 each date by zero days, so the dates stay in the text. The compilers warn:

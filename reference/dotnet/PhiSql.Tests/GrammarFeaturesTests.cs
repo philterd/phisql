@@ -60,8 +60,8 @@ public class GrammarFeaturesTests
     [Fact]
     public void DecimalPassthroughArgument()
     {
-        JsonNode s = Strategy("REDACT SSN WITH MASK(weight=0.25);", "ssn", "ssnFilterStrategies");
-        Assert.Equal(0.25, s["weight"]!.GetValue<double>());
+        JsonNode s = Strategy("REDACT SSN WITH MASK(maskLength=0.25);", "ssn", "ssnFilterStrategies");
+        Assert.Equal(0.25, s["maskLength"]!.GetValue<double>());
     }
 
     [Fact]

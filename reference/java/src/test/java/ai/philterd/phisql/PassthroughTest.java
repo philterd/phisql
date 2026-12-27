@@ -18,97 +18,112 @@ package ai.philterd.phisql;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Verifies the warning for a strategy argument passed through under a name that is
- * not a property of the strategy's schema definition (issue #103). The argument
- * still passes through unchanged; only the warning is new.
+ * Verifies that a strategy argument must set a property of the strategy definition
+ * of the filter being redacted (RFC #131), and that any such property passes through.
  */
 class PassthroughTest {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
-
-    private static List<String> passthroughWarnings(CompileResult result) {
-        return result.warnings().stream().filter(w -> w.contains("was passed through")).toList();
+    private static String error(String source) {
+        return assertThrows(Compiler.CompileException.class, () -> new Compiler().compile(source)).getMessage();
     }
 
     @Test
-    void unknownArgumentOnABaseStrategyWarns() {
-        CompileResult r = new Compiler().compile("REDACT SSN WITH MASK(bogus='x');");
-        assertEquals(List.of("MASK argument 'bogus' at line 1 was passed through, but it is not a property of"
-                + " baseFilterStrategy in the redaction policy schema; Phileas may reject or ignore it."),
-                r.warnings());
-        // The output is unchanged: the argument still passes through.
-        JsonNode strategy = MAPPER.readTree(r.toJsonString()).path("identifiers").path("ssn")
-                .path("ssnFilterStrategies").get(0);
-        assertEquals("x", strategy.path("bogus").asString());
+    void unknownArgumentIsRejected() {
+        assertEquals("MASK argument 'bogus' at line 2 is not a property of baseFilterStrategy"
+                + " in the redaction policy schema", error("POLICY p;\nREDACT SSN WITH MASK(bogus='x');"));
     }
 
-    @Test
-    void unknownArgumentOnADateStrategyNamesItsDefinition() {
-        List<String> warnings = passthroughWarnings(
-                new Compiler().compile("POLICY p;\nREDACT DATE WITH SHIFT(days=3, foo=1);"));
-        assertEquals(1, warnings.size());
-        assertTrue(warnings.get(0).startsWith("SHIFT argument 'foo' at line 2 was passed through"), warnings.get(0));
-        assertTrue(warnings.get(0).contains("dateFilterStrategy"), warnings.get(0));
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+            "REDACT DATE WITH SHIFT(days=3, foo=1);|foo|dateFilterStrategy",
+            "REDACT ZIP_CODE WITH TRUNCATE(digits=3);|digits|zipCodeFilterStrategy",
+            // Base strategy properties that a date strategy does not have.
+            "REDACT DATE WITH MASK(caseSensitive=true);|caseSensitive|dateFilterStrategy",
+            "REDACT DATE WITH MASK(mappings=('a'='b'));|mappings|dateFilterStrategy",
+            // The same when the catalog maps the argument.
+            "REDACT DATE WITH MAP_REPLACE(generator='g');|generator|dateFilterStrategy",
+            // A date strategy property that a base strategy does not have.
+            "REDACT SSN WITH MASK(shiftDays=3);|shiftDays|baseFilterStrategy",
+            // Each entity is checked against its own filter.
+            "REDACT SSN, DATE WITH MASK(caseSensitive=true);|caseSensitive|dateFilterStrategy",
+            "DEIDENTIFY SSN AS MASK(caseSensitive=true), DATE AS MASK(caseSensitive=true);"
+                    + "|caseSensitive|dateFilterStrategy",
+    })
+    void argumentIsCheckedAgainstTheFilterBeingRedacted(String source, String argument, String definition) {
+        String message = error(source);
+        assertTrue(message.contains("argument '" + argument + "' at line 1 is not a property of "
+                + definition + " "), message);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
             "REDACT DATE WITH SHIFT(random=TRUE, replacementScope=CONTEXT);",
             "REDACT DATE WITH SHIFT(random=TRUE, scope=CONTEXT);",
+            "REDACT SSN WITH REDACT; REDACT DATE WITH SHIFT(key='env:K', filter=SSN, min_days=1, max_days=30);",
+            "REDACT DATE WITH MASK(shiftDays=3);",
+            "REDACT ZIP_CODE WITH MASK(caseSensitive=true);",
             "REDACT SURNAME WITH MAP_REPLACE(mappings = ('Smith' = 'Jones'), caseSensitive = FALSE);",
             "REDACT EMAIL_ADDRESS WITH MASK(salt=TRUE);",
             "REDACT SSN WITH STATIC_REPLACE(value='X', scope=CONTEXT);",
             "REDACT DATE WITH SHIFT(days=30);",
     })
-    void schemaPropertiesAndCatalogArgumentsDoNotWarn(String source) {
+    void schemaPropertiesAndCatalogArgumentsAreAccepted(String source) {
         assertEquals(List.of(), new Compiler().compile(source).warnings());
     }
 
     @Test
-    void catalogArgumentWithAListValuePassesThroughAndWarns() {
+    void catalogArgumentWithAListValueIsRejected() {
         // A catalogued argument is mapped only from a single value; a list passes through by name.
-        CompileResult r = new Compiler().compile("REDACT DATE WITH SHIFT(days=[3]);");
-        assertEquals(3, MAPPER.readTree(r.toJsonString()).path("identifiers").path("date")
-                .path("dateFilterStrategies").get(0).path("days").get(0).asInt());
-        assertEquals(List.of("SHIFT argument 'days' at line 1 was passed through, but it is not a property of"
-                + " dateFilterStrategy in the redaction policy schema; Phileas may reject or ignore it."),
-                passthroughWarnings(r));
+        String message = error("REDACT DATE WITH SHIFT(days=[3]);");
+        assertTrue(message.contains("SHIFT argument 'days' at line 1"), message);
     }
 
     @Test
     void argumentNamesAreMatchedToTheSchemaCaseSensitively() {
         // Phileas reads properties by exact name, so a wrongly cased one is not applied.
-        assertEquals(1, passthroughWarnings(new Compiler().compile(
-                "REDACT DATE WITH SHIFT(random=TRUE, ReplacementScope=CONTEXT);")).size());
+        String message = error("REDACT DATE WITH SHIFT(random=TRUE, ReplacementScope=CONTEXT);");
+        assertTrue(message.contains("'ReplacementScope'"), message);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
             "DEIDENTIFY SSN AS MASK(bogus=1);",
+            "REDACT IDENTIFIER('mrn') WITH REDACT(bogus=1);",
             "DEFINE IDENTIFIER 'mrn' MATCHING '\\bMRN\\d+\\b' WITH REDACT(bogus=1);",
             "DEFINE DICTIONARY 'meds' TERMS ('aspirin') WITH REDACT(bogus=1);",
             "DEFINE SECTION START 'a' END 'b' WITH REDACT(bogus=1);",
             "DETECT PHEYE LABELS ('PERSON') WITH REDACT(bogus=1);",
     })
     void everyStatementWithAStrategyIsChecked(String source) {
-        assertEquals(1, passthroughWarnings(new Compiler().compile(source)).size());
+        String message = error(source);
+        assertTrue(message.contains("'bogus' at line 1 is not a property of baseFilterStrategy"), message);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+            "columns = [(header = 'SSN', action = 'redact', strategies = [(strategy = 'MASK', bogus = 1)])]"
+                    + "|column strategies",
+            "columns = [(header = 'SSN', action = 'redact', strategies = [(bogus = 1)])]|column strategies",
+            "unlistedColumns = 'redact', unlistedStrategies = [(strategy = 'MASK', bogus = 1)]|unlistedStrategies",
+    })
+    void unknownSettingOnAColumnStrategyIsRejected(String sheet, String where) {
+        assertEquals("Unknown setting in " + where + ": bogus",
+                error("REDACT EMAIL_ADDRESS WITH REDACT;\nCONFIGURE TABULAR SHEET (" + sheet + ");"));
     }
 
     @Test
-    void warningsFollowSourceOrder() {
-        CompileResult r = new Compiler().compile("REDACT SSN WITH MASK(first=1);\n"
-                + "DEIDENTIFY EMAIL_ADDRESS AS MASK(second=1), PHONE_NUMBER AS MASK(third=1);");
-        List<String> names = passthroughWarnings(r).stream().map(w -> w.split("'")[1]).toList();
-        assertEquals(List.of("first", "second", "third"), names);
+    void theFirstUnknownArgumentIsReported() {
+        String message = error("REDACT SSN WITH MASK(first=1);\nDEIDENTIFY EMAIL_ADDRESS AS MASK(second=1);");
+        assertTrue(message.contains("'first' at line 1"), message);
     }
 }
