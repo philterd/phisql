@@ -675,9 +675,9 @@ def page_cue_words(cat: dict) -> str:
         "has listed as allowed, and none when it has listed none. Otherwise a "
         "policy could send any of them to a server of its choosing.\n\n"
         "!!! note\n\n"
-        "    No Phileas runtime supports classifiers yet "
-        "([phileas#564](https://github.com/philterd/phileas/issues/564)), and the "
-        "compilers warn when a policy declares one.\n\n"
+        "    Only Phileas Java 4.7.0 and later supports classifiers. The Python and "
+        ".NET runtimes do not support them yet, and the compilers warn when a "
+        "policy declares one.\n\n"
     )
     out += "## Matching whole words\n\n"
     out += (

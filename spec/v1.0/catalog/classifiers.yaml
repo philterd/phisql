@@ -34,8 +34,9 @@
 #                     below a threshold, times out, or fails. Required in answers.
 #   entry           : the keys of one classifications entry.
 #
-# Status: Draft (RFC #56). No Phileas runtime implements classifiers yet
-# (philterd/phileas#564).
+# Status: Draft (RFC #56). Phileas Java implements classifiers from
+# 4.7.0 (philterd/phileas#564). The Python and .NET runtimes do not yet
+# (philterd/phileas-python#186, philterd/phileas-dotnet#234).
 
 version: v1.0
 

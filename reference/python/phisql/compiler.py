@@ -1039,14 +1039,15 @@ OR_WARNING = ("WHERE uses OR, which only phileas-python evaluates today; "
               "the Java and .NET Phileas runtimes do not support it yet (RFC #15).")
 PAREN_WARNING = ("WHERE uses parentheses, which only phileas-python evaluates today; "
                  "the Java and .NET Phileas runtimes do not support them yet (RFC #15).")
-CLASSIFIER_WARNING = ("DEFINE CLASSIFIER declares a decision model, which no Phileas "
-                      "runtime supports yet (philterd/phileas#564).")
+CLASSIFIER_WARNING = ("DEFINE CLASSIFIER declares a decision model, which only Phileas Java 4.7.0 and "
+                      "later supports; the Python and .NET Phileas runtimes do not support it yet.")
 
-OCR_TEXT_WARNING = ("CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
-                    "supports yet (philterd/phileas#679).")
+OCR_TEXT_WARNING = ("CONFIGURE OCR has textSource = 'ocr', which only Phileas Java 4.7.0 and "
+                    "later supports; the Python and .NET Phileas runtimes do not support it yet.")
 
-IDENTIFIER_CUE_WORDS_WARNING = ("DEFINE IDENTIFIER has cueWords, which no Phileas runtime supports yet; "
-                                "Phileas may redact every match of the pattern (RFC #90).")
+IDENTIFIER_CUE_WORDS_WARNING = ("DEFINE IDENTIFIER has cueWords, which only Phileas Java 4.7.0 and later "
+                                "supports; the Python and .NET Phileas runtimes do not support them yet "
+                                "and may redact every match of the pattern.")
 
 CLASS_WARNING = ("WHERE uses TOKEN IS, which only the Java Phileas runtime evaluates today; "
                  "the Python and .NET Phileas runtimes do not support it yet.")

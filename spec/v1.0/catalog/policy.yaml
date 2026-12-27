@@ -541,9 +541,9 @@ ocr:
       strategy condition can leave these out, along with any other span of the
       same or lower confidence.
   runtime_support: |
-    No Phileas runtime implements the setting yet (philterd/phileas#679,
-    philterd/phileas-dotnet#315, philterd/phileas-python#216), so a compiler
-    warns when textSource is ocr.
+    Phileas Java implements the setting from 4.7.0 (philterd/phileas#679). The
+    Python and .NET runtimes do not yet (philterd/phileas-python#216,
+    philterd/phileas-dotnet#315), so a compiler warns when textSource is ocr.
   keyword: |
     OCR is matched as an identifier, not a reserved keyword.
   on_invalid: compile_error
