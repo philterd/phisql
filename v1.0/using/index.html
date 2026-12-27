@@ -447,6 +447,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#matching-tokens-across-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Matching tokens across documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#checking-your-work" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3071,6 +3082,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#matching-tokens-across-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Matching tokens across documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#checking-your-work" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3296,6 +3318,52 @@ it is the same as the <code>CONFIGURE HMAC KEY</code> key, since the shift is co
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>warning: SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 token made with it can reveal the date offset of the identifier it replaces.
 </code></pre></div>
+<h2 id="matching-tokens-across-documents">Matching tokens across documents<a class="headerlink" href="#matching-tokens-across-documents" title="Permanent link">&para;</a></h2>
+<p><code>HMAC_SHA256</code> gives the same value the same token in every document. Policy schema <code>1.5.0</code> says
+how a value is normalized first, so that the common ways of writing it give one token too.
+<strong>No released Phileas version follows these rules yet.</strong> Phileas Java 4.6.0 follows schema
+<code>1.4.0</code>, which has only the rows for <code>SSN</code> (with <code>ITIN</code> and <code>CANADA_SIN</code>) and
+<code>MEDICAL_RECORD_NUMBER</code>, so its tokens can be different.</p>
+<table>
+<thead>
+<tr>
+<th>Entity types</th>
+<th>One token for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SSN</code>, <code>ITIN</code>, <code>CANADA_SIN</code>, <code>CREDIT_CARD</code>, <code>EIN</code>, <code>ZIP_CODE</code>, <code>BANK_ROUTING_NUMBER</code>, <code>NPI</code></td>
+<td><code>4111 1111 1111 1111</code> and <code>4111-1111-1111-1111</code></td>
+</tr>
+<tr>
+<td><code>IBAN_CODE</code>, <code>VIN</code>, <code>TRACKING_NUMBER</code>, <code>DEA_NUMBER</code></td>
+<td><code>GB82 WEST 1234 5698 7654 32</code> and <code>gb82west12345698765432</code></td>
+</tr>
+<tr>
+<td><code>MAC_ADDRESS</code></td>
+<td><code>00:1A:2B:3C:4D:5E</code> and <code>001a.2b3c.4d5e</code></td>
+</tr>
+<tr>
+<td><code>MEDICAL_RECORD_NUMBER</code>, <code>HEALTH_PLAN_MEMBER_ID</code>, <code>MBI</code>, <code>DRIVERS_LICENSE</code>, <code>PASSPORT_NUMBER</code>, <code>FINANCIAL_ACCOUNT</code></td>
+<td><code>ab-12345</code> and <code>AB 12345</code></td>
+</tr>
+<tr>
+<td><code>EMAIL_ADDRESS</code></td>
+<td><code>Jane.Doe@example.com</code> and <code>jane.doe@example.com</code></td>
+</tr>
+<tr>
+<td><code>FIRST_NAME</code>, <code>SURNAME</code>, <code>CITY</code>, <code>COUNTY</code>, <code>STATE</code>, <code>HOSPITAL</code>, custom dictionaries, and <code>DETECT PHEYE</code> values labeled <code>person</code> or <code>name</code></td>
+<td><code>John Smith</code> and <code>JOHN SMITH</code></td>
+</tr>
+</tbody>
+</table>
+<p>Any other type only has surrounding spaces removed, and a custom identifier defined with
+<code>CASE INSENSITIVE</code> is also lowercased. So two ways of writing one phone number get
+two tokens. So do <code>Smith, John</code> and <code>John Smith</code>, and <code>West Virginia</code> and <code>WV</code>.</p>
+<p>In a table column with a <code>filterType</code> from the first three rows, a cell that is not that type of
+value, such as <code>N/A</code> or a masked card number, is only trimmed. A cell with other text around the value, such as
+<code>card 4111 1111 1111 1111</code>, does not get the token of that card.</p>
 <h2 id="checking-your-work">Checking your work<a class="headerlink" href="#checking-your-work" title="Permanent link">&para;</a></h2>
 <p>Every construct on this site has a
 <a href="../examples/">worked example</a> paired with the policy JSON it compiles to. When a
