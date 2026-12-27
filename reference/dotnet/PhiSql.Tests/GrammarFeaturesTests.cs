@@ -121,6 +121,33 @@ public class GrammarFeaturesTests
         Assert.Equal(2, identifiers[0]!["identifierFilterStrategies"]!.AsArray().Count);
     }
 
+    // #128: these used to end in an uncaught exception, or compile.
+    [Theory]
+    [InlineData("DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 1.0 WITH MASK;",
+        "GROUP must be a whole number; got 1.0")]
+    [InlineData("DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP -1 WITH MASK;",
+        "GROUP must be 0 or more; got -1")]
+    [InlineData("DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 99999999999999999999 WITH MASK;",
+        "GROUP is out of range; got 99999999999999999999")]
+    [InlineData("REDACT DATE WITH SHIFT(days = 1.5);",
+        "Argument 'days' must be a whole number; got 1.5")]
+    [InlineData("REDACT DATE WITH SHIFT(days = 'ten');",
+        "Argument 'days' must be a whole number; got 'ten'")]
+    [InlineData("REDACT DATE WITH SHIFT(days = TRUE);",
+        "Argument 'days' must be a whole number; got TRUE")]
+    [InlineData("REDACT DATE WITH SHIFT(days = -99999999999999999999);",
+        "Argument 'days' is out of range; got -99999999999999999999")]
+    public void NumberThatMustBeWholeIsACompileError(string src, string message)
+    {
+        var ex = Assert.Throws<CompileException>(() => new Compiler().Compile(src));
+        Assert.Contains(message, ex.Message);
+    }
+
+    [Fact]
+    public void NegativeIntegerArgumentCompiles() =>
+        Assert.Equal(-30, new Compiler().Compile("REDACT DATE WITH SHIFT(days = -30);")
+            .PolicyJson["identifiers"]!["date"]!["dateFilterStrategies"]![0]!["shiftDays"]!.GetValue<long>());
+
     // RFC #92: a classification has one pattern. A second DEFINE IDENTIFIER with
     // another pattern, GROUP, or CASE used to replace the first pattern.
     [Theory]

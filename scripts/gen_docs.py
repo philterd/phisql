@@ -278,7 +278,9 @@ def page_verbs(rules: dict[str, str], examples: list[dict]) -> str:
          "expression, either policy-wide or scoped to specific entities."),
         ("define-identifier", "DEFINE IDENTIFIER", ["define identifier stmt"],
          "Defines a custom identifier from a regular expression and redacts "
-         "what it matches. A classification has one pattern: a second "
+         "what it matches. `GROUP` is a whole number, 0 or more, "
+         "that fits in 64 bits. A "
+         "classification has one pattern: a second "
          "`DEFINE IDENTIFIER` for it with a different pattern, `GROUP`, or "
          "`CASE` is a compile error, and repeating the same definition adds "
          "its strategy. `OPTIONS` cannot set `classification`, `pattern`, "

@@ -422,6 +422,7 @@ class Compiler:
         classification = _unquote_string(ctx.classification_raw)
         pattern = _unquote_string(ctx.pattern_raw)
         _reject_identifier_definition_options(ctx.options)
+        group = _group_number(ctx)
 
         strategy_json = self._build_strategy_object(ctx.strategy)
         if ctx.predicate is not None:
@@ -433,10 +434,10 @@ class Compiler:
             entry = {"classification": classification}
             identifier_list.append(entry)
         elif "pattern" in entry:
-            _check_same_identifier_definition(entry, classification, pattern, ctx)
+            _check_same_identifier_definition(entry, classification, pattern, group, ctx)
         entry["pattern"] = pattern
         if ctx.group_number is not None:
-            entry["groupNumber"] = int(ctx.group_number)
+            entry["groupNumber"] = group
         if ctx.sensitivity is not None:
             entry["caseSensitive"] = ctx.sensitivity == "SENSITIVE"
 
@@ -698,7 +699,7 @@ class Compiler:
         if arg_type == "string":
             target[field] = _parse_string_literal(text)
         elif arg_type == "integer":
-            target[field] = int(text)
+            target[field] = _whole_number(f"Argument '{arg.name}'", text)
         elif arg_type == "boolean":
             target[field] = text.lower() == "true"
         elif arg_type in ("enum", "entity"):
@@ -866,7 +867,28 @@ def _reject_identifier_definition_options(options):
                 "the classification, MATCHING, GROUP, and CASE.")
 
 
-def _check_same_identifier_definition(entry: dict, classification: str, pattern: str,
+def _whole_number(name: str, text: str) -> int:
+    """Reads a number that must be whole, or raises a compile error. It must fit in
+    64 bits, so that the three references accept the same numbers."""
+    if not re.fullmatch(r"-?[0-9]+", text):
+        raise CompileException(f"{name} must be a whole number; got {text}")
+    digits = text.lstrip("-").lstrip("0")
+    if len(digits) > 19 or not -2**63 <= int(text) < 2**63:
+        raise CompileException(f"{name} is out of range; got {text}")
+    return int(text)
+
+
+def _group_number(ctx: ast.DefineIdentifierStmt) -> int:
+    """The GROUP of a DEFINE IDENTIFIER, or the schema default of 0 when left out."""
+    if ctx.group_number is None:
+        return 0
+    group = _whole_number("GROUP", ctx.group_number)
+    if group < 0:
+        raise CompileException(f"GROUP must be 0 or more; got {ctx.group_number}")
+    return group
+
+
+def _check_same_identifier_definition(entry: dict, classification: str, pattern: str, group: int,
                                       ctx: ast.DefineIdentifierStmt):
     """A classification has one pattern (RFC #92).
 
@@ -876,7 +898,6 @@ def _check_same_identifier_definition(entry: dict, classification: str, pattern:
     redacted. A left-out GROUP or CASE counts as its schema default (0 and
     sensitive). Values are compared as JSON so the three references agree.
     """
-    group = int(ctx.group_number) if ctx.group_number is not None else 0
     case_sensitive = ctx.sensitivity == "SENSITIVE" if ctx.sensitivity is not None else True
     if entry["pattern"] != pattern:
         differs = "pattern"

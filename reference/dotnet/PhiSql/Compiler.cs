@@ -986,6 +986,7 @@ public sealed class Compiler
         string classification = Unquote(ctx.ClassificationRaw);
         string pattern = Unquote(ctx.PatternRaw);
         RejectIdentifierDefinitionOptions(ctx.Options);
+        long group = GroupNumber(ctx);
 
         JsonObject strategyJson = BuildStrategyObject(ctx.Strategy);
         if (ctx.Predicate is not null) strategyJson["condition"] = CompilePredicate(ctx.Predicate, ["custom identifiers"]);
@@ -999,11 +1000,11 @@ public sealed class Compiler
         }
         else if (entry.ContainsKey("pattern"))
         {
-            CheckSameIdentifierDefinition(entry, classification, pattern, ctx);
+            CheckSameIdentifierDefinition(entry, classification, pattern, group, ctx);
         }
         entry["pattern"] = pattern;
         if (ctx.GroupNumber is not null)
-            entry["groupNumber"] = long.Parse(ctx.GroupNumber, CultureInfo.InvariantCulture);
+            entry["groupNumber"] = group;
         if (ctx.Sensitivity is not null)
             entry["caseSensitive"] = ctx.Sensitivity == "SENSITIVE";
 
@@ -1032,6 +1033,28 @@ public sealed class Compiler
     }
 
     /// <summary>
+    /// Reads a number that must be whole, or throws a compile error. It must fit in
+    /// 64 bits, so that the three references accept the same numbers.
+    /// </summary>
+    private static long WholeNumber(string name, string text)
+    {
+        if (!text.TrimStart('-').All(char.IsAsciiDigit))
+            throw new CompileException($"{name} must be a whole number; got {text}");
+        if (!long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long value))
+            throw new CompileException($"{name} is out of range; got {text}");
+        return value;
+    }
+
+    /// <summary>The GROUP of a DEFINE IDENTIFIER, or the schema default of 0 when left out.</summary>
+    private static long GroupNumber(DefineIdentifierStmt ctx)
+    {
+        if (ctx.GroupNumber is null) return 0;
+        long group = WholeNumber("GROUP", ctx.GroupNumber);
+        if (group < 0) throw new CompileException($"GROUP must be 0 or more; got {ctx.GroupNumber}");
+        return group;
+    }
+
+    /// <summary>
     /// A classification has one pattern (RFC #92). A later DEFINE IDENTIFIER for
     /// a classification that already has one must repeat its pattern, GROUP, and
     /// CASE; otherwise it would replace the earlier pattern, and the values only
@@ -1039,17 +1062,14 @@ public sealed class Compiler
     /// counts as its schema default (0 and sensitive).
     /// </summary>
     private static void CheckSameIdentifierDefinition(
-        JsonObject entry, string classification, string pattern, DefineIdentifierStmt ctx)
+        JsonObject entry, string classification, string pattern, long group, DefineIdentifierStmt ctx)
     {
-        string group = ctx.GroupNumber is null
-            ? "0"
-            : long.Parse(ctx.GroupNumber, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
         string caseSensitive = ctx.Sensitivity is null || ctx.Sensitivity == "SENSITIVE" ? "true" : "false";
 
         string? differs = null;
         if (!(entry["pattern"] is JsonValue p && p.TryGetValue(out string? existing) && existing == pattern))
             differs = "pattern";
-        else if (JsonText(entry["groupNumber"], "0") != group)
+        else if (JsonText(entry["groupNumber"], "0") != group.ToString(CultureInfo.InvariantCulture))
             differs = "GROUP";
         else if (JsonText(entry["caseSensitive"], "true") != caseSensitive)
             differs = "CASE";
@@ -1358,7 +1378,7 @@ public sealed class Compiler
                 target[field] = ParseStringLiteral(text);
                 break;
             case "integer":
-                target[field] = long.Parse(text, CultureInfo.InvariantCulture);
+                target[field] = WholeNumber($"Argument '{arg.Name}'", text);
                 break;
             case "boolean":
                 target[field] = string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);

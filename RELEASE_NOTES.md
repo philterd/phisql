@@ -6,10 +6,12 @@ Minor versions can include breaking changes, listed at the top of that version's
 
 ## [Unreleased]
 
-**This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92)):
+**This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#128](https://github.com/philterd/phisql/issues/128)):
 
 - A second `DEFINE IDENTIFIER` for a classification no longer compiles when its pattern, `GROUP`, or `CASE` is different. Before, it replaced the first pattern without any warning, so the values only that pattern matched were left in the text. **To migrate:** combine the patterns into one with an alternation, such as `'\b(?:[0-9]{6}|[A-Z]{2}[0-9]{6})\b'`, or use one classification per pattern.
 - `OPTIONS` on a custom identifier can no longer set `classification`, `pattern`, `groupNumber`, or `caseSensitive`. **To migrate:** set them in `DEFINE IDENTIFIER`, with the classification, `MATCHING`, `GROUP`, and `CASE`.
+- `GROUP` with a negative number no longer compiles. Its policy was never valid, since the schema's minimum for `groupNumber` is 0. **To migrate:** use the number of a capture group, or 0 or no `GROUP` for the whole match.
+- A `GROUP` or an integer strategy argument that does not fit in 64 bits no longer compiles in the Python reference; the Java and .NET references already failed on one. The limit is new, so that the three reference compilers accept the same numbers. **To migrate:** use a number from -9223372036854775808 to 9223372036854775807, or from 0 for `GROUP`.
 
 No compiled output changes for a script that still compiles.
 
@@ -49,6 +51,7 @@ No compiled output changes for a script that still compiles.
 
 ### Fixed
 
+- **A number that must be whole crashed the compiler when it was not** ([#128](https://github.com/philterd/phisql/issues/128)). `GROUP 1.0` and integer strategy arguments such as `SHIFT(days = 1.5)` or `SHIFT(days = 'ten')` ended the reference compilers with an uncaught exception. They are now compile errors that name the `GROUP` or the argument, as are a negative `GROUP` and a number that does not fit in 64 bits. New conformance cases: `reject/semantic/identifier-group-decimal`, `identifier-group-negative`, `integer-argument-decimal`, and `integer-argument-out-of-range`.
 - **A second `DEFINE IDENTIFIER` replaced the first one's pattern** (RFC [#92](https://github.com/philterd/phisql/issues/92)). The compilers keep one `identifiers.identifiers` entry per classification, and a `DEFINE IDENTIFIER` for a classification that already had a pattern overwrote it, so the values only the first pattern matched were left in the clear, with no warning. The first statement's `GROUP`, `CASE`, and `OPTIONS` (such as `validator`) also stayed on the entry and applied to the new pattern. Such a statement is now a compile error unless its pattern, `GROUP`, and `CASE` are the same as the entry's, a left-out `GROUP` or `CASE` counting as its default (`0`, and `SENSITIVE`). Repeating the same definition adds its strategy and `OPTIONS` as before, and a `REDACT IDENTIFIER('<classification>')` before the `DEFINE IDENTIFIER` still creates the entry, which the `DEFINE IDENTIFIER` fills in. `OPTIONS` could replace the pattern in the same way, so on a custom identifier it can no longer set `classification`, `pattern`, `groupNumber`, or `caseSensitive`, in `DEFINE IDENTIFIER` or on a `REDACT` or `DEIDENTIFY` of an `IDENTIFIER('<classification>')`. Those names in a nested value, such as `'pattern'` in `ignoredPatterns`, still compile. This rejects input that compiled before; how to migrate is at the top of these notes. The `custom_identifier` note in `entity-types.yaml` states the rule, and no longer says that `pattern`, `caseSensitive`, and `groupNumber` cannot be set from PhiSQL; the Verbs page of the docs states it too. New conformance cases: `accept/define/identifier-repeated`, `accept/define/identifier-nested-pattern-option`, `reject/semantic/identifier-second-pattern` and `identifier-second-group`, and four `reject/semantic/identifier-options-*` cases.
 
 ## [1.7.0] - 2026-12-07
