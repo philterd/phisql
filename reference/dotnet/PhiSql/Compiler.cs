@@ -197,6 +197,7 @@ public sealed class Compiler
         var warnings = skippedDiscovery.Select(s => $"{s} was skipped: {DiscoveryWarning}").ToList();
         warnings.AddRange(ConditionWarnings(document));
         warnings.AddRange(PassthroughWarnings(document));
+        if (HasShiftWithoutOffset(policyJson)) warnings.Add(ShiftWithoutOffsetWarning);
         if (policyJson.ContainsKey("classifiers")) warnings.Add(ClassifierWarning);
         if (AsString(policyJson["config"]?["ocr"]?["textSource"]) == "ocr") warnings.Add(OcrTextWarning);
         if (policyJson["identifiers"]?["identifiers"] is JsonArray custom
@@ -520,6 +521,30 @@ public sealed class Compiler
             }
         }
     }
+
+    public const string ShiftWithoutOffsetWarning = "SHIFT has no offset, so the dates it applies to are left "
+        + "unchanged; give it days, months, or years, random=TRUE, or a key with filter or classification.";
+
+    // Whether a date strategy is a SHIFT by zero days: not random, with no key, and
+    // with days, months, and years each absent or 0. Every Phileas runtime applies it
+    // and writes the same date back, so the date stays in the text.
+    private static bool HasShiftWithoutOffset(JsonObject policyJson)
+    {
+        if (policyJson["identifiers"] is not JsonObject identifiers) return false;
+        if (identifiers["date"] is not JsonObject date || date["dateFilterStrategies"] is not JsonArray strategies)
+            return false;
+        return strategies.Any(node => node is JsonObject strategy
+            && AsString(strategy["strategy"]) == "SHIFT"
+            && !strategy.ContainsKey("shiftKey")
+            && strategy["shiftRandom"]?.GetValueKind() != JsonValueKind.True
+            && IsAbsentOrZero(strategy["shiftDays"])
+            && IsAbsentOrZero(strategy["shiftMonths"])
+            && IsAbsentOrZero(strategy["shiftYears"]));
+    }
+
+    private static bool IsAbsentOrZero(JsonNode? node) =>
+        node is null || (node.GetValueKind() == JsonValueKind.Number
+            && double.Parse(node.ToJsonString(), CultureInfo.InvariantCulture) == 0);
 
     public const string OcrTextWarning = "CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
         + "supports yet (philterd/phileas#679).";

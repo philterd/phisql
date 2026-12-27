@@ -197,6 +197,17 @@ warning: MASK argument 'mask_character' at line 1 was passed through, but it is 
 
 Here the argument is `mask_char`, which compiles to the schema property `maskCharacter`: `MASK(mask_char='#')`.
 
+`SHIFT` has no default offset. With no arguments, or with offsets that are all 0, it moves
+each date by zero days, so the dates stay in the text. The compilers warn:
+
+```sql
+REDACT DATE WITH SHIFT;
+```
+
+```text
+warning: SHIFT has no offset, so the dates it applies to are left unchanged; give it days, months, or years, random=TRUE, or a key with filter or classification.
+```
+
 The key of a keyed date shift is a secret: with it and a subject's identifier, anyone can
 compute how far that subject's dates moved. The compilers warn when `SHIFT`'s `key` is
 written into the policy instead of read from an environment variable with `env:`, and when

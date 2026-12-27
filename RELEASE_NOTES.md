@@ -48,6 +48,7 @@ No compiled output changes for a script that still compiles.
 ### Changed
 
 - **The compilers warn when a `SHIFT` key can leak** ([#112](https://github.com/philterd/phisql/pull/112)). The `SHIFT` entry in `strategies.yaml` now says that a compiler warns when `key` is not read with `env:`, since the secret is then written into the policy, and when it is the same as the `hmac` key, since the offset is computed from the first 8 bytes of the HMAC that `HMAC_SHA256` writes as its token. With the schema's test vectors, the 16-character token of `123-45-6789` under `test-key`, `e14a1195aad4a72f`, gives the offset of 332 days that the `dateShiftKey` description lists for it. The reference compilers add the warnings; no output changes.
+- **The compilers warn when `SHIFT` has no offset** ([#115](https://github.com/philterd/phisql/pull/115)). `REDACT DATE WITH SHIFT;` compiles to a shift of zero days, which every Phileas runtime applies by writing the same date back, so dates such as a date of birth stay in the text. The same holds for `SHIFT(days=0)`, `SHIFT(random=FALSE)`, and a misspelled offset such as `SHIFT(day=30)`. The `SHIFT` entry in `strategies.yaml` now says so, and that a compiler warns. The reference compilers add the warning; no output changes.
 
 ### Fixed
 
