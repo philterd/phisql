@@ -3231,8 +3231,8 @@ custom identifier's <code>cueWords</code> limit it to matches that come after on
 cue word can be on another line of the page. Every match in the window counts, so a large
 window can also redact other values near the label. Cue words are matched as whole words,
 ignoring case, and are not redacted. A blank cue word is a compile error.</p>
-<p>No Phileas runtime supports <code>cueWords</code> on a custom identifier yet, so the compilers warn when
-one has them. Until then, Phileas may redact every match of the pattern.</p>
+<p>Only Phileas Java 4.7.0 and later supports <code>cueWords</code> on a custom identifier, so the compilers
+warn when one has them. Another runtime may redact every match of the pattern.</p>
 <h2 id="text-that-came-from-ocr">Text that came from OCR<a class="headerlink" href="#text-that-came-from-ocr" title="Permanent link">&para;</a></h2>
 <p>OCR often reads every digit of a number written one digit to a box, but puts a space in only
 some of the gaps, such as <code>51248732 9</code>. By default that is not detected as an SSN or ITIN.
@@ -3268,9 +3268,8 @@ so a <code>WHERE CONFIDENCE</code> condition can leave them out, along with any 
 lower confidence. The looser match can also find numbers that are not SSNs or ITINs, so test it
 on your own documents.</p>
 <p>The setting does not turn OCR on. It says how to treat text that OCR has already produced.
-No Phileas runtime implements it yet
-(<a href="https://github.com/philterd/phileas/issues/679">philterd/phileas#679</a>), so the compilers
-warn when <code>textSource</code> is <code>'ocr'</code>.</p>
+Only Phileas Java 4.7.0 and later supports it, so the compilers warn when <code>textSource</code> is
+<code>'ocr'</code>.</p>
 <h2 id="compile-warnings">Compile warnings<a class="headerlink" href="#compile-warnings" title="Permanent link">&para;</a></h2>
 <p>Some valid PhiSQL compiles but may not do what it says in every Phileas runtime. The
 compilers report these cases as warnings without failing. For example, a <code>WHERE</code> clause
