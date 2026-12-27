@@ -658,7 +658,10 @@ tabular:
         is: HMAC_SHA256_REPLACE normalizes it by that filter's rule, and %t in
         redactionFormat and hmacFormat expands to that filter's type instead
         of full-column, so a value gets the same token in the column as in
-        text. Without it, a cell is only trimmed before hashing.
+        text. For a filter whose rule keeps only some characters, a cell that
+        does not fit the rule, such as N/A or a masked number in an ssn column,
+        is only trimmed before hashing, so different cells keep different
+        tokens. Without filterType, a cell is only trimmed before hashing.
   sheet_selection: |
     At most one entry may name a given worksheet, and at most one entry may
     omit worksheet. An .xlsx worksheet follows the entry that names it, or
