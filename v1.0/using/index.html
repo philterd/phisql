@@ -3295,7 +3295,8 @@ different strategy than the policy says.</p>
 under its own name, so any property of the strategy in the redaction policy schema can be
 set, such as <code>MAP_REPLACE(mappings = (...))</code>. An argument that sets a property the strategy
 does not have is a compile error, because the schema refuses it and Phileas ignores it.
-Names are matched case-sensitively.</p>
+Names are matched case-sensitively. An argument named <code>strategy</code> is also a compile error,
+because the statement already names the strategy.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">MASK</span><span class="p">(</span><span class="n">mask_character</span><span class="o">=</span><span class="s1">'#'</span><span class="p">);</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>MASK argument 'mask_character' at line 1 is not a property of baseFilterStrategy in the redaction policy schema
