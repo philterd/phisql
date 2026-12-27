@@ -6,7 +6,7 @@
           "strategy": "MASK"
         }
       ],
-      "windowSize": 99999999999
+      "windowSize": 2147483647
     }
   }
 }

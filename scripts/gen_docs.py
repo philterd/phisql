@@ -279,7 +279,7 @@ def page_verbs(rules: dict[str, str], examples: list[dict]) -> str:
         ("define-identifier", "DEFINE IDENTIFIER", ["define identifier stmt"],
          "Defines a custom identifier from a regular expression and redacts "
          "what it matches. `GROUP` is a whole number, 0 or more, "
-         "that fits in 64 bits. A "
+         "that fits in 32 bits. A "
          "classification has one pattern: a second "
          "`DEFINE IDENTIFIER` for it with a different pattern, `GROUP`, or "
          "`CASE` is a compile error, and repeating the same definition adds "
@@ -358,7 +358,7 @@ def page_clauses(rules: dict[str, str]) -> str:
                      "array value"],
          "Sets arbitrary leaf properties on the filter a statement compiles "
          "to, including nested objects and arrays. A whole number must fit in "
-         "64 bits. On a custom identifier it "
+         "32 bits. On a custom identifier it "
          "cannot set `classification`, `pattern`, `groupNumber`, or "
          "`caseSensitive`, which `DEFINE IDENTIFIER` sets."),
         ("IN", ["in clause"],

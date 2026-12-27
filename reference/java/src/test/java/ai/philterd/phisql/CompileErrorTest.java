@@ -482,19 +482,19 @@ class CompileErrorTest {
     }
 
     @Test
-    void acceptsNegativeAndLongWholeNumbers() {
-        for (long days : new long[] {-30, 99999999999L}) {
+    void acceptsNegativeAndLargeWholeNumbers() {
+        for (int days : new int[] {-30, Integer.MAX_VALUE}) {
             JsonNode policy = json(new Compiler().compile("REDACT DATE WITH SHIFT(days = " + days + ");"));
             assertEquals(days, policy.path("identifiers").path("date").path("dateFilterStrategies")
-                    .path(0).path("shiftDays").asLong());
+                    .path(0).path("shiftDays").asInt());
         }
         JsonNode policy = json(new Compiler().compile(
-                "DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 99999999999 WITH MASK;"));
-        assertEquals(99999999999L, policy.path("identifiers").path("identifiers").path(0).path("groupNumber").asLong());
+                "DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 2147483647 WITH MASK;"));
+        assertEquals(Integer.MAX_VALUE, policy.path("identifiers").path("identifiers").path(0).path("groupNumber").asInt());
     }
 
     @Test
-    void aWholeNumberInASettingMustFitIn64Bits() {
+    void aWholeNumberInASettingMustFitIn32Bits() {
         String[] statements = {
                 "REDACT SSN WITH MASK OPTIONS (windowSize = %s);",
                 "CONFIGURE SPLITTING (threshold = %s);",
@@ -502,13 +502,13 @@ class CompileErrorTest {
                 "REDACT SSN WITH MASK(anonymizationCandidates = [%s]);",
         };
         for (String statement : statements) {
-            for (String number : new String[] {"99999999999", "9223372036854775807", "-9223372036854775808"}) {
+            for (String number : new String[] {"2147483647", "-2147483648"}) {
                 String policy = json(new Compiler().compile(String.format(statement, number))).toString();
                 assertTrue(policy.contains(number), policy);
             }
             Compiler.CompileException ex = assertThrows(Compiler.CompileException.class,
-                    () -> new Compiler().compile(String.format(statement, "9223372036854775808")), statement);
-            assertTrue(ex.getMessage().contains("Setting value is out of range; got 9223372036854775808"),
+                    () -> new Compiler().compile(String.format(statement, "2147483648")), statement);
+            assertTrue(ex.getMessage().contains("Setting value is out of range; got 2147483648"),
                     ex.getMessage());
         }
     }

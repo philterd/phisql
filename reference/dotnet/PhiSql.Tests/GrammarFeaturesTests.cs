@@ -153,13 +153,13 @@ public class GrammarFeaturesTests
     [InlineData("CONFIGURE SPLITTING (threshold = {0});")]
     [InlineData("CONFIGURE GRAPHICAL BOX (x = {0}, y = 1, w = 1, h = 1);")]
     [InlineData("REDACT SSN WITH MASK(anonymizationCandidates = [{0}]);")]
-    public void WholeNumberInASettingMustFitIn64Bits(string statement)
+    public void WholeNumberInASettingMustFitIn32Bits(string statement)
     {
-        foreach (string number in new[] { "99999999999", "9223372036854775807", "-9223372036854775808" })
+        foreach (string number in new[] { "2147483647", "-2147483648" })
             Assert.Contains(number, new Compiler().Compile(string.Format(statement, number)).PolicyJson.ToJsonString());
         var ex = Assert.Throws<CompileException>(
-            () => new Compiler().Compile(string.Format(statement, "9223372036854775808")));
-        Assert.Contains("Setting value is out of range; got 9223372036854775808", ex.Message);
+            () => new Compiler().Compile(string.Format(statement, "2147483648")));
+        Assert.Contains("Setting value is out of range; got 2147483648", ex.Message);
     }
 
     // RFC #92: a classification has one pattern. A second DEFINE IDENTIFIER with

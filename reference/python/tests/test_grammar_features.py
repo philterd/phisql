@@ -182,12 +182,12 @@ def test_a_negative_integer_argument_compiles(compiler):
     "CONFIGURE GRAPHICAL BOX (x = %s, y = 1, w = 1, h = 1);",
     "REDACT SSN WITH MASK(anonymizationCandidates = [%s]);",
 ])
-def test_a_whole_number_in_a_setting_must_fit_in_64_bits(compiler, src):
-    for number in ("99999999999", "9223372036854775807", "-9223372036854775808"):
+def test_a_whole_number_in_a_setting_must_fit_in_32_bits(compiler, src):
+    for number in ("2147483647", "-2147483648"):
         assert number in compiler.compile(src % number).to_json_string()
     with pytest.raises(CompileException) as exc:
-        compiler.compile(src % "9223372036854775808")
-    assert "Setting value is out of range; got 9223372036854775808" in str(exc.value)
+        compiler.compile(src % "2147483648")
+    assert "Setting value is out of range; got 2147483648" in str(exc.value)
 
 
 # --- a classification has one pattern (RFC #92) ------------------------------
