@@ -37,6 +37,10 @@ No compiled output changes for a script that still compiles.
 - **A number that must be whole crashed the compiler when it was not** ([#128](https://github.com/philterd/phisql/issues/128)). `GROUP 1.0` and integer strategy arguments such as `SHIFT(days = 1.5)` or `SHIFT(days = 'ten')` ended the reference compilers with an uncaught exception. They are now compile errors that name the `GROUP` or the argument, as are a negative `GROUP` and a number that does not fit in 32 bits. See the repository [release notes](../../RELEASE_NOTES.md).
 - **A second `DEFINE IDENTIFIER` replaced the first one's pattern** (RFC [#92](https://github.com/philterd/phisql/issues/92)). Compiling rejects a `DEFINE IDENTIFIER` for a classification that already has a pattern unless its pattern, `GROUP`, and `CASE` are the same, a left-out `GROUP` or `CASE` counting as its default; before, it overwrote the pattern, so the values only the first pattern matched were no longer redacted. Repeating the same definition adds its strategy as before. `OPTIONS` on a custom identifier can no longer set `classification`, `pattern`, `groupNumber`, or `caseSensitive`, which could replace the pattern in the same way. See the repository [release notes](../../RELEASE_NOTES.md).
 
+### Fixed
+
+- **`DEFINE GENERATOR`** ([#114](https://github.com/philterd/phisql/issues/114)). The compiler now rejects `'type'` in `OPTIONS`, even if it repeats the declared backend. Set the backend only in the `TYPE` clause.
+
 ## 1.7.0 - 2026-12-07
 
 Implements PhiSQL 1.7.0. Targets policy schema 1.4.0, extended in place with `shiftKey`, `HMAC_SHA256_REPLACE`, `hmac`, `hmacLength`, `hmacFormat`, and `filterType` on column rules. Some input that compiled before is now rejected (the `HMAC` and `HMAC_SHA256` keywords, `WHERE` without `WITH`, `REDACT PERSON;`, and `SHIFT` with `scope` and without `random=TRUE`), and `REDACT` without `WITH` now compiles to a filter that redacts. See the repository [release notes](../../RELEASE_NOTES.md).

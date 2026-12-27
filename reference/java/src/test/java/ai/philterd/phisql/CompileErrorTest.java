@@ -153,6 +153,16 @@ class CompileErrorTest {
     }
 
     @Test
+    void rejectsGeneratorTypeOption() {
+        for (String value : new String[] {"other", "ollama"}) {
+            Compiler.CompileException ex = assertThrows(Compiler.CompileException.class,
+                    () -> new Compiler().compile("DEFINE GENERATOR 'g' TYPE 'ollama' "
+                            + "OPTIONS (timeoutMs = 1000, 'type' = '" + value + "');"));
+            assertEquals("Unsupported generator option 'type' on generator 'g'", ex.getMessage());
+        }
+    }
+
+    @Test
     void allowsTwoDistinctGenerators() {
         // Positive control: distinct names both land in the generators block.
         JsonNode generators = json(new Compiler().compile(
