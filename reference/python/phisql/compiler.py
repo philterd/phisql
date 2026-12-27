@@ -334,7 +334,7 @@ class Compiler:
             return literal.text.lower() == "true"
         if literal.kind == "NUMERIC":
             text = literal.text
-            return float(text) if "." in text else int(text)
+            return float(text) if "." in text else _whole_number("Setting value", text)
         if literal.kind == "STRING":
             return _unquote_string(literal.text)
         # Bare identifier: treated as a string value.
@@ -869,11 +869,11 @@ def _reject_identifier_definition_options(options):
 
 def _whole_number(name: str, text: str) -> int:
     """Reads a number that must be whole, or raises a compile error. It must fit in
-    64 bits, so that the three references accept the same numbers."""
+    32 bits, as the Java and .NET Phileas runtimes read it into an int."""
     if not re.fullmatch(r"-?[0-9]+", text):
         raise CompileException(f"{name} must be a whole number; got {text}")
     digits = text.lstrip("-").lstrip("0")
-    if len(digits) > 19 or not -2**63 <= int(text) < 2**63:
+    if len(digits) > 10 or not -2**31 <= int(text) < 2**31:
         raise CompileException(f"{name} is out of range; got {text}")
     return int(text)
 

@@ -947,7 +947,7 @@ public final class Compiler {
             String text = literal.getText();
             return text.contains(".")
                     ? MAPPER.getNodeFactory().numberNode(Double.parseDouble(text))
-                    : MAPPER.getNodeFactory().numberNode(Integer.parseInt(text));
+                    : MAPPER.getNodeFactory().numberNode(wholeNumber("Setting value", text));
         }
         if (literal.STRING_LITERAL() != null) {
             return MAPPER.getNodeFactory().stringNode(unquoteString(literal.getText()));
@@ -1172,7 +1172,7 @@ public final class Compiler {
         String classification = unquoteString(ctx.classification.getText());
         String pattern = unquoteString(ctx.pattern.getText());
         rejectIdentifierDefinitionOptions(ctx.optionsClause());
-        long group = groupNumber(ctx);
+        int group = groupNumber(ctx);
 
         ObjectNode strategyJson = buildStrategyObject(ctx.strategyExpr());
         if (ctx.predicate() != null) {
@@ -1200,7 +1200,7 @@ public final class Compiler {
         }
         entry.put("pattern", pattern);
         if (ctx.groupNumber != null) {
-            entry.set("groupNumber", wholeNumberNode(group));
+            entry.put("groupNumber", group);
         }
         if (ctx.sensitivity != null) {
             entry.put("caseSensitive", ctx.sensitivity.getType() == PhiSQLParser.SENSITIVE);
@@ -1235,33 +1235,26 @@ public final class Compiler {
 
     /**
      * Reads a number that must be whole, or throws a compile error. It must fit in
-     * 64 bits, so that the three references accept the same numbers.
+     * 32 bits, as the Java and .NET Phileas runtimes read it into an int.
      */
-    private static long wholeNumber(String name, String text) {
+    private static int wholeNumber(String name, String text) {
         if (!text.matches("-?[0-9]+")) {
             throw new CompileException(name + " must be a whole number; got " + text);
         }
         try {
-            return Long.parseLong(text);
+            return Integer.parseInt(text);
         } catch (NumberFormatException e) {
             throw new CompileException(name + " is out of range; got " + text);
         }
     }
 
-    /** An int node when the number fits in one, as everywhere else in the policy. */
-    private static JsonNode wholeNumberNode(long value) {
-        return value == (int) value
-                ? MAPPER.getNodeFactory().numberNode((int) value)
-                : MAPPER.getNodeFactory().numberNode(value);
-    }
-
     /** The GROUP of a DEFINE IDENTIFIER, or the schema default of 0 when left out. */
-    private static long groupNumber(PhiSQLParser.DefineIdentifierStmtContext ctx) {
+    private static int groupNumber(PhiSQLParser.DefineIdentifierStmtContext ctx) {
         if (ctx.groupNumber == null) {
             return 0;
         }
         String text = ctx.groupNumber.getText();
-        long group = wholeNumber("GROUP", text);
+        int group = wholeNumber("GROUP", text);
         if (group < 0) {
             throw new CompileException("GROUP must be 0 or more; got " + text);
         }
@@ -1276,7 +1269,7 @@ public final class Compiler {
      * counts as its schema default (0 and sensitive).
      */
     private static void checkSameIdentifierDefinition(ObjectNode entry, String classification,
-                                                      String pattern, long group,
+                                                      String pattern, int group,
                                                       PhiSQLParser.DefineIdentifierStmtContext ctx) {
         String differs = null;
         if (!MAPPER.getNodeFactory().stringNode(pattern).equals(entry.get("pattern"))) {
@@ -1647,7 +1640,7 @@ public final class Compiler {
 
         switch (type) {
             case "string" -> target.put(field, parseStringLiteral(text));
-            case "integer" -> target.set(field, wholeNumberNode(wholeNumber("Argument '" + arg.name() + "'", text)));
+            case "integer" -> target.put(field, wholeNumber("Argument '" + arg.name() + "'", text));
             case "boolean" -> target.put(field, Boolean.parseBoolean(text));
             case "enum", "entity" -> {
                 String value = stripQuotesIfPresent(text).toUpperCase(Locale.ROOT);

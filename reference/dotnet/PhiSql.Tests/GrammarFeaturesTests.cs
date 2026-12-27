@@ -148,6 +148,20 @@ public class GrammarFeaturesTests
         Assert.Equal(-30, new Compiler().Compile("REDACT DATE WITH SHIFT(days = -30);")
             .PolicyJson["identifiers"]!["date"]!["dateFilterStrategies"]![0]!["shiftDays"]!.GetValue<long>());
 
+    [Theory]
+    [InlineData("REDACT SSN WITH MASK OPTIONS (windowSize = {0});")]
+    [InlineData("CONFIGURE SPLITTING (threshold = {0});")]
+    [InlineData("CONFIGURE GRAPHICAL BOX (x = {0}, y = 1, w = 1, h = 1);")]
+    [InlineData("REDACT SSN WITH MASK(anonymizationCandidates = [{0}]);")]
+    public void WholeNumberInASettingMustFitIn32Bits(string statement)
+    {
+        foreach (string number in new[] { "2147483647", "-2147483648" })
+            Assert.Contains(number, new Compiler().Compile(string.Format(statement, number)).PolicyJson.ToJsonString());
+        var ex = Assert.Throws<CompileException>(
+            () => new Compiler().Compile(string.Format(statement, "2147483648")));
+        Assert.Contains("Setting value is out of range; got 2147483648", ex.Message);
+    }
+
     // RFC #92: a classification has one pattern. A second DEFINE IDENTIFIER with
     // another pattern, GROUP, or CASE used to replace the first pattern.
     [Theory]

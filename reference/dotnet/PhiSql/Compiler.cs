@@ -1034,13 +1034,13 @@ public sealed class Compiler
 
     /// <summary>
     /// Reads a number that must be whole, or throws a compile error. It must fit in
-    /// 64 bits, so that the three references accept the same numbers.
+    /// 32 bits, as the Java and .NET Phileas runtimes read it into an int.
     /// </summary>
     private static long WholeNumber(string name, string text)
     {
         if (!text.TrimStart('-').All(char.IsAsciiDigit))
             throw new CompileException($"{name} must be a whole number; got {text}");
-        if (!long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long value))
+        if (!int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value))
             throw new CompileException($"{name} is out of range; got {text}");
         return value;
     }
@@ -1702,7 +1702,7 @@ public sealed class Compiler
     private static JsonNode NumberNode(string text) =>
         text.Contains('.')
             ? JsonValue.Create(double.Parse(text, CultureInfo.InvariantCulture))
-            : JsonValue.Create(long.Parse(text, CultureInfo.InvariantCulture));
+            : JsonValue.Create(WholeNumber("Setting value", text));
 
     private static string SettingKeyText(SettingKey key) =>
         key.Kind == SettingKeyKind.Id ? key.Text : Unquote(key.Text);
