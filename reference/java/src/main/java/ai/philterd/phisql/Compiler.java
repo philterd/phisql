@@ -610,11 +610,12 @@ public final class Compiler {
         return node.isMissingNode() || (node.isNumber() && node.asDouble() == 0);
     }
 
-    static final String OCR_TEXT_WARNING = "CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
-            + "supports yet (philterd/phileas#679).";
+    static final String OCR_TEXT_WARNING = "CONFIGURE OCR has textSource = 'ocr', which only Phileas Java 4.7.0 "
+            + "and later supports; the Python and .NET Phileas runtimes do not support it yet.";
 
-    static final String IDENTIFIER_CUE_WORDS_WARNING = "DEFINE IDENTIFIER has cueWords, which no Phileas runtime "
-            + "supports yet; Phileas may redact every match of the pattern (RFC #90).";
+    static final String IDENTIFIER_CUE_WORDS_WARNING = "DEFINE IDENTIFIER has cueWords, which only Phileas Java 4.7.0 "
+            + "and later supports; the Python and .NET Phileas runtimes do not support them yet "
+            + "and may redact every match of the pattern.";
 
     /** The fields that DEFINE IDENTIFIER sets, which OPTIONS cannot (RFC #92). */
     private static final Set<String> IDENTIFIER_DEFINITION_FIELDS =
@@ -1422,8 +1423,8 @@ public final class Compiler {
     // DEFINE CLASSIFIER (named decision model, RFC #56)
     // ------------------------------------------------------------------
 
-    static final String CLASSIFIER_WARNING = "DEFINE CLASSIFIER declares a decision model, which no Phileas "
-            + "runtime supports yet (philterd/phileas#564).";
+    static final String CLASSIFIER_WARNING = "DEFINE CLASSIFIER declares a decision model, which only Phileas "
+            + "Java 4.7.0 and later supports; the Python and .NET Phileas runtimes do not support it yet.";
 
     /**
      * Compiles DEFINE CLASSIFIER into the top-level classifiers, checking its type

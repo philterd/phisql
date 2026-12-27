@@ -568,11 +568,12 @@ public sealed class Compiler
         node is null || (node.GetValueKind() == JsonValueKind.Number
             && double.Parse(node.ToJsonString(), CultureInfo.InvariantCulture) == 0);
 
-    public const string OcrTextWarning = "CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
-        + "supports yet (philterd/phileas#679).";
+    public const string OcrTextWarning = "CONFIGURE OCR has textSource = 'ocr', which only Phileas Java 4.7.0 "
+        + "and later supports; the Python and .NET Phileas runtimes do not support it yet.";
 
-    public const string IdentifierCueWordsWarning = "DEFINE IDENTIFIER has cueWords, which no Phileas runtime "
-        + "supports yet; Phileas may redact every match of the pattern (RFC #90).";
+    public const string IdentifierCueWordsWarning = "DEFINE IDENTIFIER has cueWords, which only Phileas Java 4.7.0 "
+        + "and later supports; the Python and .NET Phileas runtimes do not support them yet "
+        + "and may redact every match of the pattern.";
 
     // The fields that DEFINE IDENTIFIER sets, which OPTIONS cannot (RFC #92).
     private static readonly string[] IdentifierDefinitionFields =
@@ -1188,8 +1189,8 @@ public sealed class Compiler
 
     // --- DEFINE CLASSIFIER (RFC #56) ----------------------------------------
 
-    public const string ClassifierWarning = "DEFINE CLASSIFIER declares a decision model, which no Phileas "
-        + "runtime supports yet (philterd/phileas#564).";
+    public const string ClassifierWarning = "DEFINE CLASSIFIER declares a decision model, which only Phileas "
+        + "Java 4.7.0 and later supports; the Python and .NET Phileas runtimes do not support it yet.";
 
     /// <summary>
     /// Compiles DEFINE CLASSIFIER into the top-level classifiers, checking its type and

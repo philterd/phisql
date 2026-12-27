@@ -117,8 +117,8 @@ cue word can be on another line of the page. Every match in the window counts, s
 window can also redact other values near the label. Cue words are matched as whole words,
 ignoring case, and are not redacted. A blank cue word is a compile error.
 
-No Phileas runtime supports `cueWords` on a custom identifier yet, so the compilers warn when
-one has them. Until then, Phileas may redact every match of the pattern.
+Only Phileas Java 4.7.0 and later supports `cueWords` on a custom identifier, so the compilers
+warn when one has them. Another runtime may redact every match of the pattern.
 
 ## Text that came from OCR
 
@@ -148,9 +148,8 @@ lower confidence. The looser match can also find numbers that are not SSNs or IT
 on your own documents.
 
 The setting does not turn OCR on. It says how to treat text that OCR has already produced.
-No Phileas runtime implements it yet
-([philterd/phileas#679](https://github.com/philterd/phileas/issues/679)), so the compilers
-warn when `textSource` is `'ocr'`.
+Only Phileas Java 4.7.0 and later supports it, so the compilers warn when `textSource` is
+`'ocr'`.
 
 ## Compile warnings
 
