@@ -121,6 +121,55 @@ class PassthroughTest {
                 error("REDACT EMAIL_ADDRESS WITH REDACT;\nCONFIGURE TABULAR SHEET (" + sheet + ");"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "REDACT SSN WITH MASK(strategy=1);",
+            "REDACT SSN WITH MASK(strategy=('a'='b'));",
+            "REDACT SSN WITH MASK(strategy='REDACT');",
+            "DEIDENTIFY SSN AS MASK(strategy='MASK');",
+    })
+    void argumentNamedStrategyIsRejected(String source) {
+        assertEquals("MASK argument 'strategy' at line 1 is not allowed: the strategy is already MASK", error(source));
+    }
+
+    // OPTIONS is not checked (docs/using.md), but no value there may crash the compiler.
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "REDACT SSN OPTIONS (ssnFilterStrategies = [(strategy = 1)]);",
+            "REDACT SSN OPTIONS (ssnFilterStrategies = [(strategy = ('a' = 'b'))]);",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = [1])]);",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [1]);",
+            "REDACT DATE OPTIONS (dateFilterStrategies = 1);",
+    })
+    void malformedStrategiesInOptionsDoNotCrash(String source) {
+        new Compiler().compile(source);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '~', value = {
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 1, shiftKey = 1)]);"
+                    + "|1 does not take a key; only SHIFT does",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 1, hmacLength = 16)]);"
+                    + "|1 does not take an HMAC length; only HMAC_SHA256 does",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 1, hmacFormat = '%h')]);"
+                    + "|1 does not take an HMAC format; only HMAC_SHA256 does",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = ('a' = 'b'), shiftKey = 1)]);"
+                    + "|{\"a\":\"b\"} does not take a key; only SHIFT does",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = ('a' = 'b'), hmacLength = 16)]);"
+                    + "|{\"a\":\"b\"} does not take an HMAC length; only HMAC_SHA256 does",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = ('a' = 'b'), hmacFormat = '%h')]);"
+                    + "|{\"a\":\"b\"} does not take an HMAC format; only HMAC_SHA256 does",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(shiftKey = 1)]);"
+                    + "|REDACT does not take a key; only SHIFT does",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(hmacLength = 16)]);"
+                    + "|REDACT does not take an HMAC length; only HMAC_SHA256 does",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(hmacFormat = '%h')]);"
+                    + "|REDACT does not take an HMAC format; only HMAC_SHA256 does",
+    })
+    void strategyInOptionsIsNamedInErrors(String source, String message) {
+        assertEquals(message, error(source));
+    }
+
     @Test
     void theFirstUnknownArgumentIsReported() {
         String message = error("REDACT SSN WITH MASK(first=1);\nDEIDENTIFY EMAIL_ADDRESS AS MASK(second=1);");

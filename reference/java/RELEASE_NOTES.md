@@ -6,12 +6,13 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 ## Unreleased
 
-**This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#128](https://github.com/philterd/phisql/issues/128), [#131](https://github.com/philterd/phisql/issues/131)):
+**This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#128](https://github.com/philterd/phisql/issues/128), [#131](https://github.com/philterd/phisql/issues/131), [#134](https://github.com/philterd/phisql/issues/134)):
 
 - A second `DEFINE IDENTIFIER` for a classification no longer compiles when its pattern, `GROUP`, or `CASE` is different. Before, it replaced the first pattern without any warning, so the values only that pattern matched were left in the text. **To migrate:** combine the patterns into one with an alternation, such as `'\b(?:[0-9]{6}|[A-Z]{2}[0-9]{6})\b'`, or use one classification per pattern.
 - `OPTIONS` on a custom identifier can no longer set `classification`, `pattern`, `groupNumber`, or `caseSensitive`. **To migrate:** set them in `DEFINE IDENTIFIER`, with the classification, `MATCHING`, `GROUP`, and `CASE`.
 - `GROUP` with a negative number no longer compiles. Its policy was never valid, since the schema's minimum for `groupNumber` is 0. **To migrate:** use the number of a capture group, or 0 or no `GROUP` for the whole match.
 - A strategy argument that sets a property the strategy does not have no longer compiles ([#131](https://github.com/philterd/phisql/issues/131)). Examples are `MASK(char='#')`, `TRUNCATE(digits=3)`, and `MASK(caseSensitive=true)` on `DATE`, and an unknown setting in a column rule's strategies. Before, it was written to the policy, where Phileas ignored it, so a value could be redacted differently than the script says. **To migrate:** use the name of the argument or schema property you meant, or remove the argument. Removing it gives the same output as before, except for `conditions`, an old name for `condition` that only phileas-python reads: write a `WHERE` clause instead. Correcting it can change what is redacted, so check the result.
+- A strategy argument named `strategy` no longer compiles ([#134](https://github.com/philterd/phisql/issues/134)). Before, it replaced the strategy named in the statement, so `MASK(strategy='REDACT')` compiled to `REDACT`. **To migrate:** remove the argument, and name the strategy you want after `WITH` or `AS`.
 
 No compiled output changes for a script that still compiles.
 
@@ -32,6 +33,7 @@ No compiled output changes for a script that still compiles.
 
 ### Fixed
 
+- **A strategy name that is not a string crashed the compiler** ([#134](https://github.com/philterd/phisql/issues/134)). A date strategy written in `OPTIONS` with an object or a list as its name, and a `shiftKey`, ended with an uncaught exception. It is now a compile error.
 - **A large whole number crashed the compiler** ([#113](https://github.com/philterd/phisql/issues/113)). In an `OPTIONS` or `CONFIGURE` value, an integer strategy argument, or a `GROUP`, a number that does not fit in 32 bits ended with an uncaught exception. It is now a compile error. See the repository [release notes](../../RELEASE_NOTES.md).
 - **A number that must be whole crashed the compiler when it was not** ([#128](https://github.com/philterd/phisql/issues/128)). `GROUP 1.0` and integer strategy arguments such as `SHIFT(days = 1.5)` or `SHIFT(days = 'ten')` ended the reference compilers with an uncaught exception. They are now compile errors that name the `GROUP` or the argument, as are a negative `GROUP` and a number that does not fit in 32 bits. See the repository [release notes](../../RELEASE_NOTES.md).
 - **A second `DEFINE IDENTIFIER` replaced the first one's pattern** (RFC [#92](https://github.com/philterd/phisql/issues/92)). Compiling rejects a `DEFINE IDENTIFIER` for a classification that already has a pattern unless its pattern, `GROUP`, and `CASE` are the same, a left-out `GROUP` or `CASE` counting as its default; before, it overwrote the pattern, so the values only the first pattern matched were no longer redacted. Repeating the same definition adds its strategy as before. `OPTIONS` on a custom identifier can no longer set `classification`, `pattern`, `groupNumber`, or `caseSensitive`, which could replace the pattern in the same way. See the repository [release notes](../../RELEASE_NOTES.md).

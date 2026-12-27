@@ -29,6 +29,8 @@
 #                   the schema gives the filter being redacted:
 #                   dateFilterStrategy for DATE, zipCodeFilterStrategy for
 #                   ZIP_CODE, and baseFilterStrategy for every other filter.
+#                   An argument named strategy is also a compile error, since
+#                   the statement already names the strategy.
 #       name       : PhiSQL argument name (case-insensitive).
 #       phileas_field : the property name on the strategy object. A dotted
 #                   name (shiftKey.key) sets a property of an object property,

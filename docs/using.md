@@ -185,7 +185,8 @@ A strategy argument the catalog does not define is passed through to the strateg
 under its own name, so any property of the strategy in the redaction policy schema can be
 set, such as `MAP_REPLACE(mappings = (...))`. An argument that sets a property the strategy
 does not have is a compile error, because the schema refuses it and Phileas ignores it.
-Names are matched case-sensitively.
+Names are matched case-sensitively. An argument named `strategy` is also a compile error,
+because the statement already names the strategy.
 
 ```sql
 REDACT SSN WITH MASK(mask_character='#');

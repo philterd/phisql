@@ -239,7 +239,7 @@ class Compiler:
                         continue
                     for strat in fval:
                         enum = strat.get("strategy") if isinstance(strat, dict) else None
-                        if enum in restricted:
+                        if isinstance(enum, str) and enum in restricted:
                             target = self._catalog.entity_name_for_field(key) or key
                             raise CompileException(
                                 f"{enum} is a {kind} strategy and cannot be applied to {target}"
@@ -663,6 +663,11 @@ class Compiler:
                 # (handles aliases like days -> shiftDays and enum checks).
                 self._place_arg_value(out, cat_arg, arg.value.literal)
                 scope_given |= cat_arg.name == "scope"
+            elif arg.arg_name == "strategy":
+                # A schema property, but the strategy is already named (#134).
+                at_line = f" at line {arg.line}" if arg.line is not None else ""
+                raise CompileException(f"{strategy.name} argument 'strategy'{at_line} is not allowed: "
+                                       f"the strategy is already {strategy.name}")
             else:
                 # Any other strategy property passes through by its schema name.
                 _set_or_merge(out, arg.arg_name, self._build_value(arg.value))
@@ -1234,20 +1239,33 @@ def _is_whole_number(value, minimum: int) -> bool:
 _FIXED_SHIFT_FIELDS = {"shiftDays": "days", "shiftMonths": "months", "shiftYears": "years", "shiftRandom": "random"}
 
 
+def _strategy_label(strategy: dict) -> str:
+    """A compiled strategy's name for an error message. OPTIONS can set it to any
+    value, so one that is not a string is written as JSON."""
+    name = strategy.get("strategy", "REDACT")  # the schema default
+    return name if isinstance(name, str) else json.dumps(name, separators=(",", ":"))
+
+
+def _date_strategies(policy_json: dict) -> List[dict]:
+    """The date filter's strategies. OPTIONS can set them to any value, so one that
+    is not a list of objects is skipped."""
+    date = (policy_json.get("identifiers") or {}).get("date")
+    strategies = date.get("dateFilterStrategies") if isinstance(date, dict) else None
+    return [s for s in strategies if isinstance(s, dict)] if isinstance(strategies, list) else []
+
+
 def _validate_shift_keys(policy_json: dict) -> None:
     """Checks each keyed date shift (SHIFT with key) against the rest of the policy,
     which the schema cannot: the filter it names must be configured, and the
     classification it names must be a custom identifier's. Runs after every
     statement, once identifiers is complete."""
     identifiers = policy_json.get("identifiers") or {}
-    date = identifiers.get("date")
-    strategies = date.get("dateFilterStrategies") if isinstance(date, dict) else None
-    for strategy in strategies or []:
-        if not isinstance(strategy, dict) or "shiftKey" not in strategy:
+    for strategy in _date_strategies(policy_json):
+        if "shiftKey" not in strategy:
             continue
         shift_key = strategy["shiftKey"]
         if strategy.get("strategy") != "SHIFT":
-            raise CompileException(f"{strategy.get('strategy')} does not take a key; only SHIFT does")
+            raise CompileException(f"{_strategy_label(strategy)} does not take a key; only SHIFT does")
         if not isinstance(shift_key, dict):
             raise CompileException("SHIFT key settings must be a setting list")
         combined = [arg for field, arg in _FIXED_SHIFT_FIELDS.items() if field in strategy]
@@ -1287,13 +1305,11 @@ def _has_shift_without_offset(policy_json: dict) -> bool:
     """Whether a date strategy is a SHIFT by zero days: not random, with no key, and
     with days, months, and years each absent or 0. Every Phileas runtime applies it
     and writes the same date back, so the date stays in the text."""
-    date = (policy_json.get("identifiers") or {}).get("date")
-    strategies = date.get("dateFilterStrategies") if isinstance(date, dict) else None
     return any(
-        isinstance(strategy, dict) and strategy.get("strategy") == "SHIFT"
+        strategy.get("strategy") == "SHIFT"
         and "shiftKey" not in strategy and strategy.get("shiftRandom") is not True
         and all(strategy.get(field, 0) == 0 for field in ("shiftDays", "shiftMonths", "shiftYears"))
-        for strategy in strategies or [])
+        for strategy in _date_strategies(policy_json))
 
 
 LITERAL_SHIFT_KEY_WARNING = (
@@ -1311,14 +1327,11 @@ def _shift_key_warnings(policy_json: dict) -> List[str]:
     policy instead of read with env:, or when it is also the HMAC key, since the
     offset is computed from the first 8 bytes of the HMAC that HMAC_SHA256 writes
     as its token. Each warning is given once. Runs after _validate_shift_keys."""
-    identifiers = policy_json.get("identifiers") or {}
-    date = identifiers.get("date")
-    strategies = date.get("dateFilterStrategies") if isinstance(date, dict) else None
     hmac = policy_json.get("hmac")
     hmac_key = hmac.get("key") if isinstance(hmac, dict) else None
     warnings = []
-    for strategy in strategies or []:
-        if not isinstance(strategy, dict) or not isinstance(strategy.get("shiftKey"), dict):
+    for strategy in _date_strategies(policy_json):
+        if not isinstance(strategy.get("shiftKey"), dict):
             continue
         key = strategy["shiftKey"]["key"]
         found = []
@@ -1352,13 +1365,13 @@ def _validate_hmac_fields(node) -> None:
     if "hmacLength" in node:
         length = node["hmacLength"]
         if not is_hmac:
-            raise CompileException(f"{node.get('strategy')} does not take an HMAC length; only HMAC_SHA256 does")
+            raise CompileException(f"{_strategy_label(node)} does not take an HMAC length; only HMAC_SHA256 does")
         if not _is_whole_number(length, 16) or length > 64:
             raise CompileException(f"HMAC_SHA256 length must be from 16 to 64; got {json.dumps(length)}")
     if "hmacFormat" in node:
         fmt = node["hmacFormat"]
         if not is_hmac:
-            raise CompileException(f"{node.get('strategy')} does not take an HMAC format; only HMAC_SHA256 does")
+            raise CompileException(f"{_strategy_label(node)} does not take an HMAC format; only HMAC_SHA256 does")
         if not isinstance(fmt, str):
             raise CompileException(f"HMAC_SHA256 format must be a string; got {json.dumps(fmt)}")
         if "%h" not in fmt:
