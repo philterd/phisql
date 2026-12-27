@@ -153,6 +153,29 @@ def test_custom_identifier_reuses_entry_by_classification(compiler):
     assert len(identifiers[0]["identifierFilterStrategies"]) == 2
 
 
+# --- numbers that must be whole (#128) ----------------------------------------
+
+
+@pytest.mark.parametrize("src, message", [
+    ("DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 1.0 WITH MASK;", "GROUP must be a whole number; got 1.0"),
+    ("DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP -1 WITH MASK;", "GROUP must be 0 or more; got -1"),
+    ("DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 99999999999999999999 WITH MASK;", "GROUP is out of range; got 99999999999999999999"),
+    ("REDACT DATE WITH SHIFT(days = 1.5);", "Argument 'days' must be a whole number; got 1.5"),
+    ("REDACT DATE WITH SHIFT(days = 'ten');", "Argument 'days' must be a whole number; got 'ten'"),
+    ("REDACT DATE WITH SHIFT(days = TRUE);", "Argument 'days' must be a whole number; got TRUE"),
+    ("REDACT DATE WITH SHIFT(days = -99999999999999999999);", "Argument 'days' is out of range; got -99999999999999999999"),
+])
+def test_a_number_that_must_be_whole_is_a_compile_error(compiler, src, message):
+    with pytest.raises(CompileException) as exc:
+        compiler.compile(src)
+    assert message in str(exc.value)
+
+
+def test_a_negative_integer_argument_compiles(compiler):
+    policy = compiler.compile("REDACT DATE WITH SHIFT(days = -30);").policy_json()
+    assert policy["identifiers"]["date"]["dateFilterStrategies"][0]["shiftDays"] == -30
+
+
 # --- a classification has one pattern (RFC #92) ------------------------------
 
 

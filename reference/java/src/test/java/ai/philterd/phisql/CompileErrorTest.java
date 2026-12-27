@@ -457,6 +457,43 @@ class CompileErrorTest {
     }
 
     @Test
+    void rejectsANumberThatMustBeWhole() {
+        String[][] cases = {
+                {"DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 1.0 WITH MASK;",
+                        "GROUP must be a whole number; got 1.0"},
+                {"DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP -1 WITH MASK;",
+                        "GROUP must be 0 or more; got -1"},
+                {"DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 99999999999999999999 WITH MASK;",
+                        "GROUP is out of range; got 99999999999999999999"},
+                {"REDACT DATE WITH SHIFT(days = 1.5);",
+                        "Argument 'days' must be a whole number; got 1.5"},
+                {"REDACT DATE WITH SHIFT(days = 'ten');",
+                        "Argument 'days' must be a whole number; got 'ten'"},
+                {"REDACT DATE WITH SHIFT(days = TRUE);",
+                        "Argument 'days' must be a whole number; got TRUE"},
+                {"REDACT DATE WITH SHIFT(days = -99999999999999999999);",
+                        "Argument 'days' is out of range; got -99999999999999999999"},
+        };
+        for (String[] c : cases) {
+            Compiler.CompileException ex = assertThrows(
+                    Compiler.CompileException.class, () -> new Compiler().compile(c[0]), c[0]);
+            assertTrue(ex.getMessage().contains(c[1]), ex.getMessage());
+        }
+    }
+
+    @Test
+    void acceptsNegativeAndLongWholeNumbers() {
+        for (long days : new long[] {-30, 99999999999L}) {
+            JsonNode policy = json(new Compiler().compile("REDACT DATE WITH SHIFT(days = " + days + ");"));
+            assertEquals(days, policy.path("identifiers").path("date").path("dateFilterStrategies")
+                    .path(0).path("shiftDays").asLong());
+        }
+        JsonNode policy = json(new Compiler().compile(
+                "DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 99999999999 WITH MASK;"));
+        assertEquals(99999999999L, policy.path("identifiers").path("identifiers").path(0).path("groupNumber").asLong());
+    }
+
+    @Test
     void rejectsOptionsThatChangeAnIdentifierDefinition() {
         String[][] options = {
                 {"classification = 'other'", "classification"},
