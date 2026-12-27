@@ -1,0 +1,2 @@
+REDACT SSN OPTIONS (ssnFilterStrategies = 1);
+DEIDENTIFY SSN AS MASK;

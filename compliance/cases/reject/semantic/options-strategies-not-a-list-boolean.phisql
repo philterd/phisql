@@ -1,0 +1,2 @@
+REDACT SSN OPTIONS (ssnFilterStrategies = TRUE);
+REDACT SSN WITH MASK;

@@ -206,7 +206,9 @@ an `SSN` strategy but not on a `DATE` strategy. The strategies of a column rule 
 
 The compilers do not check the names set in `OPTIONS`, including those of a strategy written
 there, such as `OPTIONS (ssnFilterStrategies = [(...)])`. Validate the compiled policy
-against the schema to find a mistake in one.
+against the schema to find a mistake in one. It is a compile error when `OPTIONS` sets a
+filter's strategies, `ignored`, or `ignoredPatterns` to a value that is not a list and a
+later statement adds to it.
 
 `SHIFT` has no default offset. With no arguments, or with offsets that are all 0, it moves
 each date by zero days, so the dates stay in the text. The compilers warn:

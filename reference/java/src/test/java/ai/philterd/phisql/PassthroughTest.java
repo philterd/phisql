@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
@@ -168,6 +169,51 @@ class PassthroughTest {
     })
     void strategyInOptionsIsNamedInErrors(String source, String message) {
         assertEquals(message, error(source));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '~', value = {
+            "REDACT SSN OPTIONS (ssnFilterStrategies = 1); REDACT SSN WITH MASK;"
+                    + "|ssnFilterStrategies must be a list",
+            "REDACT SSN OPTIONS (ssnFilterStrategies = 'x'); REDACT SSN WITH MASK;"
+                    + "|ssnFilterStrategies must be a list",
+            "REDACT SSN OPTIONS (ssnFilterStrategies = TRUE); REDACT SSN WITH MASK;"
+                    + "|ssnFilterStrategies must be a list",
+            "REDACT SSN OPTIONS (ssnFilterStrategies = ('a' = 'b')); REDACT SSN WITH MASK;"
+                    + "|ssnFilterStrategies must be a list",
+            "REDACT SSN OPTIONS (ssnFilterStrategies = 1); DEIDENTIFY SSN AS MASK;"
+                    + "|ssnFilterStrategies must be a list",
+            "DEFINE IDENTIFIER 'mrn' MATCHING 'M[0-9]+' WITH MASK OPTIONS (identifierFilterStrategies = 1); REDACT IDENTIFIER('mrn') WITH REDACT;"
+                    + "|identifierFilterStrategies must be a list",
+            "REDACT SSN OPTIONS (ignored = 1); IGNORE TERMS ('a') FOR SSN;"
+                    + "|ignored must be a list",
+            "REDACT SSN OPTIONS (ignoredPatterns = 1); IGNORE PATTERN 'a' FOR SSN;"
+                    + "|ignoredPatterns must be a list",
+            "REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=1, filter=SSN, key='env:K', min_days=1, max_days=30);"
+                    + "|shiftKey must be a setting list",
+            "REDACT SSN; REDACT DATE WITH SHIFT(shiftKey='x', filter=SSN, key='env:K', min_days=1, max_days=30);"
+                    + "|shiftKey must be a setting list",
+            "REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=['a'], filter=SSN, key='env:K', min_days=1, max_days=30);"
+                    + "|shiftKey must be a setting list",
+            "REDACT SSN; REDACT DATE WITH SHIFT(filter=SSN, key='env:K', min_days=1, max_days=30, shiftKey=1);"
+                    + "|shiftKey must be a setting list",
+            "REDACT SSN; REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(filter=['ssn']));"
+                    + "|SHIFT filter must be a string",
+            "REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(classification=1));"
+                    + "|SHIFT classification must be a string",
+    })
+    void valueOfTheWrongTypeIsRejected(String source, String message) {
+        assertEquals(message, error(source));
+    }
+
+    @Test
+    void shiftKeyAsASettingListIsAccepted() {
+        String json = new Compiler().compile(
+                "REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=(filter='ssn'), key='env:K', min_days=1, max_days=30);")
+                .toJsonString();
+        assertEquals("{\"filter\":\"ssn\",\"key\":\"env:K\",\"minDays\":1,\"maxDays\":30}",
+                new ObjectMapper().readTree(json).path("identifiers").path("date").path("dateFilterStrategies").get(0)
+                        .path("shiftKey").toString());
     }
 
     @Test

@@ -349,9 +349,7 @@ public final class Compiler {
                 // validateTabular once every statement is compiled, since a
                 // column's filters may name identifiers defined later in the script.
                 ObjectNode tabular = getOrCreateObject(policyJson, "tabular");
-                ArrayNode sheets = tabular.has("sheets")
-                        ? (ArrayNode) tabular.get("sheets")
-                        : tabular.putArray("sheets");
+                ArrayNode sheets = getOrCreateArray(tabular, "sheets");
                 applySettings(sheets.addObject(), ctx.settingList());
             } else {
                 throw new CompileException("Unknown config block: " + written);
@@ -359,9 +357,7 @@ public final class Compiler {
         } else {
             // GRAPHICAL BOX ( ... ): append a fixed bounding box.
             ObjectNode graphical = getOrCreateObject(policyJson, "graphical");
-            ArrayNode boxes = graphical.has("boundingBoxes")
-                    ? (ArrayNode) graphical.get("boundingBoxes")
-                    : graphical.putArray("boundingBoxes");
+            ArrayNode boxes = getOrCreateArray(graphical, "boundingBoxes");
             applySettings(boxes.addObject(), ctx.settingList());
         }
     }
@@ -536,7 +532,7 @@ public final class Compiler {
                 throw new CompileException(strategyLabel(strategy) + " does not take a key; only SHIFT does");
             }
             if (!shiftKey.isObject()) {
-                throw new CompileException("SHIFT key settings must be a setting list");
+                throw new CompileException("shiftKey must be a setting list");
             }
             List<String> combined = new ArrayList<>();
             for (Map.Entry<String, String> fixed : FIXED_SHIFT_FIELDS.entrySet()) {
@@ -552,6 +548,11 @@ public final class Compiler {
             if (hasFilter == hasClassification) {
                 throw new CompileException("SHIFT with key needs exactly one of filter and classification, and has "
                         + (hasFilter ? "both" : "neither"));
+            }
+            for (String field : List.of("filter", "classification")) {
+                if (shiftKey.has(field) && !shiftKey.get(field).isString()) {
+                    throw new CompileException("SHIFT " + field + " must be a string");
+                }
             }
             JsonNode key = shiftKey.path("key");
             if (!key.isTextual() || key.asText().isEmpty()) {
@@ -1031,8 +1032,23 @@ public final class Compiler {
         return key.ID() != null ? key.ID().getText() : unquoteString(key.STRING_LITERAL().getText());
     }
 
+    /**
+     * The object at {@code field}, created when absent. OPTIONS and a strategy argument
+     * can set a field to any value, so another type is an error (#136).
+     */
     private static ObjectNode getOrCreateObject(ObjectNode parent, String field) {
-        return parent.has(field) ? (ObjectNode) parent.get(field) : parent.putObject(field);
+        JsonNode existing = parent.get(field);
+        if (existing == null) return parent.putObject(field);
+        if (existing instanceof ObjectNode object) return object;
+        throw new CompileException(field + " must be a setting list");
+    }
+
+    /** The list at {@code field}, created when absent; another type is an error (#136). */
+    private static ArrayNode getOrCreateArray(ObjectNode parent, String field) {
+        JsonNode existing = parent.get(field);
+        if (existing == null) return parent.putArray(field);
+        if (existing instanceof ArrayNode array) return array;
+        throw new CompileException(field + " must be a list");
     }
 
     /**
@@ -1058,9 +1074,7 @@ public final class Compiler {
     }
 
     private ObjectNode getOrCreateIdentifierEntry(ObjectNode identifiers, String classification) {
-        ArrayNode list = identifiers.has("identifiers")
-                ? (ArrayNode) identifiers.get("identifiers")
-                : identifiers.putArray("identifiers");
+        ArrayNode list = getOrCreateArray(identifiers, "identifiers");
         for (int i = 0; i < list.size(); i++) {
             ObjectNode candidate = (ObjectNode) list.get(i);
             if (classification.equals(candidate.path("classification").asString())) {
@@ -1178,9 +1192,7 @@ public final class Compiler {
             if (scoped) {
                 for (PhiSQLParser.EntityTypeContext entityCtx : ctx.entityList().entityType()) {
                     ObjectNode entityNode = getOrCreateEntityNode(identifiers, entityCtx);
-                    ArrayNode ignored = entityNode.has("ignored")
-                            ? (ArrayNode) entityNode.get("ignored")
-                            : entityNode.putArray("ignored");
+                    ArrayNode ignored = getOrCreateArray(entityNode, "ignored");
                     for (String term : terms) {
                         ignored.add(term);
                     }
@@ -1189,9 +1201,7 @@ public final class Compiler {
                 // Scope-less IGNORE TERMS compiles to the top-level `ignored` array,
                 // which is a list of named term-list objects per the Phileas schema.
                 // OPTIONS set the object's other leaf fields (name, caseSensitive, files).
-                ArrayNode topLevel = policyJson.has("ignored")
-                        ? (ArrayNode) policyJson.get("ignored")
-                        : policyJson.putArray("ignored");
+                ArrayNode topLevel = getOrCreateArray(policyJson, "ignored");
                 ObjectNode termsObject = topLevel.addObject();
                 ArrayNode termsArray = termsObject.putArray("terms");
                 for (String term : terms) {
@@ -1207,15 +1217,11 @@ public final class Compiler {
         if (scoped) {
             for (PhiSQLParser.EntityTypeContext entityCtx : ctx.entityList().entityType()) {
                 ObjectNode entityNode = getOrCreateEntityNode(identifiers, entityCtx);
-                ArrayNode ignoredPatterns = entityNode.has("ignoredPatterns")
-                        ? (ArrayNode) entityNode.get("ignoredPatterns")
-                        : entityNode.putArray("ignoredPatterns");
+                ArrayNode ignoredPatterns = getOrCreateArray(entityNode, "ignoredPatterns");
                 ignoredPatterns.addObject().put("pattern", pattern);
             }
         } else {
-            ArrayNode topLevel = policyJson.has("ignoredPatterns")
-                    ? (ArrayNode) policyJson.get("ignoredPatterns")
-                    : policyJson.putArray("ignoredPatterns");
+            ArrayNode topLevel = getOrCreateArray(policyJson, "ignoredPatterns");
             ObjectNode patternObject = topLevel.addObject();
             patternObject.put("pattern", pattern);
             // OPTIONS set the ignoredPattern object's other leaf field (name).
@@ -1239,9 +1245,7 @@ public final class Compiler {
             strategyJson.put("condition", compilePredicate(ctx.predicate(), List.of("custom identifiers")));
         }
 
-        ArrayNode identifierList = identifiers.has("identifiers")
-                ? (ArrayNode) identifiers.get("identifiers")
-                : identifiers.putArray("identifiers");
+        ArrayNode identifierList = getOrCreateArray(identifiers, "identifiers");
 
         // Reuse an existing entry with this classification if present.
         ObjectNode entry = null;
@@ -1266,9 +1270,7 @@ public final class Compiler {
             entry.put("caseSensitive", ctx.sensitivity.getType() == PhiSQLParser.SENSITIVE);
         }
 
-        ArrayNode strategies = entry.has("identifierFilterStrategies")
-                ? (ArrayNode) entry.get("identifierFilterStrategies")
-                : entry.putArray("identifierFilterStrategies");
+        ArrayNode strategies = getOrCreateArray(entry, "identifierFilterStrategies");
         strategies.add(strategyJson);
         applyOptions(entry, ctx.optionsClause());
         validateIdentifierCueWords(classification, entry.path("cueWords"));
@@ -1358,9 +1360,7 @@ public final class Compiler {
 
     private void compileDefineDictionary(PhiSQLParser.DefineDictionaryStmtContext ctx,
                                          ObjectNode identifiers) {
-        ArrayNode dictionaries = identifiers.has("dictionaries")
-                ? (ArrayNode) identifiers.get("dictionaries")
-                : identifiers.putArray("dictionaries");
+        ArrayNode dictionaries = getOrCreateArray(identifiers, "dictionaries");
         ObjectNode entry = dictionaries.addObject();
         entry.put("classification", unquoteString(ctx.classification.getText()));
 
@@ -1394,9 +1394,7 @@ public final class Compiler {
 
     private void compileDefineSection(PhiSQLParser.DefineSectionStmtContext ctx,
                                       ObjectNode identifiers) {
-        ArrayNode sections = identifiers.has("sections")
-                ? (ArrayNode) identifiers.get("sections")
-                : identifiers.putArray("sections");
+        ArrayNode sections = getOrCreateArray(identifiers, "sections");
         ObjectNode entry = sections.addObject();
         entry.put("startPattern", unquoteString(ctx.startPattern.getText()));
         entry.put("endPattern", unquoteString(ctx.endPattern.getText()));
@@ -1609,9 +1607,7 @@ public final class Compiler {
             strategyJson.put("condition", compilePredicate(ctx.predicate(), List.of("DETECT PHEYE")));
         }
 
-        ArrayNode pheyes = identifiers.has("pheyes")
-                ? (ArrayNode) identifiers.get("pheyes")
-                : identifiers.putArray("pheyes");
+        ArrayNode pheyes = getOrCreateArray(identifiers, "pheyes");
         ObjectNode pheye = pheyes.addObject();
         pheye.putArray("phEyeFilterStrategies").add(strategyJson);
 
@@ -1737,17 +1733,13 @@ public final class Compiler {
             if (entityNode == null) {
                 entityNode = identifiers.putObject(entity.phileasField());
             }
-            ArrayNode strategies = entityNode.has(entity.phileasStrategiesField())
-                    ? (ArrayNode) entityNode.get(entity.phileasStrategiesField())
-                    : entityNode.putArray(entity.phileasStrategiesField());
+            ArrayNode strategies = getOrCreateArray(entityNode, entity.phileasStrategiesField());
             strategies.add(strategyObj);
             return;
         }
         if (entityCtx instanceof PhiSQLParser.CustomIdentifierContext custom) {
             String classification = unquoteString(custom.STRING_LITERAL().getText());
-            ArrayNode identifierList = identifiers.has("identifiers")
-                    ? (ArrayNode) identifiers.get("identifiers")
-                    : identifiers.putArray("identifiers");
+            ArrayNode identifierList = getOrCreateArray(identifiers, "identifiers");
             // Reuse the entry with this classification if it already exists.
             ObjectNode entry = null;
             for (int i = 0; i < identifierList.size(); i++) {
@@ -1761,9 +1753,7 @@ public final class Compiler {
                 entry = identifierList.addObject();
                 entry.put("classification", classification);
             }
-            ArrayNode strategies = entry.has("identifierFilterStrategies")
-                    ? (ArrayNode) entry.get("identifierFilterStrategies")
-                    : entry.putArray("identifierFilterStrategies");
+            ArrayNode strategies = getOrCreateArray(entry, "identifierFilterStrategies");
             strategies.add(strategyObj);
             return;
         }

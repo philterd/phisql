@@ -147,6 +147,46 @@ def test_strategy_in_options_is_named_in_errors(source, message):
     assert _error(source) == message
 
 
+@pytest.mark.parametrize("source, message", [
+    ("REDACT SSN OPTIONS (ssnFilterStrategies = 1); REDACT SSN WITH MASK;",
+     'ssnFilterStrategies must be a list'),
+    ("REDACT SSN OPTIONS (ssnFilterStrategies = 'x'); REDACT SSN WITH MASK;",
+     'ssnFilterStrategies must be a list'),
+    ("REDACT SSN OPTIONS (ssnFilterStrategies = TRUE); REDACT SSN WITH MASK;",
+     'ssnFilterStrategies must be a list'),
+    ("REDACT SSN OPTIONS (ssnFilterStrategies = ('a' = 'b')); REDACT SSN WITH MASK;",
+     'ssnFilterStrategies must be a list'),
+    ("REDACT SSN OPTIONS (ssnFilterStrategies = 1); DEIDENTIFY SSN AS MASK;",
+     'ssnFilterStrategies must be a list'),
+    ("DEFINE IDENTIFIER 'mrn' MATCHING 'M[0-9]+' WITH MASK OPTIONS (identifierFilterStrategies = 1); REDACT IDENTIFIER('mrn') WITH REDACT;",
+     'identifierFilterStrategies must be a list'),
+    ("REDACT SSN OPTIONS (ignored = 1); IGNORE TERMS ('a') FOR SSN;",
+     'ignored must be a list'),
+    ("REDACT SSN OPTIONS (ignoredPatterns = 1); IGNORE PATTERN 'a' FOR SSN;",
+     'ignoredPatterns must be a list'),
+    ("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=1, filter=SSN, key='env:K', min_days=1, max_days=30);",
+     'shiftKey must be a setting list'),
+    ("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey='x', filter=SSN, key='env:K', min_days=1, max_days=30);",
+     'shiftKey must be a setting list'),
+    ("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=['a'], filter=SSN, key='env:K', min_days=1, max_days=30);",
+     'shiftKey must be a setting list'),
+    ("REDACT SSN; REDACT DATE WITH SHIFT(filter=SSN, key='env:K', min_days=1, max_days=30, shiftKey=1);",
+     'shiftKey must be a setting list'),
+    ("REDACT SSN; REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(filter=['ssn']));",
+     'SHIFT filter must be a string'),
+    ("REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(classification=1));",
+     'SHIFT classification must be a string'),
+])
+def test_value_of_the_wrong_type_is_rejected(source, message):
+    assert _error(source) == message
+
+
+def test_shift_key_as_a_setting_list_is_accepted():
+    r = Compiler().compile("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=(filter='ssn'), key='env:K', min_days=1, max_days=30);")
+    assert r.policy_json()["identifiers"]["date"]["dateFilterStrategies"] == [{
+        "strategy": "SHIFT", "shiftKey": {"filter": "ssn", "key": "env:K", "minDays": 1, "maxDays": 30}}]
+
+
 def test_the_first_unknown_argument_is_reported():
     assert "'first' at line 1" in _error(
         "REDACT SSN WITH MASK(first=1);\nDEIDENTIFY EMAIL_ADDRESS AS MASK(second=1);")

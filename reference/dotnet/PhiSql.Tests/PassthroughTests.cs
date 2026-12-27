@@ -141,6 +141,49 @@ public class PassthroughTests
         Assert.Equal(message, Error(source));
     }
 
+    [Theory]
+    [InlineData("REDACT SSN OPTIONS (ssnFilterStrategies = 1); REDACT SSN WITH MASK;",
+        "ssnFilterStrategies must be a list")]
+    [InlineData("REDACT SSN OPTIONS (ssnFilterStrategies = 'x'); REDACT SSN WITH MASK;",
+        "ssnFilterStrategies must be a list")]
+    [InlineData("REDACT SSN OPTIONS (ssnFilterStrategies = TRUE); REDACT SSN WITH MASK;",
+        "ssnFilterStrategies must be a list")]
+    [InlineData("REDACT SSN OPTIONS (ssnFilterStrategies = ('a' = 'b')); REDACT SSN WITH MASK;",
+        "ssnFilterStrategies must be a list")]
+    [InlineData("REDACT SSN OPTIONS (ssnFilterStrategies = 1); DEIDENTIFY SSN AS MASK;",
+        "ssnFilterStrategies must be a list")]
+    [InlineData("DEFINE IDENTIFIER 'mrn' MATCHING 'M[0-9]+' WITH MASK OPTIONS (identifierFilterStrategies = 1); REDACT IDENTIFIER('mrn') WITH REDACT;",
+        "identifierFilterStrategies must be a list")]
+    [InlineData("REDACT SSN OPTIONS (ignored = 1); IGNORE TERMS ('a') FOR SSN;",
+        "ignored must be a list")]
+    [InlineData("REDACT SSN OPTIONS (ignoredPatterns = 1); IGNORE PATTERN 'a' FOR SSN;",
+        "ignoredPatterns must be a list")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=1, filter=SSN, key='env:K', min_days=1, max_days=30);",
+        "shiftKey must be a setting list")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey='x', filter=SSN, key='env:K', min_days=1, max_days=30);",
+        "shiftKey must be a setting list")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=['a'], filter=SSN, key='env:K', min_days=1, max_days=30);",
+        "shiftKey must be a setting list")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(filter=SSN, key='env:K', min_days=1, max_days=30, shiftKey=1);",
+        "shiftKey must be a setting list")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(filter=['ssn']));",
+        "SHIFT filter must be a string")]
+    [InlineData("REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(classification=1));",
+        "SHIFT classification must be a string")]
+    public void ValueOfTheWrongTypeIsRejected(string source, string message)
+    {
+        Assert.Equal(message, Error(source));
+    }
+
+    [Fact]
+    public void ShiftKeyAsASettingListIsAccepted()
+    {
+        CompileResult r = new Compiler().Compile(
+            "REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=(filter='ssn'), key='env:K', min_days=1, max_days=30);");
+        Assert.Equal("{\"filter\":\"ssn\",\"key\":\"env:K\",\"minDays\":1,\"maxDays\":30}",
+            r.PolicyJson["identifiers"]!["date"]!["dateFilterStrategies"]![0]!["shiftKey"]!.ToJsonString());
+    }
+
     [Fact]
     public void TheFirstUnknownArgumentIsReported()
     {
