@@ -864,21 +864,20 @@ class Compiler:
 
 
 def _get_or_create_object(parent: dict, field: str) -> dict:
-    existing = parent.get(field)
-    if isinstance(existing, dict):
-        return existing
-    obj = {}
-    parent[field] = obj
-    return obj
+    """The object at ``field``, created when absent. OPTIONS and a strategy argument
+    can set a field to any value, so another type is an error, not replaced (#136)."""
+    existing = parent.setdefault(field, {})
+    if not isinstance(existing, dict):
+        raise CompileException(f"{field} must be a setting list")
+    return existing
 
 
 def _get_or_create_array(parent: dict, field: str) -> list:
-    existing = parent.get(field)
-    if isinstance(existing, list):
-        return existing
-    arr = []
-    parent[field] = arr
-    return arr
+    """The list at ``field``, created when absent; another type is an error (#136)."""
+    existing = parent.setdefault(field, [])
+    if not isinstance(existing, list):
+        raise CompileException(f"{field} must be a list")
+    return existing
 
 
 def _find_by_classification(entries: list, classification: str):
@@ -1267,7 +1266,7 @@ def _validate_shift_keys(policy_json: dict) -> None:
         if strategy.get("strategy") != "SHIFT":
             raise CompileException(f"{_strategy_label(strategy)} does not take a key; only SHIFT does")
         if not isinstance(shift_key, dict):
-            raise CompileException("SHIFT key settings must be a setting list")
+            raise CompileException("shiftKey must be a setting list")
         combined = [arg for field, arg in _FIXED_SHIFT_FIELDS.items() if field in strategy]
         if combined:
             raise CompileException(f"SHIFT with key cannot also take {', '.join(combined)}")
@@ -1277,6 +1276,9 @@ def _validate_shift_keys(policy_json: dict) -> None:
             raise CompileException(
                 "SHIFT with key needs exactly one of filter and classification, and has "
                 + ("both" if has_filter else "neither"))
+        for field in ("filter", "classification"):
+            if field in shift_key and not isinstance(shift_key[field], str):
+                raise CompileException(f"SHIFT {field} must be a string")
         key = shift_key.get("key")
         if not isinstance(key, str) or not key:
             raise CompileException("SHIFT needs a non-empty key with filter or classification")

@@ -1,0 +1,2 @@
+REDACT SSN;
+REDACT DATE WITH SHIFT(shiftKey='x', filter=SSN, key='env:K', min_days=1, max_days=30);

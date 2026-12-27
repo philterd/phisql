@@ -510,7 +510,7 @@ public sealed class Compiler
             if (AsString(strategy["strategy"]) != "SHIFT")
                 throw new CompileException($"{StrategyLabel(strategy)} does not take a key; only SHIFT does");
             if (strategy["shiftKey"] is not JsonObject shiftKey)
-                throw new CompileException("SHIFT key settings must be a setting list");
+                throw new CompileException("shiftKey must be a setting list");
             var combined = FixedShiftFields.Where(f => strategy.ContainsKey(f.Field)).Select(f => f.Arg).ToList();
             if (combined.Count > 0)
                 throw new CompileException("SHIFT with key cannot also take " + string.Join(", ", combined));
@@ -519,6 +519,11 @@ public sealed class Compiler
             if (hasFilter == hasClassification)
                 throw new CompileException("SHIFT with key needs exactly one of filter and classification, and has "
                     + (hasFilter ? "both" : "neither"));
+            foreach (string field in new[] { "filter", "classification" })
+            {
+                if (shiftKey.ContainsKey(field) && AsString(shiftKey[field]) is null)
+                    throw new CompileException($"SHIFT {field} must be a string");
+            }
             if (AsString(shiftKey["key"]) is not { Length: > 0 })
                 throw new CompileException("SHIFT needs a non-empty key with filter or classification");
             if (!IsWholeNumber(shiftKey["minDays"], 1, out long minDays) || !IsWholeNumber(shiftKey["maxDays"], 1, out long maxDays))
@@ -1715,20 +1720,21 @@ public sealed class Compiler
 
     // --- JSON helpers --------------------------------------------------------
 
+    // The object at a field, created when absent. OPTIONS and a strategy argument can set a
+    // field to any value, so another type is an error, not replaced (#136).
     private static JsonObject GetOrCreateObject(JsonObject parent, string field)
     {
-        if (parent[field] is JsonObject existing) return existing;
-        var obj = new JsonObject();
-        parent[field] = obj;
-        return obj;
+        if (!parent.TryGetPropertyValue(field, out JsonNode? existing)) parent[field] = existing = new JsonObject();
+        return existing as JsonObject
+            ?? throw new CompileException($"{field} must be a setting list");
     }
 
+    // The list at a field, created when absent; another type is an error (#136).
     private static JsonArray GetOrCreateArray(JsonObject parent, string field)
     {
-        if (parent[field] is JsonArray existing) return existing;
-        var arr = new JsonArray();
-        parent[field] = arr;
-        return arr;
+        if (!parent.TryGetPropertyValue(field, out JsonNode? existing)) parent[field] = existing = new JsonArray();
+        return existing as JsonArray
+            ?? throw new CompileException($"{field} must be a list");
     }
 
     private static JsonObject? FindByClassification(JsonArray entries, string classification)

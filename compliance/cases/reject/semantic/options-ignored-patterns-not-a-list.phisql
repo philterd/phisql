@@ -1,0 +1,2 @@
+REDACT SSN OPTIONS (ignoredPatterns = 1);
+IGNORE PATTERN 'a' FOR SSN;

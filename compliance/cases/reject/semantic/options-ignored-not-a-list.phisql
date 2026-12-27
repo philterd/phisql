@@ -1,0 +1,2 @@
+REDACT SSN OPTIONS (ignored = 1);
+IGNORE TERMS ('a') FOR SSN;
