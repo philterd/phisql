@@ -3309,7 +3309,9 @@ an <code>SSN</code> strategy but not on a <code>DATE</code> strategy. The strate
 <code>CONFIGURE TABULAR</code> are checked in the same way.</p>
 <p>The compilers do not check the names set in <code>OPTIONS</code>, including those of a strategy written
 there, such as <code>OPTIONS (ssnFilterStrategies = [(...)])</code>. Validate the compiled policy
-against the schema to find a mistake in one.</p>
+against the schema to find a mistake in one. It is a compile error when <code>OPTIONS</code> sets a
+filter's strategies, <code>ignored</code>, or <code>ignoredPatterns</code> to a value that is not a list and a
+later statement adds to it.</p>
 <p><code>SHIFT</code> has no default offset. With no arguments, or with offsets that are all 0, it moves
 each date by zero days, so the dates stay in the text. The compilers warn:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">;</span>
