@@ -153,6 +153,112 @@ def test_custom_identifier_reuses_entry_by_classification(compiler):
     assert len(identifiers[0]["identifierFilterStrategies"]) == 2
 
 
+# --- numbers that must be whole (#128) ----------------------------------------
+
+
+@pytest.mark.parametrize("src, message", [
+    ("DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 1.0 WITH MASK;", "GROUP must be a whole number; got 1.0"),
+    ("DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP -1 WITH MASK;", "GROUP must be 0 or more; got -1"),
+    ("DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 99999999999999999999 WITH MASK;", "GROUP is out of range; got 99999999999999999999"),
+    ("REDACT DATE WITH SHIFT(days = 1.5);", "Argument 'days' must be a whole number; got 1.5"),
+    ("REDACT DATE WITH SHIFT(days = 'ten');", "Argument 'days' must be a whole number; got 'ten'"),
+    ("REDACT DATE WITH SHIFT(days = TRUE);", "Argument 'days' must be a whole number; got TRUE"),
+    ("REDACT DATE WITH SHIFT(days = -99999999999999999999);", "Argument 'days' is out of range; got -99999999999999999999"),
+])
+def test_a_number_that_must_be_whole_is_a_compile_error(compiler, src, message):
+    with pytest.raises(CompileException) as exc:
+        compiler.compile(src)
+    assert message in str(exc.value)
+
+
+def test_a_negative_integer_argument_compiles(compiler):
+    policy = compiler.compile("REDACT DATE WITH SHIFT(days = -30);").policy_json()
+    assert policy["identifiers"]["date"]["dateFilterStrategies"][0]["shiftDays"] == -30
+
+
+@pytest.mark.parametrize("src", [
+    "REDACT SSN WITH MASK OPTIONS (windowSize = %s);",
+    "CONFIGURE SPLITTING (threshold = %s);",
+    "CONFIGURE GRAPHICAL BOX (x = %s, y = 1, w = 1, h = 1);",
+    "REDACT SSN WITH MASK(anonymizationCandidates = [%s]);",
+])
+def test_a_whole_number_in_a_setting_must_fit_in_32_bits(compiler, src):
+    for number in ("2147483647", "-2147483648"):
+        assert number in compiler.compile(src % number).to_json_string()
+    with pytest.raises(CompileException) as exc:
+        compiler.compile(src % "2147483648")
+    assert "Setting value is out of range; got 2147483648" in str(exc.value)
+
+
+# --- a classification has one pattern (RFC #92) ------------------------------
+
+
+@pytest.mark.parametrize("second, differs", [
+    (r"DEFINE IDENTIFIER 'mrn' MATCHING '\b[A-Z]{2}[0-9]{6}\b' WITH REDACT;", "pattern"),
+    (r"DEFINE IDENTIFIER 'mrn' MATCHING '\b[0-9]{6}\b' GROUP 1 WITH REDACT;", "GROUP"),
+    (r"DEFINE IDENTIFIER 'mrn' MATCHING '\b[0-9]{6}\b' CASE INSENSITIVE WITH REDACT;", "CASE"),
+])
+def test_define_identifier_with_a_second_definition_is_rejected(compiler, second, differs):
+    with pytest.raises(CompileException) as exc:
+        compiler.compile(r"DEFINE IDENTIFIER 'mrn' MATCHING '\b[0-9]{6}\b' WITH REDACT;" + "\n" + second)
+    assert f"Custom identifier 'mrn' is already defined with a different {differs}" in str(exc.value)
+
+
+def test_define_identifier_does_not_carry_a_validator_onto_a_new_pattern(compiler):
+    with pytest.raises(CompileException):
+        compiler.compile(
+            r"DEFINE IDENTIFIER 'account' MATCHING '\b[0-9]{16}\b' WITH REDACT OPTIONS (validator = 'luhn');"
+            "\n"
+            r"DEFINE IDENTIFIER 'account' MATCHING '\b[0-9]{4}-[0-9]{6}\b' WITH REDACT;")
+
+
+@pytest.mark.parametrize("option, key", [
+    ("classification = 'other'", "classification"),
+    ("'pattern' = '[A-Z]{6}'", "pattern"),
+    ("groupNumber = 1", "groupNumber"),
+    ("caseSensitive = FALSE", "caseSensitive"),
+])
+@pytest.mark.parametrize("statement", [
+    "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH REDACT OPTIONS (%s);",
+    "REDACT IDENTIFIER('mrn') WITH REDACT OPTIONS (%s);",
+    "REDACT SSN, IDENTIFIER('mrn') OPTIONS (validator = 'luhn', %s);",
+    "DEIDENTIFY IDENTIFIER('mrn') AS REDACT OPTIONS (%s);",
+])
+def test_options_cannot_change_an_identifier_definition(compiler, statement, option, key):
+    with pytest.raises(CompileException) as exc:
+        compiler.compile(statement % option)
+    assert f"OPTIONS cannot set '{key}' on a custom identifier" in str(exc.value)
+
+
+def test_define_identifier_repeated_adds_its_strategy(compiler):
+    identifiers = compiler.compile(
+        "DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH MASK;\n"
+        "DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH LAST_4;"
+    ).policy_json()["identifiers"]["identifiers"]
+    assert len(identifiers) == 1
+    assert identifiers[0]["pattern"] == "MRN-([0-9]+)"
+    assert [s["strategy"] for s in identifiers[0]["identifierFilterStrategies"]] == ["MASK", "LAST_4"]
+
+
+def test_define_identifier_left_out_group_and_case_match_their_defaults(compiler):
+    identifiers = compiler.compile(
+        "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH MASK;\n"
+        "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' GROUP 0 CASE SENSITIVE WITH LAST_4;"
+    ).policy_json()["identifiers"]["identifiers"]
+    assert len(identifiers) == 1
+    assert len(identifiers[0]["identifierFilterStrategies"]) == 2
+
+
+def test_define_identifier_after_a_reference_fills_in_the_pattern(compiler):
+    identifiers = compiler.compile(
+        "REDACT IDENTIFIER('mrn') WITH MASK;\n"
+        "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH LAST_4;"
+    ).policy_json()["identifiers"]["identifiers"]
+    assert len(identifiers) == 1
+    assert identifiers[0]["pattern"] == "[0-9]{6}"
+    assert len(identifiers[0]["identifierFilterStrategies"]) == 2
+
+
 # --- scoped-IGNORE error paths ----------------------------------------------
 
 

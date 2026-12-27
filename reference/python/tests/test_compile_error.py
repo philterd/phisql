@@ -19,6 +19,7 @@ CompileException with a useful message.
 import pytest
 
 from phisql import CompileException, Compiler
+from phisql.compiler import IDENTIFIER_CUE_WORDS_WARNING, OCR_TEXT_WARNING
 
 
 def test_rejects_unknown_entity_type():
@@ -196,6 +197,56 @@ def test_email_is_not_reserved():
 def test_rejects_invalid_email_config(settings, message):
     with pytest.raises(CompileException) as exc:
         Compiler().compile(f"REDACT SSN WITH MASK;\nCONFIGURE EMAIL ({settings});")
+    assert message in str(exc.value)
+
+
+def test_warns_about_identifier_cue_words():
+    define = "DEFINE IDENTIFIER '{}' MATCHING '[0-9]+' WITH REDACT"
+    result = Compiler().compile(
+        define.format("a") + " OPTIONS (cueWords = ['Box 1', '#']);\n"
+        + define.format("b") + " OPTIONS (cueWords = ['Box 2']);"
+    )
+    assert result.warnings() == [IDENTIFIER_CUE_WORDS_WARNING]
+    assert Compiler().compile(define.format("a") + ";").warnings() == []
+
+
+@pytest.mark.parametrize("cue_word", ["", " ", "\t", "\u00a0", "\u0085", "\u001c"])
+def test_rejects_blank_identifier_cue_word(cue_word):
+    with pytest.raises(CompileException) as exc:
+        Compiler().compile(
+            "DEFINE IDENTIFIER 'a' MATCHING '[0-9]+' WITH REDACT"
+            f" OPTIONS (cueWords = ['Box 1', '{cue_word}']);"
+        )
+    assert "Custom identifier 'a' has a blank cue word" in str(exc.value)
+
+
+def test_compiles_ocr_config():
+    ocr = Compiler().compile("REDACT SSN WITH MASK;\nCONFIGURE ocr (textSource = 'ocr');")
+    assert ocr.policy_json()["config"]["ocr"] == {"textSource": "ocr"}
+    assert OCR_TEXT_WARNING in ocr.warnings()
+
+    digital = Compiler().compile("REDACT SSN WITH MASK;\nCONFIGURE OCR (textSource = 'digital');")
+    assert digital.policy_json()["config"]["ocr"] == {"textSource": "digital"}
+    assert digital.warnings() == []
+
+
+def test_ocr_is_not_reserved():
+    policy = Compiler().compile("POLICY ocr;\nREDACT SSN WITH MASK;").policy_json()
+    assert "ssn" in policy["identifiers"]
+
+
+@pytest.mark.parametrize(
+    "settings,message",
+    [
+        ("source = 'ocr'", "Unknown ocr setting: source"),
+        ("textSource = 'auto'", "ocr setting textSource must be one of digital, ocr"),
+        ("textSource = 'OCR'", "ocr setting textSource must be one of digital, ocr"),
+        ("textSource = TRUE", "ocr setting textSource must be one of digital, ocr"),
+    ],
+)
+def test_rejects_invalid_ocr_config(settings, message):
+    with pytest.raises(CompileException) as exc:
+        Compiler().compile(f"REDACT SSN WITH MASK;\nCONFIGURE OCR ({settings});")
     assert message in str(exc.value)
 
 

@@ -79,7 +79,7 @@ review_sampling:
   keyword: |
     REVIEW is matched as an identifier, not a reserved keyword, so it stays
     usable as a policy name or setting key. REVIEW, EMAIL, WORD, EXCEL, CSV,
-    and TABULAR SHEET are the only names accepted in that position; any
+    OCR, and TABULAR SHEET are the only names accepted in that position; any
     other is a compile error.
   on_out_of_range: compile_error
 
@@ -500,6 +500,56 @@ csv:
     - A delimiter or quote that is not exactly one character, or is a line break.
     - A delimiter and quote that are the same character.
     - An encoding that is not a non-empty string.
+
+ocr:
+  syntax: CONFIGURE OCR ( textSource = 'digital' | 'ocr' )
+  destination: config.ocr
+  description: |
+    Settings for text that came from OCR, such as the text layer of a
+    searchable scan. The block does not turn OCR on: it says how to treat text
+    that OCR has already produced. Where the text came from is a property of
+    the documents, so it is set once for the policy and not on each filter.
+  settings:
+    textSource:
+      default: digital
+      values:
+        digital: The text was not produced by OCR. Detection is unchanged.
+        ocr: |
+          The text is OCR output. The filters in applies_to also accept a
+          number that OCR spaced unevenly, under the rules in uneven_spacing.
+          No other filter changes, and every value detected with digital is
+          also detected with ocr.
+  applies_to: [SSN, ITIN]
+  uneven_spacing:
+    match: |
+      Nine digits with a space in any of the gaps, such as 51248732 9. OCR
+      often reads every digit of a number written one digit to a box, but puts
+      a space in only some of the gaps. The digits are not part of a longer
+      run of digits, with or without spaces, and do not touch "-", ".", ",",
+      "/", or "$". The filter's area, group, and serial checks still apply.
+    label: |
+      A label must be next to the number, because unrelated numbers beside
+      each other take the same shape, such as 8812 19 236: a form number, a
+      line number, and an amount. The label is just before the number on its
+      line, or on the line above and directly over it. A label elsewhere on
+      the line above does not count. Text with no positions, such as plain
+      text, can only use a label on the same line.
+    example_labels: [social security number, SSN, "SS#", Soc. Sec. No., ITIN]
+    confidence: |
+      Lower than that of a number written with a space between every digit,
+      which is 0.75 before any increase for a contextual term near it. A
+      strategy condition can leave these out, along with any other span of the
+      same or lower confidence.
+  runtime_support: |
+    No Phileas runtime implements the setting yet (philterd/phileas#679,
+    philterd/phileas-dotnet#315, philterd/phileas-python#216), so a compiler
+    warns when textSource is ocr.
+  keyword: |
+    OCR is matched as an identifier, not a reserved keyword.
+  on_invalid: compile_error
+  compile_errors:
+    - An unknown key in the block.
+    - A textSource value outside its list.
 
 tabular:
   syntax: |

@@ -1,0 +1,12 @@
+-- Searchable scans of forms with a number written one digit to a box. OCR often
+-- reads every digit but spaces them unevenly, such as 51248732 9. textSource =
+-- 'ocr' says the text came from OCR, so the SSN and ITIN filters also accept a
+-- space in any gap when a label such as "SSN" is next to the number. It does not
+-- turn OCR on, and the default, 'digital', leaves detection unchanged.
+-- OCR is matched contextually and is not a reserved keyword.
+-- Added to schema 1.4.0 in place (additive). Compiles to ocr-text-source.json.
+
+POLICY ocr_text_source;
+
+CONFIGURE OCR (textSource = 'ocr');
+REDACT SSN, ITIN WITH REDACT;

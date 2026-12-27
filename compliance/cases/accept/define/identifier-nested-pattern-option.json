@@ -1,0 +1,21 @@
+{
+  "identifiers": {
+    "identifiers": [
+      {
+        "classification": "mrn",
+        "pattern": "[0-9]{6}",
+        "identifierFilterStrategies": [
+          {
+            "strategy": "REDACT"
+          }
+        ],
+        "ignoredPatterns": [
+          {
+            "name": "test-records",
+            "pattern": "0{3}[0-9]{3}"
+          }
+        ]
+      }
+    ]
+  }
+}

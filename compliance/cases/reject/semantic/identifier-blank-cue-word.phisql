@@ -1,0 +1,1 @@
+DEFINE IDENTIFIER 'control-number' MATCHING '[0-9]{6}' WITH REDACT OPTIONS (cueWords = ['Control number', ' ']);

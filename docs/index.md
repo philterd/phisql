@@ -50,11 +50,10 @@ reference cannot drift from the catalogs it describes.
 
 ## Status
 
-PhiSQL **v1.0 is stable**. The grammar and semantics of the v1.0 surface are
-frozen. Subsequent changes follow the
-[versioning policy](https://github.com/philterd/phisql/blob/main/CONTRIBUTING.md#versioning-policy):
-additive features land in minor versions, breaking changes require a new major
-version. Use the version selector in the header to view other releases of this
+PhiSQL is still changing. Minor versions can include breaking changes, listed in
+the [release notes](https://github.com/philterd/phisql/blob/main/RELEASE_NOTES.md).
+Pin your compiler version, and recompile your policies before you upgrade.
+Use the version selector in the header to view other releases of this
 spec.
 
 ## Repository

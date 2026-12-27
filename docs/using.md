@@ -102,6 +102,56 @@ Add `ai.philterd:phisql` from Maven Central. Phileas can also load PhiSQL direct
 `Policy.fromPhiSQL(...)`, which compiles the document and applies the resulting policy in
 one step, so a Java caller does not have to handle the JSON at all.
 
+## Finding a value by its label
+
+Some values have no fixed format, and only the label next to them says what they are. A
+custom identifier's `cueWords` limit it to matches that come after one of those labels:
+
+```sql
+DEFINE IDENTIFIER 'w2-control-number' MATCHING '\b[0-9A-Z-]{4,}\b' WITH REDACT
+  OPTIONS (cueWords = ['Control number'], windowSize = 25);
+```
+
+A match counts only when a cue word comes within `windowSize` tokens before it. In a PDF, the
+cue word can be on another line of the page. Every match in the window counts, so a large
+window can also redact other values near the label. Cue words are matched as whole words,
+ignoring case, and are not redacted. A blank cue word is a compile error.
+
+No Phileas runtime supports `cueWords` on a custom identifier yet, so the compilers warn when
+one has them. Until then, Phileas may redact every match of the pattern.
+
+## Text that came from OCR
+
+OCR often reads every digit of a number written one digit to a box, but puts a space in only
+some of the gaps, such as `51248732 9`. By default that is not detected as an SSN or ITIN.
+When a policy is for documents whose text came from OCR, such as searchable scans, say so:
+
+```sql
+POLICY scanned_forms;
+CONFIGURE OCR (textSource = 'ocr');
+REDACT SSN, ITIN WITH REDACT;
+```
+
+| `textSource` | Effect |
+|---|---|
+| `'digital'` (default) | Detection is unchanged. |
+| `'ocr'` | `SSN` and `ITIN` also accept nine digits with a space in any gap, when a label such as "social security number", "SSN", or "ITIN" is next to the number. |
+
+The label must be just before the number on its line, or on the line above and directly over
+it. Plain text has no positions, so there only a label on the same line counts. The digits
+must not be part of a longer run or touch `-`, `.`, `,`, `/`, or `$`, and the usual SSN and
+ITIN checks still apply.
+
+These matches have a lower confidence than a number written with a space between every digit,
+so a `WHERE CONFIDENCE` condition can leave them out, along with any other match of the same or
+lower confidence. The looser match can also find numbers that are not SSNs or ITINs, so test it
+on your own documents.
+
+The setting does not turn OCR on. It says how to treat text that OCR has already produced.
+No Phileas runtime implements it yet
+([philterd/phileas#679](https://github.com/philterd/phileas/issues/679)), so the compilers
+warn when `textSource` is `'ocr'`.
+
 ## Compile warnings
 
 Some valid PhiSQL compiles but may not do what it says in every Phileas runtime. The
@@ -156,6 +206,22 @@ REDACT DATE WITH SHIFT;
 
 ```text
 warning: SHIFT has no offset, so the dates it applies to are left unchanged; give it days, months, or years, random=TRUE, or a key with filter or classification.
+```
+
+The key of a keyed date shift is a secret: with it and a subject's identifier, anyone can
+compute how far that subject's dates moved. The compilers warn when `SHIFT`'s `key` is
+written into the policy instead of read from an environment variable with `env:`, and when
+it is the same as the `CONFIGURE HMAC KEY` key, since the shift is computed from the first
+8 bytes of the HMAC that `HMAC_SHA256` writes as its token.
+
+```sql
+CONFIGURE HMAC KEY FROM ENV 'PHI_KEY';
+REDACT SSN WITH HMAC_SHA256(length=16);
+REDACT DATE WITH SHIFT(key='env:PHI_KEY', filter=SSN, min_days=30, max_days=365);
+```
+
+```text
+warning: SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 token made with it can reveal the date offset of the identifier it replaces.
 ```
 
 ## Checking your work

@@ -198,6 +198,16 @@ public final class Compiler {
         if (policyJson.has("classifiers")) {
             warnings.add(CLASSIFIER_WARNING);
         }
+        if (policyJson.path("config").path("ocr").path("textSource").asString("").equals("ocr")) {
+            warnings.add(OCR_TEXT_WARNING);
+        }
+        for (JsonNode identifier : policyJson.path("identifiers").path("identifiers")) {
+            if (identifier.has("cueWords")) {
+                warnings.add(IDENTIFIER_CUE_WORDS_WARNING);
+                break;
+            }
+        }
+        warnings.addAll(shiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
 
@@ -253,9 +263,9 @@ public final class Compiler {
      * policy's top-level {@code crypto}/{@code fpe}/{@code hmac} blocks, with secrets stored
      * as {@code env:} references Phileas resolves at runtime (never inline). The
      * SPLITTING/PDF/POSTFILTERS/ANALYSIS forms write the corresponding
-     * {@code config} sub-block, REVIEW, EMAIL, WORD, and EXCEL write
-     * {@code config.review}, {@code config.email}, {@code config.word}, and
-     * {@code config.excel}, and
+     * {@code config} sub-block, REVIEW, EMAIL, WORD, EXCEL, CSV, and
+     * OCR write {@code config.review}, {@code config.email}, {@code config.word},
+     * {@code config.excel}, {@code config.csv}, and {@code config.ocr}, and
      * GRAPHICAL BOX appends a fixed bounding box to
      * {@code graphical.boundingBoxes}.
      */
@@ -320,6 +330,10 @@ public final class Compiler {
                 ObjectNode csv = getOrCreateObject(getOrCreateObject(policyJson, "config"), "csv");
                 applySettings(csv, ctx.settingList());
                 validateCsv(csv);
+            } else if (name.equals("OCR")) {
+                ObjectNode ocr = getOrCreateObject(getOrCreateObject(policyJson, "config"), "ocr");
+                applySettings(ocr, ctx.settingList());
+                validateDocumentSettings("ocr", ocr, OCR_SETTINGS);
             } else if (name.equals("TABULAR SHEET")) {
                 // Each statement adds a sheet entry. Its rules are checked by
                 // validateTabular once every statement is compiled, since a
@@ -410,7 +424,7 @@ public final class Compiler {
     private static final Set<String> COLUMN_FILTER_TYPES = Set.of(
             "age", "bankRoutingNumber", "bitcoinAddress", "canadaSin", "city", "county",
             "creditCard", "currency", "date", "deaNumber", "deviceIdentifier", "driversLicense",
-            "ein", "emailAddress", "firstName", "healthPlanMemberId", "hospital", "ibanCode",
+            "ein", "emailAddress", "financialAccount", "firstName", "healthPlanMemberId", "hospital", "ibanCode",
             "ipAddress", "itin", "macAddress", "mbi", "medicalRecordNumber", "npi",
             "passportNumber", "person", "phoneNumber", "phoneNumberExtension", "ssn", "state",
             "streetAddress", "surname", "trackingNumber", "url", "vin", "zipCode");
@@ -573,6 +587,74 @@ public final class Compiler {
 
     private static boolean isAbsentOrZero(JsonNode node) {
         return node.isMissingNode() || (node.isNumber() && node.asDouble() == 0);
+    }
+
+    static final String OCR_TEXT_WARNING = "CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
+            + "supports yet (philterd/phileas#679).";
+
+    static final String IDENTIFIER_CUE_WORDS_WARNING = "DEFINE IDENTIFIER has cueWords, which no Phileas runtime "
+            + "supports yet; Phileas may redact every match of the pattern (RFC #90).";
+
+    /** The fields that DEFINE IDENTIFIER sets, which OPTIONS cannot (RFC #92). */
+    private static final Set<String> IDENTIFIER_DEFINITION_FIELDS =
+            Set.of("classification", "pattern", "groupNumber", "caseSensitive");
+
+    /**
+     * Rejects a blank cue word on a custom identifier. An identifier has no default cue words,
+     * so with only blank ones it would never match and its values would be left in the text.
+     */
+    private static void validateIdentifierCueWords(String classification, JsonNode cueWords) {
+        for (JsonNode cueWord : cueWords) {
+            // The same characters are whitespace in all three compilers.
+            if (cueWord.isString() && cueWord.asString().codePoints()
+                    .allMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c) || c == 0x85)) {
+                throw new CompileException("Custom identifier '" + classification + "' has a blank cue word");
+            }
+        }
+    }
+
+    static final String LITERAL_SHIFT_KEY_WARNING = "SHIFT key is written into the policy, so anyone with the "
+            + "policy can compute each subject's date offset; read it from an environment variable with key='env:NAME'.";
+
+    static String sharedShiftKeyWarning(String key) {
+        return "SHIFT key " + key + " is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 "
+                + "token made with it can reveal the date offset of the identifier it replaces.";
+    }
+
+    /**
+     * Warns when a keyed date shift's key can leak: when it is written into the
+     * policy instead of read with env:, or when it is also the HMAC key, since
+     * the offset is computed from the first 8 bytes of the HMAC that
+     * HMAC_SHA256 writes as its token. Each warning is given once. Runs after
+     * {@link #validateShiftKeys}.
+     */
+    private static List<String> shiftKeyWarnings(ObjectNode policyJson) {
+        List<String> warnings = new ArrayList<>();
+        JsonNode strategies = policyJson.path("identifiers").path("date").path("dateFilterStrategies");
+        if (!strategies.isArray()) {
+            return warnings;
+        }
+        String hmacKey = policyJson.path("hmac").path("key").asText(null);
+        for (JsonNode strategy : strategies) {
+            JsonNode shiftKey = strategy.path("shiftKey");
+            if (!shiftKey.isObject()) {
+                continue;
+            }
+            String key = shiftKey.path("key").asText();
+            List<String> found = new ArrayList<>();
+            if (!key.startsWith("env:")) {
+                found.add(LITERAL_SHIFT_KEY_WARNING);
+            }
+            if (key.equals(hmacKey)) {
+                found.add(sharedShiftKeyWarning(key));
+            }
+            for (String warning : found) {
+                if (!warnings.contains(warning)) {
+                    warnings.add(warning);
+                }
+            }
+        }
+        return warnings;
     }
 
     /**
@@ -782,7 +864,11 @@ public final class Compiler {
             "uninspectableObjects", List.of("remove", "keep"),
             "removeDocumentProperties", BOOLEAN);
 
-    /** Checks {@code config.word} or {@code config.excel}, as {@link #validateEmail} does for email. */
+    /** {@code config.ocr} settings and their allowed values. */
+    private static final Map<String, List<String>> OCR_SETTINGS = Map.of(
+            "textSource", List.of("digital", "ocr"));
+
+    /** Checks {@code config.word}, {@code config.excel}, or {@code config.ocr}, as {@link #validateEmail} does for email. */
     private static void validateDocumentSettings(String block, ObjectNode settings,
                                                  Map<String, List<String>> allowed) {
         for (String key : settings.propertyNames()) {
@@ -889,7 +975,7 @@ public final class Compiler {
             String text = literal.getText();
             return text.contains(".")
                     ? MAPPER.getNodeFactory().numberNode(Double.parseDouble(text))
-                    : MAPPER.getNodeFactory().numberNode(Integer.parseInt(text));
+                    : MAPPER.getNodeFactory().numberNode(wholeNumber("Setting value", text));
         }
         if (literal.STRING_LITERAL() != null) {
             return MAPPER.getNodeFactory().stringNode(unquoteString(literal.getText()));
@@ -1008,6 +1094,9 @@ public final class Compiler {
             }
             ObjectNode filter = resolveFilterNode(identifiers, entityCtx);
             if (ctx.optionsClause() != null) {
+                if (entityCtx instanceof PhiSQLParser.CustomIdentifierContext) {
+                    rejectIdentifierDefinitionOptions(ctx.optionsClause());
+                }
                 applyOptions(filter, ctx.optionsClause());
             }
         }
@@ -1022,6 +1111,9 @@ public final class Compiler {
             ObjectNode strategyJson = buildStrategyObject(assignment.strategyExpr());
             appendStrategy(identifiers, assignment.entityType(), strategyJson);
             if (assignment.optionsClause() != null) {
+                if (assignment.entityType() instanceof PhiSQLParser.CustomIdentifierContext) {
+                    rejectIdentifierDefinitionOptions(assignment.optionsClause());
+                }
                 applyOptions(resolveFilterNode(identifiers, assignment.entityType()),
                         assignment.optionsClause());
             }
@@ -1107,6 +1199,8 @@ public final class Compiler {
                                          ObjectNode identifiers) {
         String classification = unquoteString(ctx.classification.getText());
         String pattern = unquoteString(ctx.pattern.getText());
+        rejectIdentifierDefinitionOptions(ctx.optionsClause());
+        int group = groupNumber(ctx);
 
         ObjectNode strategyJson = buildStrategyObject(ctx.strategyExpr());
         if (ctx.predicate() != null) {
@@ -1129,10 +1223,12 @@ public final class Compiler {
         if (entry == null) {
             entry = identifierList.addObject();
             entry.put("classification", classification);
+        } else if (entry.has("pattern")) {
+            checkSameIdentifierDefinition(entry, classification, pattern, group, ctx);
         }
         entry.put("pattern", pattern);
         if (ctx.groupNumber != null) {
-            entry.put("groupNumber", Integer.parseInt(ctx.groupNumber.getText()));
+            entry.put("groupNumber", group);
         }
         if (ctx.sensitivity != null) {
             entry.put("caseSensitive", ctx.sensitivity.getType() == PhiSQLParser.SENSITIVE);
@@ -1143,6 +1239,85 @@ public final class Compiler {
                 : entry.putArray("identifierFilterStrategies");
         strategies.add(strategyJson);
         applyOptions(entry, ctx.optionsClause());
+        validateIdentifierCueWords(classification, entry.path("cueWords"));
+    }
+
+    /**
+     * Rejects an OPTIONS key that would change what a custom identifier matches or
+     * its classification (RFC #92). It would replace the DEFINE IDENTIFIER's own
+     * value without any warning. Only the keys of the OPTIONS clause itself count,
+     * not keys in a nested value such as {@code ignoredPatterns}.
+     */
+    private void rejectIdentifierDefinitionOptions(PhiSQLParser.OptionsClauseContext options) {
+        if (options == null) {
+            return;
+        }
+        for (PhiSQLParser.SettingContext setting : options.settingList().setting()) {
+            String key = settingKeyText(setting.settingKey());
+            if (IDENTIFIER_DEFINITION_FIELDS.contains(key)) {
+                throw new CompileException("OPTIONS cannot set '" + key + "' on a custom identifier. "
+                        + "Set it in DEFINE IDENTIFIER: the classification, MATCHING, GROUP, and CASE.");
+            }
+        }
+    }
+
+    /**
+     * Reads a number that must be whole, or throws a compile error. It must fit in
+     * 32 bits, as the Java and .NET Phileas runtimes read it into an int.
+     */
+    private static int wholeNumber(String name, String text) {
+        if (!text.matches("-?[0-9]+")) {
+            throw new CompileException(name + " must be a whole number; got " + text);
+        }
+        try {
+            return Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            throw new CompileException(name + " is out of range; got " + text);
+        }
+    }
+
+    /** The GROUP of a DEFINE IDENTIFIER, or the schema default of 0 when left out. */
+    private static int groupNumber(PhiSQLParser.DefineIdentifierStmtContext ctx) {
+        if (ctx.groupNumber == null) {
+            return 0;
+        }
+        String text = ctx.groupNumber.getText();
+        int group = wholeNumber("GROUP", text);
+        if (group < 0) {
+            throw new CompileException("GROUP must be 0 or more; got " + text);
+        }
+        return group;
+    }
+
+    /**
+     * A classification has one pattern (RFC #92). A later DEFINE IDENTIFIER for
+     * a classification that already has one must repeat its pattern, GROUP, and
+     * CASE; otherwise it would replace the earlier pattern, and the values only
+     * that pattern matches would no longer be redacted. A left-out GROUP or CASE
+     * counts as its schema default (0 and sensitive).
+     */
+    private static void checkSameIdentifierDefinition(ObjectNode entry, String classification,
+                                                      String pattern, int group,
+                                                      PhiSQLParser.DefineIdentifierStmtContext ctx) {
+        String differs = null;
+        if (!MAPPER.getNodeFactory().stringNode(pattern).equals(entry.get("pattern"))) {
+            differs = "pattern";
+        } else if (!jsonText(entry.get("groupNumber"), "0").equals(String.valueOf(group))) {
+            differs = "GROUP";
+        } else if (!jsonText(entry.get("caseSensitive"), "true").equals(ctx.sensitivity == null
+                ? "true" : String.valueOf(ctx.sensitivity.getType() == PhiSQLParser.SENSITIVE))) {
+            differs = "CASE";
+        }
+        if (differs != null) {
+            throw new CompileException("Custom identifier '" + classification
+                    + "' is already defined with a different " + differs
+                    + ". A classification has one pattern: combine the patterns into one,"
+                    + " or use a different classification.");
+        }
+    }
+
+    private static String jsonText(JsonNode node, String whenMissing) {
+        return node == null ? whenMissing : node.toString();
     }
 
     // ------------------------------------------------------------------
@@ -1493,7 +1668,7 @@ public final class Compiler {
 
         switch (type) {
             case "string" -> target.put(field, parseStringLiteral(text));
-            case "integer" -> target.put(field, Integer.parseInt(text));
+            case "integer" -> target.put(field, wholeNumber("Argument '" + arg.name() + "'", text));
             case "boolean" -> target.put(field, Boolean.parseBoolean(text));
             case "enum", "entity" -> {
                 String value = stripQuotesIfPresent(text).toUpperCase(Locale.ROOT);

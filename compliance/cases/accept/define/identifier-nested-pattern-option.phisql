@@ -1,0 +1,2 @@
+DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH REDACT
+  OPTIONS (ignoredPatterns = [ (name = 'test-records', 'pattern' = '0{3}[0-9]{3}') ]);

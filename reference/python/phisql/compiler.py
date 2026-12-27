@@ -45,6 +45,9 @@ from .phisql import parse
 from .policy_schema import PolicySchema
 
 # Allowed values for the dictionary FUZZY SENSITIVITY clause.
+# The fields that DEFINE IDENTIFIER sets, which OPTIONS cannot (RFC #92).
+_IDENTIFIER_DEFINITION_FIELDS = ("classification", "pattern", "groupNumber", "caseSensitive")
+
 _SENSITIVITY_LEVELS = frozenset({"auto", "off", "low", "medium", "high"})
 
 # CONFIGURE config-block keyword -> Phileas `config` sub-object name.
@@ -198,6 +201,11 @@ class Compiler:
             warnings.append(SHIFT_WITHOUT_OFFSET_WARNING)
         if "classifiers" in policy_json:
             warnings.append(CLASSIFIER_WARNING)
+        if policy_json.get("config", {}).get("ocr", {}).get("textSource") == "ocr":
+            warnings.append(OCR_TEXT_WARNING)
+        if any("cueWords" in entry for entry in policy_json["identifiers"].get("identifiers", [])):
+            warnings.append(IDENTIFIER_CUE_WORDS_WARNING)
+        warnings.extend(_shift_key_warnings(policy_json))
         return CompileResult(policy_name, description, policy_json, warnings)
 
     def _enforce_entity_only_strategies(self, policy_json: dict, restricted: set, entity: str,
@@ -282,6 +290,10 @@ class Compiler:
                 csv = _get_or_create_object(_get_or_create_object(policy_json, "config"), "csv")
                 self._apply_settings(csv, ctx.settings)
                 _validate_csv(csv)
+            elif name == "OCR":
+                ocr = _get_or_create_object(_get_or_create_object(policy_json, "config"), "ocr")
+                self._apply_settings(ocr, ctx.settings)
+                _validate_document_settings("ocr", ocr, _OCR_SETTINGS)
             elif name == "TABULAR SHEET":
                 # Each statement adds a sheet entry. Its rules are checked by
                 # _validate_tabular once every statement is compiled, since a
@@ -324,7 +336,7 @@ class Compiler:
             return literal.text.lower() == "true"
         if literal.kind == "NUMERIC":
             text = literal.text
-            return float(text) if "." in text else int(text)
+            return float(text) if "." in text else _whole_number("Setting value", text)
         if literal.kind == "STRING":
             return _unquote_string(literal.text)
         # Bare identifier: treated as a string value.
@@ -348,6 +360,8 @@ class Compiler:
                 self._append_strategy(identifiers, entity, copy.deepcopy(strategy_json))
             filter_node = self._resolve_filter_node(identifiers, entity)
             if ctx.options is not None:
+                if isinstance(entity, ast.CustomIdentifier):
+                    _reject_identifier_definition_options(ctx.options)
                 self._apply_options(filter_node, ctx.options)
 
     # --- DEIDENTIFY ----------------------------------------------------------
@@ -357,6 +371,8 @@ class Compiler:
             strategy_json = self._build_strategy_object(assignment.strategy)
             self._append_strategy(identifiers, assignment.entity, strategy_json)
             if assignment.options is not None:
+                if isinstance(assignment.entity, ast.CustomIdentifier):
+                    _reject_identifier_definition_options(assignment.options)
                 self._apply_options(
                     self._resolve_filter_node(identifiers, assignment.entity),
                     assignment.options)
@@ -407,6 +423,8 @@ class Compiler:
     def _compile_define_identifier(self, ctx: ast.DefineIdentifierStmt, identifiers: dict):
         classification = _unquote_string(ctx.classification_raw)
         pattern = _unquote_string(ctx.pattern_raw)
+        _reject_identifier_definition_options(ctx.options)
+        group = _group_number(ctx)
 
         strategy_json = self._build_strategy_object(ctx.strategy)
         if ctx.predicate is not None:
@@ -417,15 +435,18 @@ class Compiler:
         if entry is None:
             entry = {"classification": classification}
             identifier_list.append(entry)
+        elif "pattern" in entry:
+            _check_same_identifier_definition(entry, classification, pattern, group, ctx)
         entry["pattern"] = pattern
         if ctx.group_number is not None:
-            entry["groupNumber"] = int(ctx.group_number)
+            entry["groupNumber"] = group
         if ctx.sensitivity is not None:
             entry["caseSensitive"] = ctx.sensitivity == "SENSITIVE"
 
         strategies = _get_or_create_array(entry, "identifierFilterStrategies")
         strategies.append(strategy_json)
         self._apply_options(entry, ctx.options)
+        _validate_identifier_cue_words(classification, entry.get("cueWords"))
 
     # --- DEFINE DICTIONARY ---------------------------------------------------
 
@@ -680,7 +701,7 @@ class Compiler:
         if arg_type == "string":
             target[field] = _parse_string_literal(text)
         elif arg_type == "integer":
-            target[field] = int(text)
+            target[field] = _whole_number(f"Argument '{arg.name}'", text)
         elif arg_type == "boolean":
             target[field] = text.lower() == "true"
         elif arg_type in ("enum", "entity"):
@@ -835,6 +856,65 @@ def _find_by_classification(entries: list, classification: str):
     return None
 
 
+def _reject_identifier_definition_options(options):
+    """Rejects an OPTIONS key that would change what a custom identifier matches or
+    its classification (RFC #92). It would replace the DEFINE IDENTIFIER's own value
+    without any warning. Only the keys of the OPTIONS clause itself count, not keys
+    in a nested value such as ``ignoredPatterns``."""
+    for setting in options or []:
+        key = _setting_key_text(setting.key)
+        if key in _IDENTIFIER_DEFINITION_FIELDS:
+            raise CompileException(
+                f"OPTIONS cannot set '{key}' on a custom identifier. Set it in DEFINE IDENTIFIER: "
+                "the classification, MATCHING, GROUP, and CASE.")
+
+
+def _whole_number(name: str, text: str) -> int:
+    """Reads a number that must be whole, or raises a compile error. It must fit in
+    32 bits, as the Java and .NET Phileas runtimes read it into an int."""
+    if not re.fullmatch(r"-?[0-9]+", text):
+        raise CompileException(f"{name} must be a whole number; got {text}")
+    digits = text.lstrip("-").lstrip("0")
+    if len(digits) > 10 or not -2**31 <= int(text) < 2**31:
+        raise CompileException(f"{name} is out of range; got {text}")
+    return int(text)
+
+
+def _group_number(ctx: ast.DefineIdentifierStmt) -> int:
+    """The GROUP of a DEFINE IDENTIFIER, or the schema default of 0 when left out."""
+    if ctx.group_number is None:
+        return 0
+    group = _whole_number("GROUP", ctx.group_number)
+    if group < 0:
+        raise CompileException(f"GROUP must be 0 or more; got {ctx.group_number}")
+    return group
+
+
+def _check_same_identifier_definition(entry: dict, classification: str, pattern: str, group: int,
+                                      ctx: ast.DefineIdentifierStmt):
+    """A classification has one pattern (RFC #92).
+
+    A later DEFINE IDENTIFIER for a classification that already has one must
+    repeat its pattern, GROUP, and CASE; otherwise it would replace the earlier
+    pattern, and the values only that pattern matches would no longer be
+    redacted. A left-out GROUP or CASE counts as its schema default (0 and
+    sensitive). Values are compared as JSON so the three references agree.
+    """
+    case_sensitive = ctx.sensitivity == "SENSITIVE" if ctx.sensitivity is not None else True
+    if entry["pattern"] != pattern:
+        differs = "pattern"
+    elif json.dumps(entry.get("groupNumber", 0)) != json.dumps(group):
+        differs = "GROUP"
+    elif json.dumps(entry.get("caseSensitive", True)) != json.dumps(case_sensitive):
+        differs = "CASE"
+    else:
+        return
+    raise CompileException(
+        f"Custom identifier '{classification}' is already defined with a different "
+        f"{differs}. A classification has one pattern: combine the patterns into "
+        "one, or use a different classification.")
+
+
 def _set_or_merge(target: dict, key: str, value):
     """Sets key=value, merging into an existing object value."""
     existing = target.get(key)
@@ -931,6 +1011,12 @@ PAREN_WARNING = ("WHERE uses parentheses, which only phileas-python evaluates to
 CLASSIFIER_WARNING = ("DEFINE CLASSIFIER declares a decision model, which no Phileas "
                       "runtime supports yet (philterd/phileas#564).")
 
+OCR_TEXT_WARNING = ("CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
+                    "supports yet (philterd/phileas#679).")
+
+IDENTIFIER_CUE_WORDS_WARNING = ("DEFINE IDENTIFIER has cueWords, which no Phileas runtime supports yet; "
+                                "Phileas may redact every match of the pattern (RFC #90).")
+
 CLASS_WARNING = ("WHERE uses TOKEN IS, which only the Java Phileas runtime evaluates today; "
                  "the Python and .NET Phileas runtimes do not support it yet.")
 
@@ -982,6 +1068,14 @@ def _condition_warnings(document: ast.Document) -> List[str]:
     if found["class"]:
         warnings.append(CLASS_WARNING)
     return warnings
+
+
+def _validate_identifier_cue_words(classification: str, cue_words) -> None:
+    """Rejects a blank cue word on a custom identifier. An identifier has no default cue
+    words, so with only blank ones it would never match and its values would be left in
+    the text."""
+    if isinstance(cue_words, list) and any(isinstance(w, str) and not w.strip() for w in cue_words):
+        raise CompileException(f"Custom identifier '{classification}' has a blank cue word")
 
 
 _LEFTOVER_MODES = ("off", "onRequest", "always")
@@ -1039,7 +1133,7 @@ def _validate_email(email: dict) -> None:
             raise CompileException(f"Unknown email setting: {key}")
 
 
-# config.word and config.excel settings and their allowed values; an empty tuple
+# config.word, config.excel, and config.ocr settings and their allowed values; an empty tuple
 # marks a boolean setting.
 _WORD_SETTINGS = {
     "headersFooters": ("redact", "keep"),
@@ -1061,9 +1155,11 @@ _EXCEL_SETTINGS = {
     "removeDocumentProperties": (),
 }
 
+_OCR_SETTINGS = {"textSource": ("digital", "ocr")}
+
 
 def _validate_document_settings(block: str, settings: dict, allowed: dict) -> None:
-    """Checks config.word or config.excel, as _validate_email does for email."""
+    """Checks config.word, config.excel, or config.ocr, as _validate_email does for email."""
     for key, value in settings.items():
         if key not in allowed:
             raise CompileException(f"Unknown {block} setting: {key}")
@@ -1103,7 +1199,7 @@ _COLUMN_ACTIONS = ("redact", "ignore", "filter")
 _COLUMN_FILTER_TYPES = frozenset({
     "age", "bankRoutingNumber", "bitcoinAddress", "canadaSin", "city", "county",
     "creditCard", "currency", "date", "deaNumber", "deviceIdentifier", "driversLicense",
-    "ein", "emailAddress", "firstName", "healthPlanMemberId", "hospital", "ibanCode",
+    "ein", "emailAddress", "financialAccount", "firstName", "healthPlanMemberId", "hospital", "ibanCode",
     "ipAddress", "itin", "macAddress", "mbi", "medicalRecordNumber", "npi",
     "passportNumber", "person", "phoneNumber", "phoneNumberExtension", "ssn", "state",
     "streetAddress", "surname", "trackingNumber", "url", "vin", "zipCode",
@@ -1178,6 +1274,42 @@ def _has_shift_without_offset(policy_json: dict) -> bool:
         and "shiftKey" not in strategy and strategy.get("shiftRandom") is not True
         and all(strategy.get(field, 0) == 0 for field in ("shiftDays", "shiftMonths", "shiftYears"))
         for strategy in strategies or [])
+
+
+LITERAL_SHIFT_KEY_WARNING = (
+    "SHIFT key is written into the policy, so anyone with the policy can compute each "
+    "subject's date offset; read it from an environment variable with key='env:NAME'.")
+
+
+def _shared_shift_key_warning(key: str) -> str:
+    return (f"SHIFT key {key} is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 "
+            "token made with it can reveal the date offset of the identifier it replaces.")
+
+
+def _shift_key_warnings(policy_json: dict) -> List[str]:
+    """Warns when a keyed date shift's key can leak: when it is written into the
+    policy instead of read with env:, or when it is also the HMAC key, since the
+    offset is computed from the first 8 bytes of the HMAC that HMAC_SHA256 writes
+    as its token. Each warning is given once. Runs after _validate_shift_keys."""
+    identifiers = policy_json.get("identifiers") or {}
+    date = identifiers.get("date")
+    strategies = date.get("dateFilterStrategies") if isinstance(date, dict) else None
+    hmac = policy_json.get("hmac")
+    hmac_key = hmac.get("key") if isinstance(hmac, dict) else None
+    warnings = []
+    for strategy in strategies or []:
+        if not isinstance(strategy, dict) or not isinstance(strategy.get("shiftKey"), dict):
+            continue
+        key = strategy["shiftKey"]["key"]
+        found = []
+        if not key.startswith("env:"):
+            found.append(LITERAL_SHIFT_KEY_WARNING)
+        if key == hmac_key:
+            found.append(_shared_shift_key_warning(key))
+        for warning in found:
+            if warning not in warnings:
+                warnings.append(warning)
+    return warnings
 
 
 # Schema objects whose keys are user-chosen names (a mapping's detected values, a

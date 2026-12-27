@@ -4,9 +4,8 @@
  * Normative reference. Implementations may generate a parser directly from this file.
  * Reference parser: https://github.com/philterd/phisql.
  *
- * Status: Stable (v1.0). The v1.0 grammar is frozen; changes follow the
- * versioning policy in CONTRIBUTING.md (additive features in a minor version,
- * breaking changes in a major version).
+ * PhiSQL is still changing. Minor versions can include breaking changes, listed
+ * in RELEASE_NOTES.md. See the versioning policy in CONTRIBUTING.md.
  *
  * Discovery query verbs (FIND PII, DISCOVER ENTITIES, SCAN) and a SELECT
  * projection over a findings store are supported alongside the redaction
@@ -63,7 +62,7 @@ configureStmt
       | GRAPHICAL BOX '(' settingList ')'
       // A config block named by one or two identifiers, so its name is not a
       // reserved keyword. The compiler accepts only REVIEW, EMAIL, WORD, EXCEL,
-      // CSV, and TABULAR SHEET (case-insensitive) and rejects any other name as
+      // CSV, OCR, and TABULAR SHEET (case-insensitive) and rejects any other name as
       // a semantic error.
       | blockName=ID subName=ID? '(' settingList ')'
       )

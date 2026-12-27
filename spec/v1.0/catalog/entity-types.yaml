@@ -18,6 +18,14 @@
 #                        that an engine must still read, so a policy written
 #                        against an older schema keeps working. Emit the primary
 #                        name; accept the primary name and every alias.
+#     default_cue_words : optional; the cue words a cue word filter looks for
+#                        by default. A policy's cueWords are added to them
+#                        unless it sets defaultCueWords to false. The rules in
+#                        the schema's cueWordFilterProperties apply: whole
+#                        words, ignoring case, before the value within
+#                        windowSize tokens. In a listed word, a '#' may follow
+#                        with no space and a trailing '.' may be left out.
+#                        Every runtime uses this list.
 #     description    : human-readable description (informative).
 
 version: v1.0
@@ -97,6 +105,18 @@ entities:
     phileas_field: emailAddress
     phileas_strategies_field: emailAddressFilterStrategies
     description: Email addresses.
+
+  - name: FINANCIAL_ACCOUNT
+    phileas_field: financialAccount
+    phileas_strategies_field: financialAccountFilterStrategies
+    default_cue_words:
+      - account
+      - acct
+      - a/c
+      - loan no.
+      - loan number
+      - "loan #"
+    description: Bank, brokerage, and loan account numbers (6 to 17 digits, allowing single spaces and hyphens between them) that follow a cue word such as Account. A number with letters in it, or with no cue word before it, is not detected by default.
 
   - name: FIRST_NAME
     phileas_field: firstName
@@ -208,11 +228,28 @@ entities:
     description: U.S. ZIP codes.
 
 # Custom identifier reference syntax: IDENTIFIER('<classification>').
-# Custom identifiers compile to an entry in identifiers.identifiers[] with
-# classification set to the quoted string and a corresponding entry in
-# identifierFilterStrategies. The pattern, caseSensitive, and groupNumber
-# fields are not exposed in PhiSQL v1.0; they must be configured separately
-# in the policy library or set via JSON post-processing.
+# Custom identifiers compile to one entry in identifiers.identifiers[] per
+# classification, with classification set to the quoted string; each statement
+# that names the classification adds its strategy to that entry's
+# identifierFilterStrategies and its OPTIONS to the entry. DEFINE IDENTIFIER
+# sets the entry's pattern, groupNumber (GROUP), and caseSensitive (CASE).
+#
+# A classification has one pattern (RFC #92). A DEFINE IDENTIFIER for a
+# classification that already has a pattern is a compile error unless its
+# pattern, GROUP, and CASE are the same as the entry's, a left-out GROUP or
+# CASE counting as its default (0, and SENSITIVE). Otherwise the second
+# pattern would replace the first, and the values only the first matched
+# would no longer be redacted. Repeating the same definition adds its strategy
+# and OPTIONS, as an IDENTIFIER('<classification>') reference does. A reference
+# before the DEFINE IDENTIFIER creates the entry without a pattern, and the
+# DEFINE IDENTIFIER fills it in. To match several formats, combine them into
+# one pattern with an alternation, or use one classification per pattern.
+#
+# OPTIONS on a custom identifier cannot set classification, pattern,
+# groupNumber, or caseSensitive, in DEFINE IDENTIFIER or on a REDACT or
+# DEIDENTIFY of an IDENTIFIER('<classification>') reference: that is a compile
+# error (RFC #92), since it would replace what the DEFINE IDENTIFIER says. Keys
+# in a nested value, such as 'pattern' in ignoredPatterns, are not affected.
 
 custom_identifier:
   phileas_path: identifiers.identifiers[]

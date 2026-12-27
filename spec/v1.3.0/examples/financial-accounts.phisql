@@ -1,0 +1,18 @@
+-- FINANCIAL_ACCOUNT filter, for bank, brokerage, and loan account numbers. A
+-- number of 6 to 17 digits only matches when a cue word comes within windowSize
+-- tokens before it, e.g. "account 8841-22107", "Account No. 12345678",
+-- "Account number: 5555666677", "Acct. #884122107", or "Loan No. 8841 22107".
+-- Single spaces and hyphens between the digits are allowed and are not counted.
+-- A number with letters in it, or with no cue word before it, does not match by
+-- default. cueWords adds to the default cue words (set defaultCueWords = false
+-- to use only your own), and patterns replaces the default pattern. Credit card,
+-- IBAN, and bank routing numbers have their own filters. Set through the existing
+-- OPTIONS passthrough; no grammar change. Added to schema 1.4.0 in place
+-- (additive). Compiles to financial-accounts.json.
+
+POLICY financial_accounts;
+
+REDACT FINANCIAL_ACCOUNT WITH LAST_4
+  OPTIONS (cueWords = ['Escrow'], windowSize = 5);
+
+REDACT CREDIT_CARD, IBAN_CODE WITH LAST_4;

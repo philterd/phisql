@@ -1,0 +1,29 @@
+{
+  "identifiers": {
+    "financialAccount": {
+      "financialAccountFilterStrategies": [
+        {
+          "strategy": "LAST_4"
+        }
+      ],
+      "cueWords": [
+        "Escrow"
+      ],
+      "windowSize": 5
+    },
+    "creditCard": {
+      "creditCardFilterStrategies": [
+        {
+          "strategy": "LAST_4"
+        }
+      ]
+    },
+    "ibanCode": {
+      "ibanCodeFilterStrategies": [
+        {
+          "strategy": "LAST_4"
+        }
+      ]
+    }
+  }
+}

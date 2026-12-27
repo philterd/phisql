@@ -1,0 +1,23 @@
+{
+  "identifiers": {
+    "ssn": {
+      "ssnFilterStrategies": [
+        {
+          "strategy": "REDACT"
+        }
+      ]
+    },
+    "itin": {
+      "itinFilterStrategies": [
+        {
+          "strategy": "REDACT"
+        }
+      ]
+    }
+  },
+  "config": {
+    "ocr": {
+      "textSource": "ocr"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "identifiers": {
+    "financialAccount": {
+      "financialAccountFilterStrategies": [
+        {
+          "strategy": "LAST_4"
+        }
+      ],
+      "cueWords": [
+        "Escrow"
+      ],
+      "defaultCueWords": false
+    }
+  }
+}

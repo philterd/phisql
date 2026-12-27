@@ -199,6 +199,11 @@ public sealed class Compiler
         warnings.AddRange(PassthroughWarnings(document));
         if (HasShiftWithoutOffset(policyJson)) warnings.Add(ShiftWithoutOffsetWarning);
         if (policyJson.ContainsKey("classifiers")) warnings.Add(ClassifierWarning);
+        if (AsString(policyJson["config"]?["ocr"]?["textSource"]) == "ocr") warnings.Add(OcrTextWarning);
+        if (policyJson["identifiers"]?["identifiers"] is JsonArray custom
+            && custom.Any(entry => entry is JsonObject o && o.ContainsKey("cueWords")))
+            warnings.Add(IdentifierCueWordsWarning);
+        warnings.AddRange(ShiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
 
@@ -312,6 +317,12 @@ public sealed class Compiler
                 ApplySettings(csv, ctx.Settings!);
                 ValidateCsv(csv);
             }
+            else if (name == "OCR")
+            {
+                JsonObject ocr = GetOrCreateObject(GetOrCreateObject(policyJson, "config"), "ocr");
+                ApplySettings(ocr, ctx.Settings!);
+                ValidateDocumentSettings("ocr", ocr, OcrSettings);
+            }
             else if (name == "TABULAR SHEET")
             {
                 // Each statement adds a sheet entry. Its rules are checked by
@@ -405,7 +416,7 @@ public sealed class Compiler
     {
         "age", "bankRoutingNumber", "bitcoinAddress", "canadaSin", "city", "county",
         "creditCard", "currency", "date", "deaNumber", "deviceIdentifier", "driversLicense",
-        "ein", "emailAddress", "firstName", "healthPlanMemberId", "hospital", "ibanCode",
+        "ein", "emailAddress", "financialAccount", "firstName", "healthPlanMemberId", "hospital", "ibanCode",
         "ipAddress", "itin", "macAddress", "mbi", "medicalRecordNumber", "npi",
         "passportNumber", "person", "phoneNumber", "phoneNumberExtension", "ssn", "state",
         "streetAddress", "surname", "trackingNumber", "url", "vin", "zipCode",
@@ -534,6 +545,60 @@ public sealed class Compiler
     private static bool IsAbsentOrZero(JsonNode? node) =>
         node is null || (node.GetValueKind() == JsonValueKind.Number
             && double.Parse(node.ToJsonString(), CultureInfo.InvariantCulture) == 0);
+
+    public const string OcrTextWarning = "CONFIGURE OCR has textSource = 'ocr', which no Phileas runtime "
+        + "supports yet (philterd/phileas#679).";
+
+    public const string IdentifierCueWordsWarning = "DEFINE IDENTIFIER has cueWords, which no Phileas runtime "
+        + "supports yet; Phileas may redact every match of the pattern (RFC #90).";
+
+    // The fields that DEFINE IDENTIFIER sets, which OPTIONS cannot (RFC #92).
+    private static readonly string[] IdentifierDefinitionFields =
+        ["classification", "pattern", "groupNumber", "caseSensitive"];
+
+    // Rejects a blank cue word on a custom identifier. An identifier has no default cue words,
+    // so with only blank ones it would never match and its values would be left in the text.
+    private static void ValidateIdentifierCueWords(string classification, JsonNode? cueWords)
+    {
+        // The same characters are whitespace in all three compilers.
+        if (cueWords is JsonArray words
+            && words.Any(word => AsString(word) is { } text
+                && text.All(c => char.IsWhiteSpace(c) || c is >= '\u001c' and <= '\u001f')))
+            throw new CompileException($"Custom identifier '{classification}' has a blank cue word");
+    }
+
+    public const string LiteralShiftKeyWarning = "SHIFT key is written into the policy, so anyone with the "
+        + "policy can compute each subject's date offset; read it from an environment variable with key='env:NAME'.";
+
+    public static string SharedShiftKeyWarning(string key) =>
+        $"SHIFT key {key} is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 "
+        + "token made with it can reveal the date offset of the identifier it replaces.";
+
+    // Warns when a keyed date shift's key can leak: when it is written into the
+    // policy instead of read with env:, or when it is also the HMAC key, since the
+    // offset is computed from the first 8 bytes of the HMAC that HMAC_SHA256 writes
+    // as its token. Each warning is given once. Runs after ValidateShiftKeys.
+    private static List<string> ShiftKeyWarnings(JsonObject policyJson)
+    {
+        var warnings = new List<string>();
+        if (policyJson["identifiers"] is not JsonObject identifiers) return warnings;
+        if (identifiers["date"] is not JsonObject date || date["dateFilterStrategies"] is not JsonArray strategies)
+            return warnings;
+        string? hmacKey = policyJson["hmac"] is JsonObject hmac ? AsString(hmac["key"]) : null;
+        foreach (JsonNode? node in strategies)
+        {
+            if (node is not JsonObject strategy || strategy["shiftKey"] is not JsonObject shiftKey) continue;
+            string key = AsString(shiftKey["key"]) ?? "";
+            var found = new List<string>();
+            if (!key.StartsWith("env:", StringComparison.Ordinal)) found.Add(LiteralShiftKeyWarning);
+            if (key == hmacKey) found.Add(SharedShiftKeyWarning(key));
+            foreach (string warning in found)
+            {
+                if (!warnings.Contains(warning)) warnings.Add(warning);
+            }
+        }
+        return warnings;
+    }
 
     // Checks the tabular sheets here rather than leaving it to schema validation,
     // so a mistake in a column rule fails at compile time instead of leaving a
@@ -696,7 +761,7 @@ public sealed class Compiler
         }
     }
 
-    // config.word and config.excel settings and their allowed values; an empty
+    // config.word, config.excel, and config.ocr settings and their allowed values; an empty
     // array marks a boolean setting.
     private static readonly Dictionary<string, string[]> WordSettings = new()
     {
@@ -720,7 +785,12 @@ public sealed class Compiler
         ["removeDocumentProperties"] = Array.Empty<string>(),
     };
 
-    // Checks config.word or config.excel, as ValidateEmail does for email.
+    private static readonly Dictionary<string, string[]> OcrSettings = new()
+    {
+        ["textSource"] = new[] { "digital", "ocr" },
+    };
+
+    // Checks config.word, config.excel, or config.ocr, as ValidateEmail does for email.
     private static void ValidateDocumentSettings(
         string block, JsonObject settings, Dictionary<string, string[]> allowed)
     {
@@ -854,7 +924,10 @@ public sealed class Compiler
                 AppendStrategy(identifiers, entity, (JsonObject)strategyJson.DeepClone());
             JsonObject filter = ResolveFilterNode(identifiers, entity);
             if (ctx.Options is not null)
+            {
+                if (entity is CustomIdentifier) RejectIdentifierDefinitionOptions(ctx.Options);
                 ApplyOptions(filter, ctx.Options);
+            }
         }
     }
 
@@ -867,7 +940,10 @@ public sealed class Compiler
             JsonObject strategyJson = BuildStrategyObject(assignment.Strategy);
             AppendStrategy(identifiers, assignment.Entity, strategyJson);
             if (assignment.Options is not null)
+            {
+                if (assignment.Entity is CustomIdentifier) RejectIdentifierDefinitionOptions(assignment.Options);
                 ApplyOptions(ResolveFilterNode(identifiers, assignment.Entity), assignment.Options);
+            }
         }
     }
 
@@ -934,6 +1010,8 @@ public sealed class Compiler
     {
         string classification = Unquote(ctx.ClassificationRaw);
         string pattern = Unquote(ctx.PatternRaw);
+        RejectIdentifierDefinitionOptions(ctx.Options);
+        long group = GroupNumber(ctx);
 
         JsonObject strategyJson = BuildStrategyObject(ctx.Strategy);
         if (ctx.Predicate is not null) strategyJson["condition"] = CompilePredicate(ctx.Predicate, ["custom identifiers"]);
@@ -945,16 +1023,90 @@ public sealed class Compiler
             entry = new JsonObject { ["classification"] = classification };
             identifierList.Add(entry);
         }
+        else if (entry.ContainsKey("pattern"))
+        {
+            CheckSameIdentifierDefinition(entry, classification, pattern, group, ctx);
+        }
         entry["pattern"] = pattern;
         if (ctx.GroupNumber is not null)
-            entry["groupNumber"] = long.Parse(ctx.GroupNumber, CultureInfo.InvariantCulture);
+            entry["groupNumber"] = group;
         if (ctx.Sensitivity is not null)
             entry["caseSensitive"] = ctx.Sensitivity == "SENSITIVE";
 
         JsonArray strategies = GetOrCreateArray(entry, "identifierFilterStrategies");
         strategies.Add(strategyJson);
         ApplyOptions(entry, ctx.Options);
+        ValidateIdentifierCueWords(classification, entry["cueWords"]);
     }
+
+    /// <summary>
+    /// Rejects an OPTIONS key that would change what a custom identifier matches or
+    /// its classification (RFC #92). It would replace the DEFINE IDENTIFIER's own
+    /// value without any warning. Only the keys of the OPTIONS clause itself count,
+    /// not keys in a nested value such as ignoredPatterns.
+    /// </summary>
+    private static void RejectIdentifierDefinitionOptions(List<Setting>? options)
+    {
+        foreach (Setting setting in options ?? [])
+        {
+            string key = SettingKeyText(setting.Key);
+            if (IdentifierDefinitionFields.Contains(key))
+                throw new CompileException(
+                    $"OPTIONS cannot set '{key}' on a custom identifier. "
+                    + "Set it in DEFINE IDENTIFIER: the classification, MATCHING, GROUP, and CASE.");
+        }
+    }
+
+    /// <summary>
+    /// Reads a number that must be whole, or throws a compile error. It must fit in
+    /// 32 bits, as the Java and .NET Phileas runtimes read it into an int.
+    /// </summary>
+    private static long WholeNumber(string name, string text)
+    {
+        if (!text.TrimStart('-').All(char.IsAsciiDigit))
+            throw new CompileException($"{name} must be a whole number; got {text}");
+        if (!int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int value))
+            throw new CompileException($"{name} is out of range; got {text}");
+        return value;
+    }
+
+    /// <summary>The GROUP of a DEFINE IDENTIFIER, or the schema default of 0 when left out.</summary>
+    private static long GroupNumber(DefineIdentifierStmt ctx)
+    {
+        if (ctx.GroupNumber is null) return 0;
+        long group = WholeNumber("GROUP", ctx.GroupNumber);
+        if (group < 0) throw new CompileException($"GROUP must be 0 or more; got {ctx.GroupNumber}");
+        return group;
+    }
+
+    /// <summary>
+    /// A classification has one pattern (RFC #92). A later DEFINE IDENTIFIER for
+    /// a classification that already has one must repeat its pattern, GROUP, and
+    /// CASE; otherwise it would replace the earlier pattern, and the values only
+    /// that pattern matches would no longer be redacted. A left-out GROUP or CASE
+    /// counts as its schema default (0 and sensitive).
+    /// </summary>
+    private static void CheckSameIdentifierDefinition(
+        JsonObject entry, string classification, string pattern, long group, DefineIdentifierStmt ctx)
+    {
+        string caseSensitive = ctx.Sensitivity is null || ctx.Sensitivity == "SENSITIVE" ? "true" : "false";
+
+        string? differs = null;
+        if (!(entry["pattern"] is JsonValue p && p.TryGetValue(out string? existing) && existing == pattern))
+            differs = "pattern";
+        else if (JsonText(entry["groupNumber"], "0") != group.ToString(CultureInfo.InvariantCulture))
+            differs = "GROUP";
+        else if (JsonText(entry["caseSensitive"], "true") != caseSensitive)
+            differs = "CASE";
+
+        if (differs is not null)
+            throw new CompileException(
+                $"Custom identifier '{classification}' is already defined with a different {differs}. "
+                + "A classification has one pattern: combine the patterns into one, or use a different classification.");
+    }
+
+    private static string JsonText(JsonNode? node, string whenMissing) =>
+        node is null ? whenMissing : node.ToJsonString();
 
     // --- DEFINE DICTIONARY ---------------------------------------------------
 
@@ -1251,7 +1403,7 @@ public sealed class Compiler
                 target[field] = ParseStringLiteral(text);
                 break;
             case "integer":
-                target[field] = long.Parse(text, CultureInfo.InvariantCulture);
+                target[field] = WholeNumber($"Argument '{arg.Name}'", text);
                 break;
             case "boolean":
                 target[field] = string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);
@@ -1575,7 +1727,7 @@ public sealed class Compiler
     private static JsonNode NumberNode(string text) =>
         text.Contains('.')
             ? JsonValue.Create(double.Parse(text, CultureInfo.InvariantCulture))
-            : JsonValue.Create(long.Parse(text, CultureInfo.InvariantCulture));
+            : JsonValue.Create(WholeNumber("Setting value", text));
 
     private static string SettingKeyText(SettingKey key) =>
         key.Kind == SettingKeyKind.Id ? key.Text : Unquote(key.Text);

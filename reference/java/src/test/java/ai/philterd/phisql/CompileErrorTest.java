@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -238,6 +239,63 @@ class CompileErrorTest {
     }
 
     @Test
+    void warnsAboutIdentifierCueWords() {
+        String define = "DEFINE IDENTIFIER 'a' MATCHING '[0-9]+' WITH REDACT";
+        CompileResult result = new Compiler().compile(define + " OPTIONS (cueWords = ['Box 1', '#']);\n"
+                + define.replace("'a'", "'b'") + " OPTIONS (cueWords = ['Box 2']);");
+        assertTrue(result.warnings().equals(java.util.List.of(Compiler.IDENTIFIER_CUE_WORDS_WARNING)),
+                result.warnings().toString());
+        assertTrue(new Compiler().compile(define + ";").warnings().isEmpty());
+    }
+
+    @Test
+    void rejectsBlankIdentifierCueWord() {
+        for (String cueWord : new String[]{"", " ", "\t", "\u00a0", "\u0085", "\u001c"}) {
+            Compiler.CompileException ex = assertThrows(
+                    Compiler.CompileException.class,
+                    () -> new Compiler().compile("DEFINE IDENTIFIER 'a' MATCHING '[0-9]+' WITH REDACT"
+                            + " OPTIONS (cueWords = ['Box 1', '" + cueWord + "']);"));
+            assertTrue(ex.getMessage().contains("Custom identifier 'a' has a blank cue word"), ex.getMessage());
+        }
+    }
+
+    @Test
+    void compilesOcrConfig() {
+        CompileResult ocr = new Compiler().compile("REDACT SSN WITH MASK;\nCONFIGURE ocr (textSource = 'ocr');");
+        assertTrue(json(ocr).path("config").path("ocr").path("textSource").asString().equals("ocr"),
+                "CONFIGURE OCR should write config.ocr: " + json(ocr));
+        assertTrue(ocr.warnings().contains(Compiler.OCR_TEXT_WARNING), ocr.warnings().toString());
+
+        CompileResult digital = new Compiler().compile(
+                "REDACT SSN WITH MASK;\nCONFIGURE OCR (textSource = 'digital');");
+        assertTrue(json(digital).path("config").path("ocr").path("textSource").asString().equals("digital"),
+                "CONFIGURE OCR should write config.ocr: " + json(digital));
+        assertTrue(digital.warnings().isEmpty(), digital.warnings().toString());
+    }
+
+    @Test
+    void ocrIsNotReserved() {
+        JsonNode policy = json(new Compiler().compile("POLICY ocr;\nREDACT SSN WITH MASK;"));
+        assertTrue(policy.path("identifiers").has("ssn"), "POLICY ocr should compile: " + policy);
+    }
+
+    @Test
+    void rejectsInvalidOcrConfig() {
+        String[][] cases = {
+                {"source = 'ocr'", "Unknown ocr setting: source"},
+                {"textSource = 'auto'", "ocr setting textSource must be one of digital, ocr"},
+                {"textSource = 'OCR'", "ocr setting textSource must be one of digital, ocr"},
+                {"textSource = TRUE", "ocr setting textSource must be one of digital, ocr"},
+        };
+        for (String[] c : cases) {
+            Compiler.CompileException ex = assertThrows(
+                    Compiler.CompileException.class,
+                    () -> new Compiler().compile("REDACT SSN WITH MASK;\nCONFIGURE OCR (" + c[0] + ");"));
+            assertTrue(ex.getMessage().contains(c[1]), "Expected '" + c[1] + "': " + ex.getMessage());
+        }
+    }
+
+    @Test
     void compilesLeftoverCheck() {
         JsonNode review = json(new Compiler().compile(
                 "REDACT SSN WITH MASK;\nCONFIGURE REVIEW (samplingRate = 0.1,"
@@ -372,6 +430,130 @@ class CompileErrorTest {
                     () -> new Compiler().compile("REDACT EMAIL_ADDRESS WITH REDACT;\n" + c[0]),
                     c[0]);
             assertTrue(ex.getMessage().contains(c[1]), "Expected '" + c[1] + "': " + ex.getMessage());
+        }
+    }
+
+    @Test
+    void rejectsSecondDefinitionOfCustomIdentifier() {
+        // RFC #92: a classification has one pattern. A second DEFINE IDENTIFIER
+        // with another pattern, GROUP, or CASE used to replace the first pattern.
+        String first = "DEFINE IDENTIFIER 'mrn' MATCHING '\\b[0-9]{6}\\b' WITH REDACT;\n";
+        String[][] cases = {
+                {"DEFINE IDENTIFIER 'mrn' MATCHING '\\b[A-Z]{2}[0-9]{6}\\b' WITH REDACT;", "pattern"},
+                {"DEFINE IDENTIFIER 'mrn' MATCHING '\\b[0-9]{6}\\b' GROUP 1 WITH REDACT;", "GROUP"},
+                {"DEFINE IDENTIFIER 'mrn' MATCHING '\\b[0-9]{6}\\b' CASE INSENSITIVE WITH REDACT;", "CASE"},
+        };
+        for (String[] c : cases) {
+            Compiler.CompileException ex = assertThrows(
+                    Compiler.CompileException.class,
+                    () -> new Compiler().compile(first + c[0]),
+                    c[0]);
+            assertTrue(ex.getMessage().contains("Custom identifier 'mrn' is already defined with a different " + c[1]),
+                    ex.getMessage());
+        }
+        assertThrows(Compiler.CompileException.class, () -> new Compiler().compile(
+                "DEFINE IDENTIFIER 'account' MATCHING '\\b[0-9]{16}\\b' WITH REDACT OPTIONS (validator = 'luhn');\n"
+                        + "DEFINE IDENTIFIER 'account' MATCHING '\\b[0-9]{4}-[0-9]{6}\\b' WITH REDACT;"));
+    }
+
+    @Test
+    void rejectsANumberThatMustBeWhole() {
+        String[][] cases = {
+                {"DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 1.0 WITH MASK;",
+                        "GROUP must be a whole number; got 1.0"},
+                {"DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP -1 WITH MASK;",
+                        "GROUP must be 0 or more; got -1"},
+                {"DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 99999999999999999999 WITH MASK;",
+                        "GROUP is out of range; got 99999999999999999999"},
+                {"REDACT DATE WITH SHIFT(days = 1.5);",
+                        "Argument 'days' must be a whole number; got 1.5"},
+                {"REDACT DATE WITH SHIFT(days = 'ten');",
+                        "Argument 'days' must be a whole number; got 'ten'"},
+                {"REDACT DATE WITH SHIFT(days = TRUE);",
+                        "Argument 'days' must be a whole number; got TRUE"},
+                {"REDACT DATE WITH SHIFT(days = -99999999999999999999);",
+                        "Argument 'days' is out of range; got -99999999999999999999"},
+        };
+        for (String[] c : cases) {
+            Compiler.CompileException ex = assertThrows(
+                    Compiler.CompileException.class, () -> new Compiler().compile(c[0]), c[0]);
+            assertTrue(ex.getMessage().contains(c[1]), ex.getMessage());
+        }
+    }
+
+    @Test
+    void acceptsNegativeAndLargeWholeNumbers() {
+        for (int days : new int[] {-30, Integer.MAX_VALUE}) {
+            JsonNode policy = json(new Compiler().compile("REDACT DATE WITH SHIFT(days = " + days + ");"));
+            assertEquals(days, policy.path("identifiers").path("date").path("dateFilterStrategies")
+                    .path(0).path("shiftDays").asInt());
+        }
+        JsonNode policy = json(new Compiler().compile(
+                "DEFINE IDENTIFIER 'm' MATCHING 'M-([0-9]+)' GROUP 2147483647 WITH MASK;"));
+        assertEquals(Integer.MAX_VALUE, policy.path("identifiers").path("identifiers").path(0).path("groupNumber").asInt());
+    }
+
+    @Test
+    void aWholeNumberInASettingMustFitIn32Bits() {
+        String[] statements = {
+                "REDACT SSN WITH MASK OPTIONS (windowSize = %s);",
+                "CONFIGURE SPLITTING (threshold = %s);",
+                "CONFIGURE GRAPHICAL BOX (x = %s, y = 1, w = 1, h = 1);",
+                "REDACT SSN WITH MASK(anonymizationCandidates = [%s]);",
+        };
+        for (String statement : statements) {
+            for (String number : new String[] {"2147483647", "-2147483648"}) {
+                String policy = json(new Compiler().compile(String.format(statement, number))).toString();
+                assertTrue(policy.contains(number), policy);
+            }
+            Compiler.CompileException ex = assertThrows(Compiler.CompileException.class,
+                    () -> new Compiler().compile(String.format(statement, "2147483648")), statement);
+            assertTrue(ex.getMessage().contains("Setting value is out of range; got 2147483648"),
+                    ex.getMessage());
+        }
+    }
+
+    @Test
+    void rejectsOptionsThatChangeAnIdentifierDefinition() {
+        String[][] options = {
+                {"classification = 'other'", "classification"},
+                {"'pattern' = '[A-Z]{6}'", "pattern"},
+                {"groupNumber = 1", "groupNumber"},
+                {"caseSensitive = FALSE", "caseSensitive"},
+        };
+        String[] statements = {
+                "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH REDACT OPTIONS (%s);",
+                "REDACT IDENTIFIER('mrn') WITH REDACT OPTIONS (%s);",
+                "REDACT SSN, IDENTIFIER('mrn') OPTIONS (validator = 'luhn', %s);",
+                "DEIDENTIFY IDENTIFIER('mrn') AS REDACT OPTIONS (%s);",
+        };
+        for (String statement : statements) {
+            for (String[] option : options) {
+                String script = String.format(statement, option[0]);
+                Compiler.CompileException ex = assertThrows(
+                        Compiler.CompileException.class, () -> new Compiler().compile(script), script);
+                assertTrue(ex.getMessage().contains("OPTIONS cannot set '" + option[1] + "' on a custom identifier"),
+                        ex.getMessage());
+            }
+        }
+    }
+
+    @Test
+    void acceptsRepeatedDefinitionOfCustomIdentifier() {
+        String[] scripts = {
+                "DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH MASK;\n"
+                        + "DEFINE IDENTIFIER 'mrn' MATCHING 'MRN-([0-9]+)' GROUP 1 CASE INSENSITIVE WITH LAST_4;",
+                // A left-out GROUP or CASE is the same as its default.
+                "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH MASK;\n"
+                        + "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' GROUP 0 CASE SENSITIVE WITH LAST_4;",
+                // A reference before the DEFINE has no pattern yet; the DEFINE fills it in.
+                "REDACT IDENTIFIER('mrn') WITH MASK;\n"
+                        + "DEFINE IDENTIFIER 'mrn' MATCHING '[0-9]{6}' WITH LAST_4;",
+        };
+        for (String script : scripts) {
+            JsonNode identifiers = json(new Compiler().compile(script)).path("identifiers").path("identifiers");
+            assertEquals(1, identifiers.size(), script + " -> " + identifiers);
+            assertEquals(2, identifiers.path(0).path("identifierFilterStrategies").size(), script + " -> " + identifiers);
         }
     }
 }

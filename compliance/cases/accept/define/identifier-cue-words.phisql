@@ -1,0 +1,1 @@
+DEFINE IDENTIFIER 'w2-control-number' MATCHING '[0-9A-Z-]{4,}' WITH REDACT OPTIONS (cueWords = ['Control number'], windowSize = 7);

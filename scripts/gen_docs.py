@@ -262,8 +262,8 @@ def page_verbs(rules: dict[str, str], examples: list[dict]) -> str:
         ("configure", "CONFIGURE", ["configure stmt"],
          "Sets document-wide configuration: encryption keys (read from "
          "environment variables), and splitting, PDF, post-filter, analysis, "
-         "review sampling, email, Word, Excel, CSV, graphical-redaction, and "
-         "tabular column settings."),
+         "review sampling, email, Word, Excel, CSV, OCR text, "
+         "graphical-redaction, and tabular column settings."),
         ("redact", "REDACT", ["redact stmt"],
          "Applies a strategy to one or more entity types, optionally gated by "
          "a `WHERE` predicate and tuned with per-filter `OPTIONS`. Without "
@@ -278,7 +278,14 @@ def page_verbs(rules: dict[str, str], examples: list[dict]) -> str:
          "expression, either policy-wide or scoped to specific entities."),
         ("define-identifier", "DEFINE IDENTIFIER", ["define identifier stmt"],
          "Defines a custom identifier from a regular expression and redacts "
-         "what it matches."),
+         "what it matches. `GROUP` is a whole number, 0 or more, "
+         "that fits in 32 bits. A "
+         "classification has one pattern: a second "
+         "`DEFINE IDENTIFIER` for it with a different pattern, `GROUP`, or "
+         "`CASE` is a compile error, and repeating the same definition adds "
+         "its strategy. `OPTIONS` cannot set `classification`, `pattern`, "
+         "`groupNumber`, or `caseSensitive`, here or on an "
+         "`IDENTIFIER('...')` reference: use the clauses of this statement."),
         ("define-dictionary", "DEFINE DICTIONARY", ["define dictionary stmt"],
          "Defines a custom dictionary of terms, optionally fuzzy-matched, and "
          "redacts them."),
@@ -350,7 +357,10 @@ def page_clauses(rules: dict[str, str]) -> str:
                      "setting key", "setting value", "object value",
                      "array value"],
          "Sets arbitrary leaf properties on the filter a statement compiles "
-         "to, including nested objects and arrays."),
+         "to, including nested objects and arrays. A whole number must fit in "
+         "32 bits. On a custom identifier it "
+         "cannot set `classification`, `pattern`, `groupNumber`, or "
+         "`caseSensitive`, which `DEFINE IDENTIFIER` sets."),
         ("IN", ["in clause"],
          "Names the discovery source URI. See [Sources](sources.md) for the "
          "recognized URI schemes."),
@@ -431,6 +441,20 @@ def page_entity_types(cat: dict) -> str:
             f"| `{e['name']}` | {md_escape(e.get('description', ''))} | "
             f"`{e['phileas_field']}` |\n"
         )
+    with_cues = [e for e in cat["entities"] if e.get("default_cue_words")]
+    if with_cues:
+        out += (
+            "\n## Default cue words\n\n"
+            "Some types are detected by a cue word that comes before the value. This table "
+            "has the types whose default cue words are in the catalog. The default cue "
+            "words of `DEVICE_IDENTIFIER`, `HEALTH_PLAN_MEMBER_ID`, and "
+            "`MEDICAL_RECORD_NUMBER` are in the release notes. A policy adds its own with "
+            "`cueWords`, and turns the defaults off with `defaultCueWords = false`.\n\n"
+            "| Entity type | Default cue words |\n|---|---|\n"
+        )
+        for e in with_cues:
+            words = ", ".join(f"`{w}`" for w in e["default_cue_words"])
+            out += f"| `{e['name']}` | {words} |\n"
     ci = cat.get("custom_identifier")
     if ci:
         out += (
@@ -548,8 +572,9 @@ def page_cue_words(cat: dict) -> str:
         "page lists every default cue word and how it is matched. The defaults "
         "are in English.\n\n"
         "!!! note\n\n"
-        "    No Phileas runtime supports the address classes or `classCues` yet "
-        "([phileas#395](https://github.com/philterd/phileas/issues/395)).\n\n"
+        "    The address classes and `classCues` need Phileas Java 4.7.0 or later "
+        "([phileas#395](https://github.com/philterd/phileas/issues/395)). The Python "
+        "and .NET runtimes do not support them yet.\n\n"
         "Cue words are a heuristic. A value with no cue near it, or with a "
         "misleading one, is put in the wrong class, so check the results on your "
         "own documents.\n\n"
