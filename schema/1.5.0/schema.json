@@ -2129,6 +2129,13 @@
             "$ref": "#/$defs/baseFilterStrategy"
           }
         },
+        "terms": {
+          "description": "Terms to detect in place of the bundled word list. When at least one is given, only these terms are matched, wherever they appear, as whole words, ignoring case unless fuzzy and capitalized are both true. An empty list is the same as leaving this out: the bundled list is used. Terms are plain text, not regular expressions, and the words of a multi-word term may be separated by any whitespace. fuzzy, sensitivity, and capitalized apply to these terms as they do to the bundled list.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "fuzzy": {
           "description": "Enable fuzzy matching for approximate matches.",
           "type": "boolean",
@@ -2166,6 +2173,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "terms": {
+          "description": "Terms to detect in place of the bundled word list. When at least one is given, only these terms are matched, wherever they appear, as whole words, ignoring case unless fuzzy and capitalized are both true. An empty list is the same as leaving this out: the bundled list is used. Terms are plain text, not regular expressions, and the words of a multi-word term may be separated by any whitespace. fuzzy, sensitivity, and capitalized apply to these terms as they do to the bundled list.",
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         },
         "fuzzy": {
@@ -2532,6 +2546,13 @@
             "$ref": "#/$defs/baseFilterStrategy"
           }
         },
+        "terms": {
+          "description": "Terms to detect in place of the bundled word list. When at least one is given, only these terms are matched, wherever they appear, as whole words, ignoring case unless fuzzy and capitalized are both true. An empty list is the same as leaving this out: the bundled list is used. Terms are plain text, not regular expressions, and the words of a multi-word term may be separated by any whitespace. fuzzy, sensitivity, and capitalized apply to these terms as they do to the bundled list.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "fuzzy": {
           "description": "Enable fuzzy matching for approximate matches.",
           "type": "boolean",
@@ -2597,6 +2618,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "terms": {
+          "description": "Terms to detect in place of the bundled word list. When at least one is given, only these terms are matched, wherever they appear, as whole words, ignoring case unless fuzzy and capitalized are both true. An empty list is the same as leaving this out: the bundled list is used. Terms are plain text, not regular expressions, and the words of a multi-word term may be separated by any whitespace. fuzzy, sensitivity, and capitalized apply to these terms as they do to the bundled list.",
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         },
         "fuzzy": {
@@ -3127,6 +3155,13 @@
             "$ref": "#/$defs/baseFilterStrategy"
           }
         },
+        "terms": {
+          "description": "Terms to detect in place of the bundled word list. When at least one is given, only these terms are matched, wherever they appear, as whole words, ignoring case unless fuzzy and capitalized are both true. An empty list is the same as leaving this out: the bundled list is used. Terms are plain text, not regular expressions, and the words of a multi-word term may be separated by any whitespace. fuzzy, sensitivity, and capitalized apply to these terms as they do to the bundled list.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "fuzzy": {
           "description": "Enable fuzzy matching for approximate matches.",
           "type": "boolean",
@@ -3206,6 +3241,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/baseFilterStrategy"
+          }
+        },
+        "terms": {
+          "description": "Terms to detect in place of the bundled word list. When at least one is given, only these terms are matched, wherever they appear, as whole words, ignoring case unless fuzzy and capitalized are both true. An empty list is the same as leaving this out: the bundled list is used. Terms are plain text, not regular expressions, and the words of a multi-word term may be separated by any whitespace. fuzzy, sensitivity, and capitalized apply to these terms as they do to the bundled list.",
+          "type": "array",
+          "items": {
+            "type": "string"
           }
         },
         "fuzzy": {

@@ -232,6 +232,13 @@ public final class Compiler {
                 break;
             }
         }
+        for (String field : DICTIONARY_FIELDS) {
+            JsonNode terms = policyJson.path("identifiers").path(field).path("terms");
+            if (terms.isArray() && !terms.isEmpty()) {
+                warnings.add(DICTIONARY_TERMS_WARNING);
+                break;
+            }
+        }
         warnings.addAll(shiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
@@ -662,6 +669,14 @@ public final class Compiler {
     static final String IDENTIFIER_CUE_WORDS_WARNING = "DEFINE IDENTIFIER has cueWords, which only Phileas Java 4.7.0 "
             + "and later supports; the Python and .NET Phileas runtimes do not support them yet "
             + "and may redact every match of the pattern.";
+
+    static final String DICTIONARY_TERMS_WARNING = "OPTIONS sets terms on a filter that has its own word list, which only "
+            + "Phileas Java 4.4.0 and later supports; the Python and .NET Phileas runtimes do not support it yet "
+            + "and may leave the terms in the text.";
+
+    /** The filters with a bundled word list, which terms replaces (RFC #65). An empty list has no effect. */
+    private static final List<String> DICTIONARY_FIELDS =
+            List.of("city", "county", "state", "hospital", "firstName", "surname");
 
     /** The fields that DEFINE IDENTIFIER sets, which OPTIONS cannot (RFC #92). */
     private static final Set<String> IDENTIFIER_DEFINITION_FIELDS =

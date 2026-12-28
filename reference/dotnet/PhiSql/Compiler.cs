@@ -223,6 +223,8 @@ public sealed class Compiler
         if (policyJson["identifiers"]?["identifiers"] is JsonArray custom
             && custom.Any(entry => entry is JsonObject o && o.ContainsKey("cueWords")))
             warnings.Add(IdentifierCueWordsWarning);
+        if (DictionaryFields.Any(f => (policyJson["identifiers"]?[f] as JsonObject)?["terms"] is JsonArray { Count: > 0 }))
+            warnings.Add(DictionaryTermsWarning);
         warnings.AddRange(ShiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
     }
@@ -616,6 +618,14 @@ public sealed class Compiler
     public const string IdentifierCueWordsWarning = "DEFINE IDENTIFIER has cueWords, which only Phileas Java 4.7.0 "
         + "and later supports; the Python and .NET Phileas runtimes do not support them yet "
         + "and may redact every match of the pattern.";
+
+    public const string DictionaryTermsWarning = "OPTIONS sets terms on a filter that has its own word list, which only "
+        + "Phileas Java 4.4.0 and later supports; the Python and .NET Phileas runtimes do not support it yet "
+        + "and may leave the terms in the text.";
+
+    // The filters with a bundled word list, which terms replaces (RFC #65). An empty list has no effect.
+    private static readonly string[] DictionaryFields =
+        ["city", "county", "state", "hospital", "firstName", "surname"];
 
     // The fields that DEFINE IDENTIFIER sets, which OPTIONS cannot (RFC #92).
     private static readonly string[] IdentifierDefinitionFields =

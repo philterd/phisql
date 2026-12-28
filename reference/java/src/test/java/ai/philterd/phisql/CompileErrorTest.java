@@ -249,6 +249,17 @@ class CompileErrorTest {
     }
 
     @Test
+    void warnsAboutDictionaryFilterTerms() {
+        for (String entity : new String[]{"CITY", "COUNTY", "STATE", "HOSPITAL", "FIRST_NAME", "SURNAME", "CITY, SURNAME"}) {
+            String source = "REDACT " + entity + " WITH REDACT OPTIONS ('terms' = %s);";
+            assertTrue(new Compiler().compile(source.formatted("['Quorlan', 'Vexbridge North']")).warnings()
+                    .equals(java.util.List.of(Compiler.DICTIONARY_TERMS_WARNING)), entity);
+            assertTrue(new Compiler().compile(source.formatted("[]")).warnings().isEmpty(), entity);
+        }
+        assertTrue(new Compiler().compile("DEFINE DICTIONARY 'a' TERMS ('Quorlan') WITH REDACT;").warnings().isEmpty());
+    }
+
+    @Test
     void rejectsBlankIdentifierCueWord() {
         for (String cueWord : new String[]{"", " ", "\t", "\u00a0", "\u0085", "\u001c"}) {
             Compiler.CompileException ex = assertThrows(

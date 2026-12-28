@@ -205,6 +205,23 @@ public class CompileErrorTests
     }
 
     [Theory]
+    [InlineData("CITY")]
+    [InlineData("COUNTY")]
+    [InlineData("STATE")]
+    [InlineData("HOSPITAL")]
+    [InlineData("FIRST_NAME")]
+    [InlineData("SURNAME")]
+    [InlineData("CITY, SURNAME")]
+    public void WarnsAboutDictionaryFilterTerms(string entity)
+    {
+        string source = $"REDACT {entity} WITH REDACT OPTIONS ('terms' = ";
+        Assert.Equal(new[] { Compiler.DictionaryTermsWarning },
+            new Compiler().Compile(source + "['Quorlan', 'Vexbridge North']);").Warnings);
+        Assert.Empty(new Compiler().Compile(source + "[]);").Warnings);
+        Assert.Empty(new Compiler().Compile("DEFINE DICTIONARY 'a' TERMS ('Quorlan') WITH REDACT;").Warnings);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData(" ")]
     [InlineData("\t")]

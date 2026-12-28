@@ -19,7 +19,7 @@ CompileException with a useful message.
 import pytest
 
 from phisql import CompileException, Compiler
-from phisql.compiler import IDENTIFIER_CUE_WORDS_WARNING, OCR_TEXT_WARNING
+from phisql.compiler import DICTIONARY_TERMS_WARNING, IDENTIFIER_CUE_WORDS_WARNING, OCR_TEXT_WARNING
 
 
 def test_rejects_unknown_entity_type():
@@ -208,6 +208,19 @@ def test_warns_about_identifier_cue_words():
     )
     assert result.warnings() == [IDENTIFIER_CUE_WORDS_WARNING]
     assert Compiler().compile(define.format("a") + ";").warnings() == []
+
+
+@pytest.mark.parametrize("entity", ["CITY", "COUNTY", "STATE", "HOSPITAL", "FIRST_NAME", "SURNAME"])
+def test_warns_about_dictionary_filter_terms(entity):
+    source = f"REDACT {entity} WITH REDACT OPTIONS ('terms' = %s);"
+    assert Compiler().compile(source % "['Quorlan', 'Vexbridge North']").warnings() == [DICTIONARY_TERMS_WARNING]
+    assert Compiler().compile(source % "[]").warnings() == []
+
+
+def test_warns_once_about_dictionary_filter_terms():
+    result = Compiler().compile("REDACT CITY, SURNAME WITH REDACT OPTIONS ('terms' = ['Quorlan']);")
+    assert result.warnings() == [DICTIONARY_TERMS_WARNING]
+    assert Compiler().compile("DEFINE DICTIONARY 'a' TERMS ('Quorlan') WITH REDACT;").warnings() == []
 
 
 @pytest.mark.parametrize("cue_word", ["", " ", "\t", "\u00a0", "\u0085", "\u001c"])

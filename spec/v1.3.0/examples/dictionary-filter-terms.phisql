@@ -1,0 +1,11 @@
+-- Your own word list on a filter that has one. The CITY, COUNTY, STATE, HOSPITAL,
+-- FIRST_NAME, and SURNAME filters each match a word list bundled with Phileas.
+-- 'terms' replaces that list, so here only these three hospitals are detected, and
+-- the matches keep the hospital type. TERMS is a keyword, so the name is quoted.
+-- Only Phileas Java 4.4.0 and later supports it. Set through the existing OPTIONS
+-- passthrough; no grammar change. Compiles to dictionary-filter-terms.json.
+
+POLICY dictionary_filter_terms;
+
+REDACT HOSPITAL WITH REDACT
+  OPTIONS ('terms' = ['Kelbourne Regional Medical Center', 'Vexbridge Clinic', 'St. Orlan']);

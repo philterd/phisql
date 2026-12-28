@@ -1,0 +1,16 @@
+{
+  "identifiers": {
+    "hospital": {
+      "hospitalFilterStrategies": [
+        {
+          "strategy": "REDACT"
+        }
+      ],
+      "terms": [
+        "Kelbourne Regional Medical Center",
+        "Vexbridge Clinic",
+        "St. Orlan"
+      ]
+    }
+  }
+}

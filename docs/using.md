@@ -120,6 +120,28 @@ ignoring case, and are not redacted. A blank cue word is a compile error.
 Only Phileas Java 4.7.0 and later supports `cueWords` on a custom identifier, so the compilers
 warn when one has them. Another runtime may redact every match of the pattern.
 
+## Using your own word list
+
+The `CITY`, `COUNTY`, `STATE`, `HOSPITAL`, `FIRST_NAME`, and `SURNAME` filters match a word list
+that comes with Phileas. `terms` replaces it with your own:
+
+```sql
+REDACT HOSPITAL WITH REDACT
+  OPTIONS ('terms' = ['Kelbourne Regional Medical Center', 'Vexbridge Clinic']);
+```
+
+Only these terms are then matched, so a hospital in the bundled list that is not one of them is
+left in the text. Terms are plain text, not regular expressions, and are matched as whole words,
+ignoring case. Words are separated by whitespace, and punctuation around them is ignored, so
+`Vexbridge Clinic,` is matched but `Vexbridge Clinic's` is not; add that form as a term if you
+need it. An empty list has no effect: the bundled list is used. `TERMS` is a keyword, so
+the name must be in quotes.
+
+To match your terms as well as the bundled list, put them in a `DEFINE DICTIONARY` instead.
+
+Only Phileas Java 4.4.0 and later supports `terms` on these filters, so the compilers warn when one
+has them. Another runtime may leave your terms in the text.
+
 ## Text that came from OCR
 
 OCR often reads every digit of a number written one digit to a box, but puts a space in only
