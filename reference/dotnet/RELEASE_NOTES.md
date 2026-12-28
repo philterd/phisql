@@ -33,6 +33,7 @@ No compiled output changes for a script that still compiles, except a `fallbackS
 - **`FINANCIAL_ACCOUNT` entity type** ([#55](https://github.com/philterd/phisql/issues/55)). Compiles to `financialAccount`, with `cueWords`, `defaultCueWords`, and `patterns` set through `OPTIONS`. A `redact` column rule's `filterType` also takes `financialAccount`. The bundled schema `1.4.0` gains the filter.
 - **`CONFIGURE OCR (textSource = ...)`** ([#123](https://github.com/philterd/phisql/issues/123)). Compiles to `config.ocr.textSource`, `'digital'` or `'ocr'`. An unknown setting and any other value are compile errors. `'ocr'` adds a compile warning, because only Phileas Java 4.7.0 and later supports it. `OCR` is matched as an identifier, so it is not a reserved keyword. The bundled schema `1.4.0` gains `config.ocr`.
 - **`cueWords` on `DEFINE IDENTIFIER`** ([#90](https://github.com/philterd/phisql/issues/90)). Compiling rejects a blank cue word, and warns when an identifier has `cueWords`, because only Phileas Java 4.7.0 and later supports them. The bundled schema `1.4.0` gains `cueWords` on `filterIdentifier`.
+- **Warning for `terms` on a filter with a bundled word list** ([#65](https://github.com/philterd/phisql/issues/65)). `OPTIONS ('terms' = [...])` on `CITY`, `COUNTY`, `STATE`, `HOSPITAL`, `FIRST_NAME`, or `SURNAME` adds a compile warning, because only Phileas Java 4.4.0 and later supports it. The bundled schema gains `terms` on these filters. The compiled output does not change.
 
 ### Changed
 

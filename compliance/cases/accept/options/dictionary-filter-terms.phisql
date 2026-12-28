@@ -1,0 +1,2 @@
+REDACT CITY, COUNTY, STATE, HOSPITAL, FIRST_NAME, SURNAME WITH REDACT
+  OPTIONS ('terms' = ['Quorlan', 'Vexbridge North']);

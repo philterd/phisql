@@ -221,6 +221,8 @@ class Compiler:
             warnings.append(OCR_TEXT_WARNING)
         if any("cueWords" in entry for entry in policy_json["identifiers"].get("identifiers", [])):
             warnings.append(IDENTIFIER_CUE_WORDS_WARNING)
+        if _has_dictionary_terms(policy_json):
+            warnings.append(DICTIONARY_TERMS_WARNING)
         warnings.extend(_shift_key_warnings(policy_json))
         return CompileResult(policy_name, description, policy_json, warnings)
 
@@ -1089,6 +1091,20 @@ OCR_TEXT_WARNING = ("CONFIGURE OCR has textSource = 'ocr', which only Phileas Ja
 IDENTIFIER_CUE_WORDS_WARNING = ("DEFINE IDENTIFIER has cueWords, which only Phileas Java 4.7.0 and later "
                                 "supports; the Python and .NET Phileas runtimes do not support them yet "
                                 "and may redact every match of the pattern.")
+
+DICTIONARY_TERMS_WARNING = ("OPTIONS sets terms on a filter that has its own word list, which only Phileas Java "
+                            "4.4.0 and later supports; the Python and .NET Phileas runtimes do not support "
+                            "it yet and may leave the terms in the text.")
+
+# The filters with a bundled word list, which terms replaces (RFC #65).
+_DICTIONARY_FIELDS = ("city", "county", "state", "hospital", "firstName", "surname")
+
+
+def _has_dictionary_terms(policy_json: dict) -> bool:
+    """Whether a filter with a bundled word list has terms. An empty list has no effect."""
+    filters = (policy_json["identifiers"].get(field) for field in _DICTIONARY_FIELDS)
+    return any(isinstance(f, dict) and isinstance(f.get("terms"), list) and f["terms"] for f in filters)
+
 
 CLASS_WARNING = ("WHERE uses TOKEN IS, which only the Java Phileas runtime evaluates today; "
                  "the Python and .NET Phileas runtimes do not support it yet.")

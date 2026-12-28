@@ -1,0 +1,70 @@
+{
+  "identifiers": {
+    "city": {
+      "cityFilterStrategies": [
+        {
+          "strategy": "REDACT"
+        }
+      ],
+      "terms": [
+        "Quorlan",
+        "Vexbridge North"
+      ]
+    },
+    "county": {
+      "countyFilterStrategies": [
+        {
+          "strategy": "REDACT"
+        }
+      ],
+      "terms": [
+        "Quorlan",
+        "Vexbridge North"
+      ]
+    },
+    "state": {
+      "stateFilterStrategies": [
+        {
+          "strategy": "REDACT"
+        }
+      ],
+      "terms": [
+        "Quorlan",
+        "Vexbridge North"
+      ]
+    },
+    "hospital": {
+      "hospitalFilterStrategies": [
+        {
+          "strategy": "REDACT"
+        }
+      ],
+      "terms": [
+        "Quorlan",
+        "Vexbridge North"
+      ]
+    },
+    "firstName": {
+      "firstNameFilterStrategies": [
+        {
+          "strategy": "REDACT"
+        }
+      ],
+      "terms": [
+        "Quorlan",
+        "Vexbridge North"
+      ]
+    },
+    "surname": {
+      "surnameFilterStrategies": [
+        {
+          "strategy": "REDACT"
+        }
+      ],
+      "terms": [
+        "Quorlan",
+        "Vexbridge North"
+      ]
+    }
+  }
+}
