@@ -1,0 +1,1 @@
+REDACT SSN WITH REDACT; CONFIGURE TABULAR SHEET (columns = [(header = 'A', action = 'redact', strategies = [(strategy = 'MASK', maskCharacter = '##')])]);

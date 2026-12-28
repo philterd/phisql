@@ -175,6 +175,20 @@ def test_strategy_in_options_is_named_in_errors(source, message):
      'SHIFT filter must be a string'),
     ("REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(classification=1));",
      'SHIFT classification must be a string'),
+    ("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMissing='NOPE'));",
+     "SHIFT whenMissing must be one of REDACT"),
+    ("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenAmbiguous='first'));",
+     "SHIFT whenAmbiguous must be one of REDACT, FIRST"),
+    ("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenAmbiguous=TRUE));",
+     "SHIFT whenAmbiguous must be one of REDACT, FIRST"),
+    ("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMising='REDACT'));",
+     "Unknown setting in shiftKey: whenMising"),
+    ("REDACT EMAIL_ADDRESS; REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(filter='emailAddress'));",
+     "SHIFT filter must be one of ssn, itin, canadaSin, medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, passportNumber"),
+    ("DEFINE IDENTIFIER '' MATCHING 'a' WITH REDACT; REDACT DATE WITH SHIFT(key='env:K', classification='', min_days=1, max_days=30);",
+     "SHIFT classification must be a non-empty string"),
+    ("REDACT SSN; REDACT DATE OPTIONS (dateFilterStrategies = [(strategy='SHIFT', shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMissing='NOPE'))]);",
+     "SHIFT whenMissing must be one of REDACT"),
 ])
 def test_value_of_the_wrong_type_is_rejected(source, message):
     assert _error(source) == message
@@ -239,9 +253,87 @@ def test_fallback_strategy_takes_exactly_the_schema_values():
         assert r.policy_json()["identifiers"]["surname"]["surnameFilterStrategies"][0]["fallbackStrategy"] == value
 
 
+@pytest.mark.parametrize("source, message", [
+    ("REDACT SSN WITH TRUNCATE(truncateDirection='NOPE');",
+     "TRUNCATE argument 'truncateDirection' at line 1 must be one of LEADING, TRAILING"),
+    ("REDACT SSN WITH MASK(salt='x');",
+     "MASK argument 'salt' at line 1 must be TRUE or FALSE"),
+    ("REDACT SSN WITH MASK(mask_char='##');",
+     "MASK argument 'mask_char' at line 1 must be a string of at most 1 character"),
+    ("REDACT SSN WITH MASK(maskLength=1.5);",
+     "MASK argument 'maskLength' at line 1 must be a string or a whole number"),
+    ("REDACT SSN WITH TRUNCATE(truncateLeaveCharacters=0);",
+     "TRUNCATE argument 'truncateLeaveCharacters' at line 1 must be a whole number of at least 1"),
+    ("REDACT SSN WITH MASK(color=1);",
+     "MASK argument 'color' at line 1 must be a string"),
+    ("REDACT SSN WITH RANDOM_REPLACE(anonymizationCandidates=['a', 1]);",
+     "RANDOM_REPLACE argument 'anonymizationCandidates' at line 1 must be a list of strings"),
+    ("REDACT SSN WITH MAP_REPLACE(mappings=('a'=1));",
+     "MAP_REPLACE argument 'mappings' at line 1 must be a setting list with string values"),
+    ("REDACT SSN WITH MAP_REPLACE(fallbackStrategy=['MASK']);",
+     "MAP_REPLACE argument 'fallbackStrategy' at line 1 must be one of REDACT, RANDOM_REPLACE, STATIC_REPLACE, CRYPTO_REPLACE, FPE_ENCRYPT_REPLACE, HASH_SHA256_REPLACE, HMAC_SHA256_REPLACE, LAST_4, MASK, TRUNCATE, ABBREVIATE"),
+    ("REDACT SSN, DATE WITH MASK(salt=1);",
+     "MASK argument 'salt' at line 1 must be TRUE or FALSE"),
+    ("DEIDENTIFY SSN AS MASK(salt=1);",
+     "MASK argument 'salt' at line 1 must be TRUE or FALSE"),
+    ("DEFINE IDENTIFIER 'a' MATCHING 'b' WITH MASK(salt=1);",
+     "MASK argument 'salt' at line 1 must be TRUE or FALSE"),
+    ("DEFINE DICTIONARY 'a' TERMS ('b') WITH MASK(salt=1);",
+     "MASK argument 'salt' at line 1 must be TRUE or FALSE"),
+    ("DEFINE SECTION START 'a' END 'b' WITH MASK(salt=1);",
+     "MASK argument 'salt' at line 1 must be TRUE or FALSE"),
+    ("DETECT PHEYE ENDPOINT 'http://localhost' WITH MASK(salt=1);",
+     "MASK argument 'salt' at line 1 must be TRUE or FALSE"),
+    ("REDACT SSN WITH REDACT; CONFIGURE TABULAR SHEET (columns = [(header = 'A', action = 'redact', strategies = [(strategy = 'MASK', maskCharacter = '##')])]);",
+     "Setting 'maskCharacter' in column strategies must be a string of at most 1 character"),
+    ("REDACT SSN WITH REDACT; CONFIGURE TABULAR SHEET (unlistedColumns = 'redact', unlistedStrategies = [(strategy = 'MASK', salt = 'x')]);",
+     "Setting 'salt' in unlistedStrategies must be TRUE or FALSE"),
+])
+def test_argument_value_the_schema_refuses_is_rejected(source, message):
+    assert _error(source) == message
+
+
+@pytest.mark.parametrize("sign", ["", "-"])
+def test_a_number_too_large_to_represent_is_rejected(sign):
+    assert _error(f"REDACT SSN WITH TRUNCATE(truncateLeaveCharacters={sign}1{'0' * 400}.0);") == (
+        "TRUNCATE argument 'truncateLeaveCharacters' at line 1 must be a whole number of at least 1")
+
+
+_VALUES = ["'x'", "'xx'", "'\U0001F600'", "'LEADING'", "'DOCUMENT'", "'UUID'",
+           "'MASK'", "'SHIFT'", "0", "1", "-1", "1.5",
+           "2.0", "TRUE", "['x']", "['x', 1]", "('a' = 'b')", "('a' = 1)"]
+
+
+def test_an_argument_compiles_only_when_the_schema_accepts_the_policy():
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = PolicySchema.get_schema_dict()
+    validator = jsonschema.Draft202012Validator(schema)
+    compiler = Compiler()
+    for entity, field, definition in (("SSN", "ssn", "baseFilterStrategy"), ("DATE", "date", "dateFilterStrategy"),
+                                      ("ZIP_CODE", "zipCode", "zipCodeFilterStrategy")):
+        for name in schema["$defs"][definition]["properties"]:
+            if name in ("strategy", "hmacLength", "hmacFormat", "shiftKey"):  # checked on their own
+                continue
+            # OPTIONS is not checked, so it gives the strategies to validate.
+            unchecked = ", ".join(f"(strategy = 'REDACT', '{name}' = {value})" for value in _VALUES)
+            strategies = compiler.compile(f"REDACT {entity} OPTIONS ({field}FilterStrategies = [{unchecked}]);"
+                                          ).policy_json()["identifiers"][field][f"{field}FilterStrategies"]
+            accepted = 0
+            for value, strategy in zip(_VALUES, strategies):
+                policy = {"identifiers": {field: {f"{field}FilterStrategies": [strategy]}}}
+                source = f"REDACT {entity} WITH REDACT({name}={value});"
+                if validator.is_valid(policy):
+                    assert compiler.compile(source).policy_json() == policy, source
+                    accepted += 1
+                else:
+                    assert f"argument '{name}' at line 1 must be " in _error(source), source
+            assert 0 < accepted < len(_VALUES), name
+
+
 def test_every_strategy_compiles_only_where_the_schema_allows_it():
     catalog = Catalog.load_default()
     defs = PolicySchema.get_schema_dict()["$defs"]
+    compiler = Compiler()
     checked = 0
     for entity in catalog._entities_by_name.values():
         definition = _FIELD_STRATEGY_DEFS.get(entity.phileas_field, _BASE_STRATEGY_DEF)
@@ -249,7 +341,7 @@ def test_every_strategy_compiles_only_where_the_schema_allows_it():
         for strategy in catalog._strategies_by_name.values():
             args = "(value='x')" if strategy.name == "STATIC_REPLACE" else ""  # value is required
             try:
-                Compiler().compile(f"REDACT {entity.name} WITH {strategy.name}{args};")
+                compiler.compile(f"REDACT {entity.name} WITH {strategy.name}{args};")
                 compiled = True
             except CompileException:
                 compiled = False

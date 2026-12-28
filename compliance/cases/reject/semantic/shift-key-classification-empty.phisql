@@ -1,0 +1,2 @@
+DEFINE IDENTIFIER '' MATCHING 'a' WITH REDACT;
+REDACT DATE WITH SHIFT(key='env:K', classification='', min_days=1, max_days=30);

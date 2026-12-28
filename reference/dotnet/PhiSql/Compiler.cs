@@ -92,8 +92,8 @@ public sealed class Compiler
 
     public Compiler() : this(Catalog.LoadDefault()) { }
 
-    /// <summary>Property names of each strategy $def in the bundled schema, for checking passed-through arguments.</summary>
-    private readonly IReadOnlyDictionary<string, IReadOnlySet<string>> _strategyProperties;
+    /// <summary>Properties of each strategy $def in the bundled schema, for checking the names and values of arguments.</summary>
+    private readonly IReadOnlyDictionary<string, JsonObject> _strategyProperties;
 
     /// <summary>Strategy enums the bundled schema allows for each filter with its own strategy $def.</summary>
     private readonly Dictionary<string, HashSet<string>> _fieldStrategyEnums = new(StringComparer.Ordinal);
@@ -118,13 +118,10 @@ public sealed class Compiler
     {
         _catalog = catalog;
         JsonObject? defs = SchemaDefs.Value;
-        var properties = new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal);
+        var properties = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         foreach (string def in FieldStrategyDefs.Values.Append(BaseStrategyDef))
         {
-            var names = defs?[def]?["properties"] as JsonObject;
-            properties[def] = names is null
-                ? new HashSet<string>(StringComparer.Ordinal)
-                : names.Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
+            properties[def] = defs?[def]?["properties"] as JsonObject ?? new JsonObject();
         }
         _strategyProperties = properties;
         foreach ((string field, string def) in FieldStrategyDefs)
@@ -207,7 +204,7 @@ public sealed class Compiler
         var columnStrategies = new HashSet<string>(_catalog.StrategyEnums());
         columnStrategies.ExceptWith(restricted.Keys);
         ValidateTabular(policyJson, columnStrategies, restricted, _strategyProperties[BaseStrategyDef]);
-        ValidateShiftKeys(policyJson);
+        ValidateShiftKeys(policyJson, SchemaDefs.Value?["dateShiftKey"]?["properties"] as JsonObject ?? new JsonObject());
         ValidateHmacFields(policyJson);
         ValidateClassifications(policyJson);
 
@@ -533,11 +530,12 @@ public sealed class Compiler
     private static readonly (string Field, string Arg)[] FixedShiftFields =
         { ("shiftDays", "days"), ("shiftMonths", "months"), ("shiftYears", "years"), ("shiftRandom", "random") };
 
-    // Checks each keyed date shift (SHIFT with key) against the rest of the policy,
-    // which the schema cannot: the filter it names must be configured, and the
-    // classification it names must be a custom identifier's. Runs after every
-    // statement, once identifiers is complete.
-    private static void ValidateShiftKeys(JsonObject policyJson)
+    // Checks each keyed date shift (SHIFT with key) against its schema definition,
+    // whose properties are given, and against the rest of the policy, which the
+    // schema cannot: the filter it names must be configured, and the classification
+    // it names must be a custom identifier's. Runs after every statement, once
+    // identifiers is complete.
+    private static void ValidateShiftKeys(JsonObject policyJson, JsonObject properties)
     {
         if (policyJson["identifiers"] is not JsonObject identifiers) return;
         if (identifiers["date"] is not JsonObject date || date["dateFilterStrategies"] is not JsonArray strategies) return;
@@ -567,6 +565,13 @@ public sealed class Compiler
                 throw new CompileException("SHIFT with key needs min_days and max_days, each at least 1");
             if (minDays > maxDays)
                 throw new CompileException($"SHIFT min_days ({minDays}) is greater than max_days ({maxDays})");
+            foreach ((string name, JsonNode? value) in shiftKey)
+            {
+                if (properties[name] is not JsonObject schema)
+                    throw new CompileException("Unknown setting in shiftKey: " + name);
+                if (ExpectedValue(name, value, schema) is { } expected)
+                    throw new CompileException($"SHIFT {name} must be {expected}");
+            }
             if (hasFilter && AsString(shiftKey["filter"]) is { } filter && !identifiers.ContainsKey(filter))
                 throw new CompileException($"SHIFT filter {filter} is not redacted by the policy; add a statement for it");
             if (hasClassification)
@@ -665,7 +670,7 @@ public sealed class Compiler
     // column unredacted. Runs after every statement, once identifiers is complete.
     private static void ValidateTabular(
         JsonObject policyJson, IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted,
-        IReadOnlySet<string> properties)
+        JsonObject properties)
     {
         if (policyJson["tabular"] is not JsonObject tabular) return;
         JsonObject identifiers = policyJson["identifiers"] as JsonObject ?? new JsonObject();
@@ -734,7 +739,7 @@ public sealed class Compiler
     // Returns the column's index, or 0 when it is picked by header.
     private static long ValidateColumn(JsonNode? node, long headerRows, JsonObject identifiers,
         IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted,
-        IReadOnlySet<string> properties)
+        JsonObject properties)
     {
         if (node is not JsonObject column)
             throw new CompileException("A tabular column rule must be a setting list: " + Json(node));
@@ -805,7 +810,7 @@ public sealed class Compiler
 
     private static void ValidateColumnStrategies(string where, JsonNode? node,
         IReadOnlySet<string> columnStrategies, IReadOnlyDictionary<string, string> restricted,
-        IReadOnlySet<string> properties)
+        JsonObject properties)
     {
         if (node is not JsonArray { Count: > 0 } strategies || !strategies.All(s => s is JsonObject))
             throw new CompileException(where + " must be a non-empty list of strategies: " + Json(node));
@@ -823,10 +828,12 @@ public sealed class Compiler
                 if (name is null || !columnStrategies.Contains(name))
                     throw new CompileException("Unknown strategy in " + where + ": " + Json(nameNode));
             }
-            foreach ((string key, JsonNode? _) in strategy)
+            foreach ((string key, JsonNode? value) in strategy)
             {
-                if (!properties.Contains(key))
+                if (properties[key] is not JsonObject schema)
                     throw new CompileException("Unknown setting in " + where + ": " + key);
+                if (ExpectedValue(key, value, schema) is { } expected)
+                    throw new CompileException($"Setting '{key}' in {where} must be {expected}");
             }
         }
     }
@@ -1673,8 +1680,8 @@ public sealed class Compiler
 
     /// <summary>
     /// Rejects a strategy argument that sets a property the strategy definition of the
-    /// filter being redacted does not have, in source order. The schema refuses such a
-    /// property and Phileas ignores it (RFC #131).
+    /// filter being redacted does not have (RFC #131), or sets one to a value the
+    /// definition does not allow (RFC #142), in source order.
     /// </summary>
     private void CheckStrategyArguments(Document document)
     {
@@ -1697,6 +1704,69 @@ public sealed class Compiler
         }
     }
 
+    // Strategy properties with their own checks, ValidateHmacFields and ValidateShiftKeys.
+    private static readonly HashSet<string> SeparatelyChecked =
+        new(StringComparer.Ordinal) { "hmacLength", "hmacFormat", "shiftKey" };
+
+    /// <summary>
+    /// What a strategy property's schema allows, when it does not allow <paramref name="value"/>;
+    /// null when it does (RFC #142).
+    /// </summary>
+    private static string? ExpectedValue(string name, JsonNode? value, JsonObject schema)
+    {
+        if (SeparatelyChecked.Contains(name)) return null;
+        if (schema["enum"] is JsonArray allowed)
+        {
+            List<string> values = allowed.Select(e => e!.GetValue<string>()).ToList();
+            return AsString(value) is { } text && values.Contains(text) ? null : "one of " + string.Join(", ", values);
+        }
+        List<string> types = schema["type"] is JsonArray several
+            ? several.Select(t => t!.GetValue<string>()).ToList()
+            : [schema["type"]!.GetValue<string>()];
+        return types.Any(t => ValueMatches(value, t, schema))
+            ? null : string.Join(" or ", types.Select(t => DescribeType(t, schema)));
+    }
+
+    private static bool ValueMatches(JsonNode? value, string type, JsonObject schema)
+    {
+        switch (type)
+        {
+            case "string":
+                return AsString(value) is { } text
+                    && (schema["minLength"] is not { } least || text.EnumerateRunes().Count() >= least.GetValue<int>())
+                    && (schema["maxLength"] is not { } limit || text.EnumerateRunes().Count() <= limit.GetValue<int>());
+            case "integer":
+                if (value is not JsonValue v || v.GetValueKind() != JsonValueKind.Number) return false;
+                // A number that overflows is infinity, which cannot be written as JSON.
+                if (v.TryGetValue(out double real) && !double.IsFinite(real)) return false;
+                double number = double.Parse(v.ToJsonString(), CultureInfo.InvariantCulture);
+                return number == Math.Floor(number)
+                    && (schema["minimum"] is not { } low || number >= low.GetValue<int>())
+                    && (schema["maximum"] is not { } high || number <= high.GetValue<int>());
+            case "boolean":
+                return value?.GetValueKind() is JsonValueKind.True or JsonValueKind.False;
+            case "array":
+                return value is JsonArray list && list.All(i => AsString(i) is not null);
+            case "object":
+                return value is JsonObject obj && obj.All(p => AsString(p.Value) is not null);
+            default:
+                throw new InvalidOperationException("Unsupported schema type: " + type);
+        }
+    }
+
+    private static string DescribeType(string type, JsonObject schema) => type switch
+    {
+        "string" when schema["minLength"]?.GetValue<int>() == 1 => "a non-empty string",
+        "string" => schema["maxLength"] is { } limit
+            ? $"a string of at most {limit} character{(limit.GetValue<int>() == 1 ? "" : "s")}" : "a string",
+        "integer" => "a whole number"
+            + (schema["minimum"] is { } low ? $" of at least {low}" : "")
+            + (schema["maximum"] is { } high ? $" of at most {high}" : ""),
+        "boolean" => "TRUE or FALSE",
+        "array" => "a list of strings",
+        _ => "a setting list with string values",
+    };
+
     /// <summary>The schema definition of the strategies on an entity's filter.</summary>
     private string StrategyDef(IEntityType entity) =>
         entity is SimpleEntityType simple
@@ -1711,14 +1781,27 @@ public sealed class Compiler
             StrategyArg? catArg = strategy.FindArg(arg.ArgName);
             // A catalogued argument with a single value is mapped to its field
             // (PlaceArgValue); anything else passes through under its own name.
-            string property = catArg is not null && arg.Value.Literal is not null
-                ? catArg.PhileasField!.Split('.')[0] : arg.ArgName;
-            if (!_strategyProperties[def].Contains(property))
+            bool mapped = catArg is not null && arg.Value.Literal is not null;
+            string property = mapped ? catArg!.PhileasField!.Split('.')[0] : arg.ArgName;
+            string atLine = arg.Line is int line ? $" at line {line}" : "";
+            if (_strategyProperties[def][property] is not JsonObject schema)
             {
-                string atLine = arg.Line is int line ? $" at line {line}" : "";
                 throw new CompileException($"{strategy.Name} argument '{arg.ArgName}'{atLine} is not a property of "
                     + $"{def} in the redaction policy schema");
             }
+            JsonNode? value;
+            if (mapped)
+            {
+                var placed = new JsonObject();
+                PlaceArgValue(placed, catArg!, arg.Value.Literal!);
+                value = placed[property];
+            }
+            else
+            {
+                value = BuildValue(arg.Value);
+            }
+            if (ExpectedValue(property, value, schema) is { } expected)
+                throw new CompileException($"{strategy.Name} argument '{arg.ArgName}'{atLine} must be {expected}");
         }
     }
 

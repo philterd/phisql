@@ -3,6 +3,8 @@
 // Licensed under the Apache License, Version 2.0 (the "License").
 // See ../../../LICENSE.
 
+using System.Text.Json.Nodes;
+using Json.Schema;
 using Xunit;
 
 namespace Philterd.PhiSql.Tests;
@@ -168,6 +170,20 @@ public class PassthroughTests
         "SHIFT filter must be a string")]
     [InlineData("REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(classification=1));",
         "SHIFT classification must be a string")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMissing='NOPE'));",
+        "SHIFT whenMissing must be one of REDACT")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenAmbiguous='first'));",
+        "SHIFT whenAmbiguous must be one of REDACT, FIRST")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenAmbiguous=TRUE));",
+        "SHIFT whenAmbiguous must be one of REDACT, FIRST")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMising='REDACT'));",
+        "Unknown setting in shiftKey: whenMising")]
+    [InlineData("REDACT EMAIL_ADDRESS; REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(filter='emailAddress'));",
+        "SHIFT filter must be one of ssn, itin, canadaSin, medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, passportNumber")]
+    [InlineData("DEFINE IDENTIFIER '' MATCHING 'a' WITH REDACT; REDACT DATE WITH SHIFT(key='env:K', classification='', min_days=1, max_days=30);",
+        "SHIFT classification must be a non-empty string")]
+    [InlineData("REDACT SSN; REDACT DATE OPTIONS (dateFilterStrategies = [(strategy='SHIFT', shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMissing='NOPE'))]);",
+        "SHIFT whenMissing must be one of REDACT")]
     public void ValueOfTheWrongTypeIsRejected(string source, string message)
     {
         Assert.Equal(message, Error(source));
@@ -250,6 +266,96 @@ public class PassthroughTests
                 $"REDACT SURNAME WITH MAP_REPLACE(fallbackStrategy='{value.ToLowerInvariant()}');");
             Assert.Equal(value, r.PolicyJson["identifiers"]!["surname"]!["surnameFilterStrategies"]![0]!["fallbackStrategy"]!
                 .GetValue<string>());
+        }
+    }
+
+    [Theory]
+    [InlineData("REDACT SSN WITH TRUNCATE(truncateDirection='NOPE');",
+        "TRUNCATE argument 'truncateDirection' at line 1 must be one of LEADING, TRAILING")]
+    [InlineData("REDACT SSN WITH MASK(salt='x');",
+        "MASK argument 'salt' at line 1 must be TRUE or FALSE")]
+    [InlineData("REDACT SSN WITH MASK(mask_char='##');",
+        "MASK argument 'mask_char' at line 1 must be a string of at most 1 character")]
+    [InlineData("REDACT SSN WITH MASK(maskLength=1.5);",
+        "MASK argument 'maskLength' at line 1 must be a string or a whole number")]
+    [InlineData("REDACT SSN WITH TRUNCATE(truncateLeaveCharacters=0);",
+        "TRUNCATE argument 'truncateLeaveCharacters' at line 1 must be a whole number of at least 1")]
+    [InlineData("REDACT SSN WITH MASK(color=1);",
+        "MASK argument 'color' at line 1 must be a string")]
+    [InlineData("REDACT SSN WITH RANDOM_REPLACE(anonymizationCandidates=['a', 1]);",
+        "RANDOM_REPLACE argument 'anonymizationCandidates' at line 1 must be a list of strings")]
+    [InlineData("REDACT SSN WITH MAP_REPLACE(mappings=('a'=1));",
+        "MAP_REPLACE argument 'mappings' at line 1 must be a setting list with string values")]
+    [InlineData("REDACT SSN WITH MAP_REPLACE(fallbackStrategy=['MASK']);",
+        "MAP_REPLACE argument 'fallbackStrategy' at line 1 must be one of REDACT, RANDOM_REPLACE, STATIC_REPLACE, CRYPTO_REPLACE, FPE_ENCRYPT_REPLACE, HASH_SHA256_REPLACE, HMAC_SHA256_REPLACE, LAST_4, MASK, TRUNCATE, ABBREVIATE")]
+    [InlineData("REDACT SSN, DATE WITH MASK(salt=1);",
+        "MASK argument 'salt' at line 1 must be TRUE or FALSE")]
+    [InlineData("DEIDENTIFY SSN AS MASK(salt=1);",
+        "MASK argument 'salt' at line 1 must be TRUE or FALSE")]
+    [InlineData("DEFINE IDENTIFIER 'a' MATCHING 'b' WITH MASK(salt=1);",
+        "MASK argument 'salt' at line 1 must be TRUE or FALSE")]
+    [InlineData("DEFINE DICTIONARY 'a' TERMS ('b') WITH MASK(salt=1);",
+        "MASK argument 'salt' at line 1 must be TRUE or FALSE")]
+    [InlineData("DEFINE SECTION START 'a' END 'b' WITH MASK(salt=1);",
+        "MASK argument 'salt' at line 1 must be TRUE or FALSE")]
+    [InlineData("DETECT PHEYE ENDPOINT 'http://localhost' WITH MASK(salt=1);",
+        "MASK argument 'salt' at line 1 must be TRUE or FALSE")]
+    [InlineData("REDACT SSN WITH REDACT; CONFIGURE TABULAR SHEET (columns = [(header = 'A', action = 'redact', strategies = [(strategy = 'MASK', maskCharacter = '##')])]);",
+        "Setting 'maskCharacter' in column strategies must be a string of at most 1 character")]
+    [InlineData("REDACT SSN WITH REDACT; CONFIGURE TABULAR SHEET (unlistedColumns = 'redact', unlistedStrategies = [(strategy = 'MASK', salt = 'x')]);",
+        "Setting 'salt' in unlistedStrategies must be TRUE or FALSE")]
+    public void ArgumentValueTheSchemaRefusesIsRejected(string source, string message)
+    {
+        Assert.Equal(message, Error(source));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("-")]
+    public void ANumberTooLargeToRepresentIsRejected(string sign)
+    {
+        Assert.Equal("TRUNCATE argument 'truncateLeaveCharacters' at line 1 must be a whole number of at least 1",
+            Error($"REDACT SSN WITH TRUNCATE(truncateLeaveCharacters={sign}1{new string('0', 400)}.0);"));
+    }
+
+    [Theory]
+    [InlineData("SSN", "ssn", "baseFilterStrategy")]
+    [InlineData("DATE", "date", "dateFilterStrategy")]
+    [InlineData("ZIP_CODE", "zipCode", "zipCodeFilterStrategy")]
+    public void AnArgumentCompilesOnlyWhenTheSchemaAcceptsThePolicy(string entity, string field, string definition)
+    {
+        string[] values =
+        [
+            "'x'", "'xx'", "'\U0001F600'", "'LEADING'", "'DOCUMENT'", "'UUID'",
+            "'MASK'", "'SHIFT'", "0", "1", "-1", "1.5",
+            "2.0", "TRUE", "['x']", "['x', 1]", "('a' = 'b')", "('a' = 1)",
+        ];
+        var compiler = new Compiler();
+        JsonSchema schema = JsonSchema.FromText(PolicySchema.GetSchema());
+        foreach ((string name, JsonNode? _) in PolicySchema.GetSchemaJson()["$defs"]![definition]!["properties"]!.AsObject())
+        {
+            if (name is "strategy" or "hmacLength" or "hmacFormat" or "shiftKey") continue; // checked on their own
+            // OPTIONS is not checked, so it gives the strategies to validate.
+            string options = string.Join(", ", values.Select(v => $"(strategy = 'REDACT', '{name}' = {v})"));
+            JsonArray strategies = compiler.Compile($"REDACT {entity} OPTIONS ({field}FilterStrategies = [{options}]);")
+                .PolicyJson["identifiers"]![field]![field + "FilterStrategies"]!.AsArray();
+            int accepted = 0;
+            foreach ((string value, JsonNode? strategy) in values.Zip(strategies))
+            {
+                var policy = new JsonObject { ["identifiers"] = new JsonObject { [field] = new JsonObject {
+                    [field + "FilterStrategies"] = new JsonArray(strategy!.DeepClone()) } } };
+                string source = $"REDACT {entity} WITH REDACT({name}={value});";
+                if (schema.Evaluate(policy).IsValid)
+                {
+                    Assert.True(JsonNode.DeepEquals(policy, compiler.Compile(source).PolicyJson), source);
+                    accepted++;
+                }
+                else
+                {
+                    Assert.Contains($"argument '{name}' at line 1 must be ", Error(source));
+                }
+            }
+            Assert.InRange(accepted, 1, values.Length - 1);
         }
     }
 

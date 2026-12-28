@@ -199,6 +199,20 @@ class PassthroughTest {
                     + "|SHIFT filter must be a string",
             "REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(classification=1));"
                     + "|SHIFT classification must be a string",
+            "REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMissing='NOPE'));"
+                    + "|SHIFT whenMissing must be one of REDACT",
+            "REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenAmbiguous='first'));"
+                    + "|SHIFT whenAmbiguous must be one of REDACT, FIRST",
+            "REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenAmbiguous=TRUE));"
+                    + "|SHIFT whenAmbiguous must be one of REDACT, FIRST",
+            "REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMising='REDACT'));"
+                    + "|Unknown setting in shiftKey: whenMising",
+            "REDACT EMAIL_ADDRESS; REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(filter='emailAddress'));"
+                    + "|SHIFT filter must be one of ssn, itin, canadaSin, medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, passportNumber",
+            "DEFINE IDENTIFIER '' MATCHING 'a' WITH REDACT; REDACT DATE WITH SHIFT(key='env:K', classification='', min_days=1, max_days=30);"
+                    + "|SHIFT classification must be a non-empty string",
+            "REDACT SSN; REDACT DATE OPTIONS (dateFilterStrategies = [(strategy='SHIFT', shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMissing='NOPE'))]);"
+                    + "|SHIFT whenMissing must be one of REDACT",
     })
     void valueOfTheWrongTypeIsRejected(String source, String message) {
         assertEquals(message, error(source));
@@ -275,6 +289,104 @@ class PassthroughTest {
             String json = new Compiler().compile("REDACT SURNAME WITH MAP_REPLACE(fallbackStrategy='"
                     + value.toLowerCase(java.util.Locale.ROOT) + "');").toJsonString();
             assertTrue(json.replace(" ", "").contains("\"fallbackStrategy\":\"" + value + "\""), json);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '~', value = {
+            "REDACT SSN WITH TRUNCATE(truncateDirection='NOPE');"
+                    + "|TRUNCATE argument 'truncateDirection' at line 1 must be one of LEADING, TRAILING",
+            "REDACT SSN WITH MASK(salt='x');"
+                    + "|MASK argument 'salt' at line 1 must be TRUE or FALSE",
+            "REDACT SSN WITH MASK(mask_char='##');"
+                    + "|MASK argument 'mask_char' at line 1 must be a string of at most 1 character",
+            "REDACT SSN WITH MASK(maskLength=1.5);"
+                    + "|MASK argument 'maskLength' at line 1 must be a string or a whole number",
+            "REDACT SSN WITH TRUNCATE(truncateLeaveCharacters=0);"
+                    + "|TRUNCATE argument 'truncateLeaveCharacters' at line 1 must be a whole number of at least 1",
+            "REDACT SSN WITH MASK(color=1);"
+                    + "|MASK argument 'color' at line 1 must be a string",
+            "REDACT SSN WITH RANDOM_REPLACE(anonymizationCandidates=['a', 1]);"
+                    + "|RANDOM_REPLACE argument 'anonymizationCandidates' at line 1 must be a list of strings",
+            "REDACT SSN WITH MAP_REPLACE(mappings=('a'=1));"
+                    + "|MAP_REPLACE argument 'mappings' at line 1 must be a setting list with string values",
+            "REDACT SSN WITH MAP_REPLACE(fallbackStrategy=['MASK']);"
+                    + "|MAP_REPLACE argument 'fallbackStrategy' at line 1 must be one of REDACT, RANDOM_REPLACE, STATIC_REPLACE, CRYPTO_REPLACE, FPE_ENCRYPT_REPLACE, HASH_SHA256_REPLACE, HMAC_SHA256_REPLACE, LAST_4, MASK, TRUNCATE, ABBREVIATE",
+            "REDACT SSN, DATE WITH MASK(salt=1);"
+                    + "|MASK argument 'salt' at line 1 must be TRUE or FALSE",
+            "DEIDENTIFY SSN AS MASK(salt=1);"
+                    + "|MASK argument 'salt' at line 1 must be TRUE or FALSE",
+            "DEFINE IDENTIFIER 'a' MATCHING 'b' WITH MASK(salt=1);"
+                    + "|MASK argument 'salt' at line 1 must be TRUE or FALSE",
+            "DEFINE DICTIONARY 'a' TERMS ('b') WITH MASK(salt=1);"
+                    + "|MASK argument 'salt' at line 1 must be TRUE or FALSE",
+            "DEFINE SECTION START 'a' END 'b' WITH MASK(salt=1);"
+                    + "|MASK argument 'salt' at line 1 must be TRUE or FALSE",
+            "DETECT PHEYE ENDPOINT 'http://localhost' WITH MASK(salt=1);"
+                    + "|MASK argument 'salt' at line 1 must be TRUE or FALSE",
+            "REDACT SSN WITH REDACT; CONFIGURE TABULAR SHEET (columns = [(header = 'A', action = 'redact', strategies = [(strategy = 'MASK', maskCharacter = '##')])]);"
+                    + "|Setting 'maskCharacter' in column strategies must be a string of at most 1 character",
+            "REDACT SSN WITH REDACT; CONFIGURE TABULAR SHEET (unlistedColumns = 'redact', unlistedStrategies = [(strategy = 'MASK', salt = 'x')]);"
+                    + "|Setting 'salt' in unlistedStrategies must be TRUE or FALSE",
+    })
+    void argumentValueTheSchemaRefusesIsRejected(String source, String message) {
+        assertEquals(message, error(source));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "-"})
+    void aNumberTooLargeToRepresentIsRejected(String sign) {
+        assertEquals("TRUNCATE argument 'truncateLeaveCharacters' at line 1 must be a whole number of at least 1",
+                error("REDACT SSN WITH TRUNCATE(truncateLeaveCharacters=" + sign + "1" + "0".repeat(400) + ".0);"));
+    }
+
+    /** The values below that the schema allows for each strategy property, separated by '|'. */
+    private static final java.util.Map<String, String> ALLOWED_VALUES = java.util.Map.ofEntries(
+            java.util.Map.entry("id", "'x'|'xx'|'\ud83d\ude00'|'LEADING'|'DOCUMENT'|'UUID'|'MASK'|'SHIFT'"),
+            java.util.Map.entry("redactionFormat", "'x'|'xx'|'\ud83d\ude00'|'LEADING'|'DOCUMENT'|'UUID'|'MASK'|'SHIFT'"),
+            java.util.Map.entry("staticReplacement", "'x'|'xx'|'\ud83d\ude00'|'LEADING'|'DOCUMENT'|'UUID'|'MASK'|'SHIFT'"),
+            java.util.Map.entry("condition", "'x'|'xx'|'\ud83d\ude00'|'LEADING'|'DOCUMENT'|'UUID'|'MASK'|'SHIFT'"),
+            java.util.Map.entry("generator", "'x'|'xx'|'\ud83d\ude00'|'LEADING'|'DOCUMENT'|'UUID'|'MASK'|'SHIFT'"),
+            java.util.Map.entry("color", "'x'|'xx'|'\ud83d\ude00'|'LEADING'|'DOCUMENT'|'UUID'|'MASK'|'SHIFT'"),
+            java.util.Map.entry("maskCharacter", "'x'|'\ud83d\ude00'"),
+            java.util.Map.entry("truncateCharacter", "'x'|'\ud83d\ude00'"),
+            java.util.Map.entry("maskLength", "'x'|'xx'|'\ud83d\ude00'|'LEADING'|'DOCUMENT'|'UUID'|'MASK'|'SHIFT'|0|1|-1|2.0"),
+            java.util.Map.entry("replacementScope", "'DOCUMENT'"),
+            java.util.Map.entry("truncateDirection", "'LEADING'"),
+            java.util.Map.entry("anonymizationMethod", "'UUID'"),
+            java.util.Map.entry("fallbackStrategy", "'MASK'"),
+            java.util.Map.entry("truncateLeaveCharacters", "1|2.0"),
+            java.util.Map.entry("anonymizationCandidates", "['x']"),
+            java.util.Map.entry("mappingFiles", "['x']"),
+            java.util.Map.entry("mappings", "('a' = 'b')"),
+            java.util.Map.entry("salt", "TRUE"),
+            java.util.Map.entry("caseSensitive", "TRUE"),
+            java.util.Map.entry("shiftRandom", "TRUE"),
+            java.util.Map.entry("futureDates", "TRUE"),
+            java.util.Map.entry("shiftDays", "0|1|-1|2.0"),
+            java.util.Map.entry("shiftMonths", "0|1|-1|2.0"),
+            java.util.Map.entry("shiftYears", "0|1|-1|2.0"));
+
+    @Test
+    void anArgumentCompilesOnlyWithAValueTheSchemaAllows() {
+        String[] values = {"'x'", "'xx'", "'\ud83d\ude00'", "'LEADING'", "'DOCUMENT'", "'UUID'",
+                "'MASK'", "'SHIFT'", "0", "1", "-1", "1.5",
+                "2.0", "TRUE", "['x']", "['x', 1]", "('a' = 'b')", "('a' = 1)"};
+        for (List<String> filter : List.of(List.of("SSN", "baseFilterStrategy"), List.of("DATE", "dateFilterStrategy"),
+                List.of("ZIP_CODE", "zipCodeFilterStrategy"))) {
+            for (String name : new ObjectMapper().readTree(PolicySchema.getSchema()).path("$defs").path(filter.get(1))
+                    .path("properties").propertyNames()) {
+                if (List.of("strategy", "hmacLength", "hmacFormat", "shiftKey").contains(name)) continue;  // checked on their own
+                List<String> allowed = List.of(ALLOWED_VALUES.get(name).split("\\|"));
+                for (String value : values) {
+                    String source = "REDACT " + filter.get(0) + " WITH REDACT(" + name + "=" + value + ");";
+                    if (allowed.contains(value)) {
+                        new Compiler().compile(source);
+                    } else {
+                        assertTrue(error(source).contains("argument '" + name + "' at line 1 must be "), source);
+                    }
+                }
+            }
         }
     }
 

@@ -81,9 +81,9 @@ def test_negative_integer_argument(compiler):
 
 def test_decimal_passthrough_argument(compiler):
     # An uncatalogued numeric arg with a fraction infers a float.
-    strategy = _strategy(compiler, "REDACT SSN WITH MASK(maskLength=0.25);",
+    strategy = _strategy(compiler, "REDACT SSN WITH MASK(maskLength=2.0);",
                          "ssn", "ssnFilterStrategies")
-    assert strategy["maskLength"] == 0.25
+    assert isinstance(strategy["maskLength"], float) and strategy["maskLength"] == 2.0
 
 
 # --- redaction WHERE predicates ---------------------------------------------
@@ -180,7 +180,7 @@ def test_a_negative_integer_argument_compiles(compiler):
     "REDACT SSN WITH MASK OPTIONS (windowSize = %s);",
     "CONFIGURE SPLITTING (threshold = %s);",
     "CONFIGURE GRAPHICAL BOX (x = %s, y = 1, w = 1, h = 1);",
-    "REDACT SSN WITH MASK(anonymizationCandidates = [%s]);",
+    "REDACT SSN WITH MASK(maskLength = %s);",
 ])
 def test_a_whole_number_in_a_setting_must_fit_in_32_bits(compiler, src):
     for number in ("2147483647", "-2147483648"):

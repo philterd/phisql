@@ -1,0 +1,2 @@
+REDACT SSN;
+REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMising='REDACT'));

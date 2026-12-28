@@ -60,8 +60,8 @@ public class GrammarFeaturesTests
     [Fact]
     public void DecimalPassthroughArgument()
     {
-        JsonNode s = Strategy("REDACT SSN WITH MASK(maskLength=0.25);", "ssn", "ssnFilterStrategies");
-        Assert.Equal(0.25, s["maskLength"]!.GetValue<double>());
+        JsonNode s = Strategy("REDACT SSN WITH MASK(maskLength=2.0);", "ssn", "ssnFilterStrategies");
+        Assert.Equal(2.0, s["maskLength"]!.GetValue<double>());
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public class GrammarFeaturesTests
     [InlineData("REDACT SSN WITH MASK OPTIONS (windowSize = {0});")]
     [InlineData("CONFIGURE SPLITTING (threshold = {0});")]
     [InlineData("CONFIGURE GRAPHICAL BOX (x = {0}, y = 1, w = 1, h = 1);")]
-    [InlineData("REDACT SSN WITH MASK(anonymizationCandidates = [{0}]);")]
+    [InlineData("REDACT SSN WITH MASK(maskLength = {0});")]
     public void WholeNumberInASettingMustFitIn32Bits(string statement)
     {
         foreach (string number in new[] { "2147483647", "-2147483648" })

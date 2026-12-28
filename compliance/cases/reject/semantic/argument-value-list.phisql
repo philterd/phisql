@@ -1,0 +1,1 @@
+REDACT SSN WITH RANDOM_REPLACE(anonymizationCandidates=['a', 1]);

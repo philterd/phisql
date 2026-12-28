@@ -210,19 +210,37 @@ cannot be used on `DATE`:
 ABBREVIATE cannot be applied to DATE
 ```
 
-A single value for the `fallbackStrategy` of `MAP_REPLACE` must be one of the strategies the
-schema allows there. It takes the schema's names, such as `CRYPTO_REPLACE` rather than
-`ENCRYPT`, matched without regard to case and written in upper case. The
-`TYPE` of `DEFINE GENERATOR` must be `ollama`, the only type in the schema. The compilers do
-not check most other argument values against the schema.
+The value of an argument must be one the schema allows for its property. This covers its
+type, its allowed values, its minimum and maximum, and its maximum length:
 
-The compilers do not check most names set in `OPTIONS`, including the settings of a strategy
-written there, such as `OPTIONS (ssnFilterStrategies = [(...)])`. Validate the compiled policy
-against the schema to find a mistake in one. They do refuse a strategy there that the filter
-cannot have, such as `ABBREVIATE` on `DATE`, and a `'type'` in the `OPTIONS` of
-`DEFINE GENERATOR`, which `TYPE` sets. It is a compile error when `OPTIONS` sets a
-filter's strategies, `ignored`, or `ignoredPatterns` to a value that is not a list and a
-later statement adds to it.
+```sql
+REDACT SSN WITH TRUNCATE(truncateDirection='NOPE');
+```
+
+```text
+TRUNCATE argument 'truncateDirection' at line 1 must be one of LEADING, TRAILING
+```
+
+An argument written under its schema name, such as `truncateDirection`, is matched with
+regard to case, so `'leading'` is refused. The `fallbackStrategy` of `MAP_REPLACE` takes
+the schema's names, such as `CRYPTO_REPLACE` rather than `ENCRYPT`. Like the catalog's
+`scope`, it is matched without regard to case and written in upper case. The `TYPE` of
+`DEFINE GENERATOR` must be `ollama`, the only type in the schema.
+
+The settings inside `shiftKey` are checked too, both their names and their values:
+
+```text
+SHIFT whenMissing must be one of REDACT
+```
+
+The compilers do not check most names and values set in `OPTIONS`, including the
+settings of a strategy written there, such as `OPTIONS (ssnFilterStrategies = [(...)])`.
+Validate the compiled policy against the schema to find a mistake in one. They do refuse
+a strategy there that the filter cannot have, such as `ABBREVIATE` on `DATE`, a wrong
+name or value inside a `shiftKey`, and a `'type'` in the `OPTIONS` of `DEFINE GENERATOR`,
+which `TYPE` sets. It is a compile error when `OPTIONS` sets a filter's strategies,
+`ignored`, or `ignoredPatterns` to a value that is not a list and a later statement adds
+to it.
 
 `SHIFT` has no default offset. With no arguments, or with offsets that are all 0, it moves
 each date by zero days, so the dates stay in the text. The compilers warn:
