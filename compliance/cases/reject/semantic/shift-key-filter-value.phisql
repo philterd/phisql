@@ -1,0 +1,2 @@
+REDACT EMAIL_ADDRESS;
+REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(filter='emailAddress'));

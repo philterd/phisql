@@ -35,6 +35,8 @@
 #                   A value the definition does not allow for the property
 #                   (its type, enum, minimum, maximum, or maxLength) is a
 #                   compile error too, for a catalogued argument as well.
+#                   So is a name or value inside the compiled shiftKey that
+#                   dateShiftKey does not allow, including one set in OPTIONS.
 #                   An argument named strategy is also a compile error, since
 #                   the statement already names the strategy.
 #       name       : PhiSQL argument name (case-insensitive).

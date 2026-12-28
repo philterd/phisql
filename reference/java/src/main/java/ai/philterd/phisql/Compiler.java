@@ -202,7 +202,7 @@ public final class Compiler {
         Set<String> columnStrategies = new HashSet<>(catalog.strategyEnums());
         columnStrategies.removeAll(restricted.keySet());
         validateTabular(policyJson, columnStrategies, restricted, strategyProperties.get(BASE_STRATEGY_DEF));
-        validateShiftKeys(policyJson);
+        validateShiftKeys(policyJson, SchemaDefs.DEFS.path("dateShiftKey").path("properties"));
         validateHmacFields(policyJson);
         validateClassifications(policyJson);
 
@@ -548,12 +548,13 @@ public final class Compiler {
     }
 
     /**
-     * Checks each keyed date shift (SHIFT with key) against the rest of the
-     * policy, which the schema cannot: the filter it names must be configured,
-     * and the classification it names must be a custom identifier's. Runs
-     * after every statement, once {@code identifiers} is complete.
+     * Checks each keyed date shift (SHIFT with key) against its schema definition,
+     * whose {@code properties} are given, and against the rest of the policy, which
+     * the schema cannot: the filter it names must be configured, and the
+     * classification it names must be a custom identifier's. Runs after every
+     * statement, once {@code identifiers} is complete.
      */
-    private static void validateShiftKeys(ObjectNode policyJson) {
+    private static void validateShiftKeys(ObjectNode policyJson, JsonNode properties) {
         JsonNode identifiers = policyJson.path("identifiers");
         JsonNode strategies = identifiers.path("date").path("dateFilterStrategies");
         if (!strategies.isArray()) {
@@ -602,6 +603,15 @@ public final class Compiler {
             if (minDays.asLong() > maxDays.asLong()) {
                 throw new CompileException("SHIFT min_days (" + minDays.asLong() + ") is greater than max_days ("
                         + maxDays.asLong() + ")");
+            }
+            for (String name : shiftKey.propertyNames()) {
+                if (!properties.has(name)) {
+                    throw new CompileException("Unknown setting in shiftKey: " + name);
+                }
+                String expected = expectedValue(name, shiftKey.get(name), properties.get(name));
+                if (expected != null) {
+                    throw new CompileException("SHIFT " + name + " must be " + expected);
+                }
             }
             if (hasFilter && !identifiers.has(shiftKey.get("filter").asText())) {
                 throw new CompileException("SHIFT filter " + shiftKey.get("filter").asText()
@@ -2002,7 +2012,9 @@ public final class Compiler {
             case "string" -> {
                 if (!value.isString()) yield false;
                 String text = value.asString();
-                yield !schema.has("maxLength") || text.codePointCount(0, text.length()) <= schema.get("maxLength").asInt();
+                int length = text.codePointCount(0, text.length());
+                yield length >= schema.path("minLength").asInt(0)
+                        && (!schema.has("maxLength") || length <= schema.get("maxLength").asInt());
             }
             case "integer" -> value.isNumber() && Double.isFinite(value.asDouble())
                     && value.asDouble() == Math.rint(value.asDouble())
@@ -2021,6 +2033,7 @@ public final class Compiler {
     private static String describeType(String type, JsonNode schema) {
         return switch (type) {
             case "string" -> {
+                if (schema.path("minLength").asInt(0) == 1) yield "a non-empty string";
                 int limit = schema.path("maxLength").asInt(-1);
                 yield limit < 0 ? "a string" : "a string of at most " + limit + (limit == 1 ? " character" : " characters");
             }

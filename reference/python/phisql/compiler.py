@@ -115,6 +115,7 @@ class Compiler:
             name: schema_defs.get(name, {}).get("properties", {})
             for name in (_BASE_STRATEGY_DEF, *_FIELD_STRATEGY_DEFS.values())
         }
+        self._shift_key_properties = schema_defs.get("dateShiftKey", {}).get("properties", {})
         # Strategy enums the bundled schema allows for each filter with its own definition.
         self._field_strategy_enums = {
             field: frozenset(schema_defs.get(name, {}).get("properties", {}).get("strategy", {}).get("enum", []))
@@ -201,7 +202,7 @@ class Compiler:
         restricted = {**{e: "date-only" for e in date_only}, **{e: "ZIP code-only" for e in zip_code_only}}
         _validate_tabular(policy_json, self._catalog.strategy_enums() - set(restricted), restricted,
                           self._strategy_properties[_BASE_STRATEGY_DEF])
-        _validate_shift_keys(policy_json)
+        _validate_shift_keys(policy_json, self._shift_key_properties)
         _validate_hmac_fields(policy_json)
         self._validate_classifications(policy_json)
 
@@ -1290,7 +1291,8 @@ def _expected_value(name: str, value, schema: dict) -> Optional[str]:
 
 def _value_matches(value, kind: str, schema: dict) -> bool:
     if kind == "string":
-        return isinstance(value, str) and len(value) <= schema.get("maxLength", len(value))
+        return (isinstance(value, str)
+                and schema.get("minLength", 0) <= len(value) <= schema.get("maxLength", len(value)))
     if kind == "integer":
         whole = (isinstance(value, int) and not isinstance(value, bool)
                  or isinstance(value, float) and value.is_integer())
@@ -1306,6 +1308,8 @@ def _value_matches(value, kind: str, schema: dict) -> bool:
 
 def _describe_type(kind: str, schema: dict) -> str:
     if kind == "string":
+        if schema.get("minLength") == 1:
+            return "a non-empty string"
         limit = schema.get("maxLength")
         return "a string" if limit is None else f"a string of at most {limit} character{'' if limit == 1 else 's'}"
     if kind == "integer":
@@ -1338,11 +1342,12 @@ def _date_strategies(policy_json: dict) -> List[dict]:
     return [s for s in strategies if isinstance(s, dict)] if isinstance(strategies, list) else []
 
 
-def _validate_shift_keys(policy_json: dict) -> None:
-    """Checks each keyed date shift (SHIFT with key) against the rest of the policy,
-    which the schema cannot: the filter it names must be configured, and the
-    classification it names must be a custom identifier's. Runs after every
-    statement, once identifiers is complete."""
+def _validate_shift_keys(policy_json: dict, properties: dict) -> None:
+    """Checks each keyed date shift (SHIFT with key) against its schema definition,
+    whose ``properties`` are given, and against the rest of the policy, which the
+    schema cannot: the filter it names must be configured, and the classification it
+    names must be a custom identifier's. Runs after every statement, once
+    identifiers is complete."""
     identifiers = policy_json.get("identifiers") or {}
     for strategy in _date_strategies(policy_json):
         if "shiftKey" not in strategy:
@@ -1373,6 +1378,12 @@ def _validate_shift_keys(policy_json: dict) -> None:
             raise CompileException("SHIFT with key needs min_days and max_days, each at least 1")
         if min_days > max_days:
             raise CompileException(f"SHIFT min_days ({min_days}) is greater than max_days ({max_days})")
+        for name, value in shift_key.items():
+            if name not in properties:
+                raise CompileException(f"Unknown setting in shiftKey: {name}")
+            expected = _expected_value(name, value, properties[name])
+            if expected is not None:
+                raise CompileException(f"SHIFT {name} must be {expected}")
         if has_filter and shift_key["filter"] not in identifiers:
             raise CompileException(
                 f"SHIFT filter {shift_key['filter']} is not redacted by the policy; add a statement for it")

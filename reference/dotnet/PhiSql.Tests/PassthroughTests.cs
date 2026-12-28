@@ -170,6 +170,20 @@ public class PassthroughTests
         "SHIFT filter must be a string")]
     [InlineData("REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(classification=1));",
         "SHIFT classification must be a string")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMissing='NOPE'));",
+        "SHIFT whenMissing must be one of REDACT")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenAmbiguous='first'));",
+        "SHIFT whenAmbiguous must be one of REDACT, FIRST")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenAmbiguous=TRUE));",
+        "SHIFT whenAmbiguous must be one of REDACT, FIRST")]
+    [InlineData("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMising='REDACT'));",
+        "Unknown setting in shiftKey: whenMising")]
+    [InlineData("REDACT EMAIL_ADDRESS; REDACT DATE WITH SHIFT(key='env:K', min_days=1, max_days=30, shiftKey=(filter='emailAddress'));",
+        "SHIFT filter must be one of ssn, itin, canadaSin, medicalRecordNumber, healthPlanMemberId, mbi, driversLicense, passportNumber")]
+    [InlineData("DEFINE IDENTIFIER '' MATCHING 'a' WITH REDACT; REDACT DATE WITH SHIFT(key='env:K', classification='', min_days=1, max_days=30);",
+        "SHIFT classification must be a non-empty string")]
+    [InlineData("REDACT SSN; REDACT DATE OPTIONS (dateFilterStrategies = [(strategy='SHIFT', shiftKey=('key'='env:K', minDays=1, maxDays=30, filter='ssn', whenMissing='NOPE'))]);",
+        "SHIFT whenMissing must be one of REDACT")]
     public void ValueOfTheWrongTypeIsRejected(string source, string message)
     {
         Assert.Equal(message, Error(source));

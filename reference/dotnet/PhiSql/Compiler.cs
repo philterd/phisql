@@ -204,7 +204,7 @@ public sealed class Compiler
         var columnStrategies = new HashSet<string>(_catalog.StrategyEnums());
         columnStrategies.ExceptWith(restricted.Keys);
         ValidateTabular(policyJson, columnStrategies, restricted, _strategyProperties[BaseStrategyDef]);
-        ValidateShiftKeys(policyJson);
+        ValidateShiftKeys(policyJson, SchemaDefs.Value?["dateShiftKey"]?["properties"] as JsonObject ?? new JsonObject());
         ValidateHmacFields(policyJson);
         ValidateClassifications(policyJson);
 
@@ -530,11 +530,12 @@ public sealed class Compiler
     private static readonly (string Field, string Arg)[] FixedShiftFields =
         { ("shiftDays", "days"), ("shiftMonths", "months"), ("shiftYears", "years"), ("shiftRandom", "random") };
 
-    // Checks each keyed date shift (SHIFT with key) against the rest of the policy,
-    // which the schema cannot: the filter it names must be configured, and the
-    // classification it names must be a custom identifier's. Runs after every
-    // statement, once identifiers is complete.
-    private static void ValidateShiftKeys(JsonObject policyJson)
+    // Checks each keyed date shift (SHIFT with key) against its schema definition,
+    // whose properties are given, and against the rest of the policy, which the
+    // schema cannot: the filter it names must be configured, and the classification
+    // it names must be a custom identifier's. Runs after every statement, once
+    // identifiers is complete.
+    private static void ValidateShiftKeys(JsonObject policyJson, JsonObject properties)
     {
         if (policyJson["identifiers"] is not JsonObject identifiers) return;
         if (identifiers["date"] is not JsonObject date || date["dateFilterStrategies"] is not JsonArray strategies) return;
@@ -564,6 +565,13 @@ public sealed class Compiler
                 throw new CompileException("SHIFT with key needs min_days and max_days, each at least 1");
             if (minDays > maxDays)
                 throw new CompileException($"SHIFT min_days ({minDays}) is greater than max_days ({maxDays})");
+            foreach ((string name, JsonNode? value) in shiftKey)
+            {
+                if (properties[name] is not JsonObject schema)
+                    throw new CompileException("Unknown setting in shiftKey: " + name);
+                if (ExpectedValue(name, value, schema) is { } expected)
+                    throw new CompileException($"SHIFT {name} must be {expected}");
+            }
             if (hasFilter && AsString(shiftKey["filter"]) is { } filter && !identifiers.ContainsKey(filter))
                 throw new CompileException($"SHIFT filter {filter} is not redacted by the policy; add a statement for it");
             if (hasClassification)
@@ -1725,6 +1733,7 @@ public sealed class Compiler
         {
             case "string":
                 return AsString(value) is { } text
+                    && (schema["minLength"] is not { } least || text.EnumerateRunes().Count() >= least.GetValue<int>())
                     && (schema["maxLength"] is not { } limit || text.EnumerateRunes().Count() <= limit.GetValue<int>());
             case "integer":
                 if (value is not JsonValue v || v.GetValueKind() != JsonValueKind.Number) return false;
@@ -1747,6 +1756,7 @@ public sealed class Compiler
 
     private static string DescribeType(string type, JsonObject schema) => type switch
     {
+        "string" when schema["minLength"]?.GetValue<int>() == 1 => "a non-empty string",
         "string" => schema["maxLength"] is { } limit
             ? $"a string of at most {limit} character{(limit.GetValue<int>() == 1 ? "" : "s")}" : "a string",
         "integer" => "a whole number"
