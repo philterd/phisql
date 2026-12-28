@@ -95,6 +95,9 @@ public sealed class Compiler
     /// <summary>Property names of each strategy $def in the bundled schema, for checking passed-through arguments.</summary>
     private readonly IReadOnlyDictionary<string, IReadOnlySet<string>> _strategyProperties;
 
+    /// <summary>Strategy enums the bundled schema allows for each filter with its own strategy $def.</summary>
+    private readonly Dictionary<string, HashSet<string>> _fieldStrategyEnums = new(StringComparer.Ordinal);
+
     /// <summary>The bundled schema's $defs, parsed once: the schema is a fixed resource.</summary>
     private static readonly Lazy<JsonObject?> SchemaDefs =
         new(() => PolicySchema.GetSchemaJson()["$defs"] as JsonObject);
@@ -121,6 +124,11 @@ public sealed class Compiler
                 : names.Select(p => p.Key).ToHashSet(StringComparer.Ordinal);
         }
         _strategyProperties = properties;
+        foreach ((string field, string def) in FieldStrategyDefs)
+        {
+            var allowed = defs?[def]?["properties"]?["strategy"]?["enum"] as JsonArray;
+            _fieldStrategyEnums[field] = (allowed ?? []).Select(e => e!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        }
     }
 
     // --- Public entry points -------------------------------------------------
@@ -185,6 +193,7 @@ public sealed class Compiler
         IReadOnlySet<string> zipCodeOnly = _catalog.ZipCodeOnlyStrategyEnums();
         EnforceEntityOnlyStrategies(policyJson, dateOnly, "DATE", "date", "date-only");
         EnforceEntityOnlyStrategies(policyJson, zipCodeOnly, "ZIP_CODE", "zipCode", "ZIP code-only");
+        EnforceFieldStrategies(policyJson);
         CheckStrategyArguments(document);
         // Strategy enum -> kind, for the strategies a whole-column rule cannot use.
         var restricted = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -214,6 +223,29 @@ public sealed class Compiler
             warnings.Add(IdentifierCueWordsWarning);
         warnings.AddRange(ShiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
+    }
+
+    /// <summary>
+    /// Rejects a catalogued strategy that the schema does not allow for a filter with its
+    /// own strategy definition, such as ABBREVIATE on DATE (#139).
+    /// </summary>
+    private void EnforceFieldStrategies(JsonObject policyJson)
+    {
+        foreach (string field in new[] { "date", "zipCode" })
+        {
+            if (policyJson["identifiers"]?[field] is not JsonObject filter) continue;
+            foreach (KeyValuePair<string, JsonNode?> entry in filter)
+            {
+                if (!entry.Key.EndsWith("FilterStrategies", StringComparison.Ordinal) || entry.Value is not JsonArray strategies)
+                    continue;
+                foreach (JsonNode? strategy in strategies)
+                {
+                    if (strategy is JsonObject obj && AsString(obj["strategy"]) is { } name
+                        && _catalog.StrategyEnums().Contains(name) && !_fieldStrategyEnums[field].Contains(name))
+                        throw new CompileException($"{name} cannot be applied to {_catalog.EntityNameForField(field) ?? field}");
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -1353,6 +1385,8 @@ public sealed class Compiler
         string name = Unquote(ctx.NameRaw);
         if (generators.ContainsKey(name))
             throw new CompileException($"Duplicate generator name: '{name}'");
+        if ((ctx.Options ?? []).Any(s => SettingKeyText(s.Key) == "type"))
+            throw new CompileException("OPTIONS cannot set 'type' on a generator. Set it with TYPE.");
         var generator = new JsonObject { ["type"] = Unquote(ctx.TypeRaw) };
         generators[name] = generator;
         ApplyOptions(generator, ctx.Options);

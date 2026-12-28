@@ -115,6 +115,11 @@ class Compiler:
             name: frozenset(schema_defs.get(name, {}).get("properties", {}))
             for name in (_BASE_STRATEGY_DEF, *_FIELD_STRATEGY_DEFS.values())
         }
+        # Strategy enums the bundled schema allows for each filter with its own definition.
+        self._field_strategy_enums = {
+            field: frozenset(schema_defs.get(name, {}).get("properties", {}).get("strategy", {}).get("enum", []))
+            for field, name in _FIELD_STRATEGY_DEFS.items()
+        }
 
     # --- Public entry points -------------------------------------------------
 
@@ -188,6 +193,7 @@ class Compiler:
         zip_code_only = self._catalog.zip_code_only_strategy_enums()
         self._enforce_entity_only_strategies(policy_json, date_only, "DATE", "date", "date-only")
         self._enforce_entity_only_strategies(policy_json, zip_code_only, "ZIP_CODE", "zipCode", "ZIP code-only")
+        self._enforce_field_strategies(policy_json)
         self._check_strategy_arguments(document)
         # Strategy enum -> kind, for the strategies a whole-column rule cannot use.
         restricted = {**{e: "date-only" for e in date_only}, **{e: "ZIP code-only" for e in zip_code_only}}
@@ -244,6 +250,20 @@ class Compiler:
                             raise CompileException(
                                 f"{enum} is a {kind} strategy and cannot be applied to {target}"
                             )
+
+    def _enforce_field_strategies(self, policy_json: dict) -> None:
+        """Rejects a catalogued strategy that the schema does not allow for a filter with
+        its own strategy definition, such as ABBREVIATE on DATE (#139)."""
+        for field, allowed in self._field_strategy_enums.items():
+            filt = (policy_json.get("identifiers") or {}).get(field) or {}
+            for key, strategies in filt.items():
+                if not (key.endswith("FilterStrategies") and isinstance(strategies, list)):
+                    continue
+                for strategy in strategies:
+                    enum = strategy.get("strategy") if isinstance(strategy, dict) else None
+                    if isinstance(enum, str) and enum in self._catalog.strategy_enums() - allowed:
+                        target = self._catalog.entity_name_for_field(field) or field
+                        raise CompileException(f"{enum} cannot be applied to {target}")
 
     # --- CONFIGURE -----------------------------------------------------------
 
@@ -617,6 +637,8 @@ class Compiler:
         generators = _get_or_create_object(policy_json, "generators")
         if name in generators:
             raise CompileException("Duplicate generator name: '" + name + "'")
+        if any(_setting_key_text(s.key) == "type" for s in ctx.options or []):
+            raise CompileException("OPTIONS cannot set 'type' on a generator. Set it with TYPE.")
         generator = {"type": _unquote_string(ctx.type_raw)}
         self._apply_options(generator, ctx.options)
         generators[name] = generator

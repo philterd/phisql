@@ -19,6 +19,7 @@ of the filter being redacted (RFC #131), and that any such property passes throu
 import pytest
 
 from phisql import CompileException, Compiler, PolicySchema
+from phisql.catalog import Catalog
 from phisql.compiler import _BASE_STRATEGY_DEF, _FIELD_STRATEGY_DEFS
 
 
@@ -40,8 +41,6 @@ def test_unknown_argument_is_rejected():
     # Base strategy properties that a date strategy does not have.
     ("REDACT DATE WITH MASK(caseSensitive=true);", "caseSensitive", "dateFilterStrategy"),
     ("REDACT DATE WITH MASK(mappings=('a'='b'));", "mappings", "dateFilterStrategy"),
-    # The same when the catalog maps the argument.
-    ("REDACT DATE WITH MAP_REPLACE(generator='g');", "generator", "dateFilterStrategy"),
     # A date strategy property that a base strategy does not have.
     ("REDACT SSN WITH MASK(shiftDays=3);", "shiftDays", "baseFilterStrategy"),
     # Each entity is checked against its own filter.
@@ -185,6 +184,55 @@ def test_shift_key_as_a_setting_list_is_accepted():
     r = Compiler().compile("REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=(filter='ssn'), key='env:K', min_days=1, max_days=30);")
     assert r.policy_json()["identifiers"]["date"]["dateFilterStrategies"] == [{
         "strategy": "SHIFT", "shiftKey": {"filter": "ssn", "key": "env:K", "minDays": 1, "maxDays": 30}}]
+
+
+@pytest.mark.parametrize("source, message", [
+    ("REDACT DATE WITH ABBREVIATE;",
+     "ABBREVIATE cannot be applied to DATE"),
+    ("REDACT DATE WITH MAP_REPLACE(generator='g');",
+     "MAP_REPLACE cannot be applied to DATE"),
+    ("REDACT SSN, DATE WITH ABBREVIATE;",
+     "ABBREVIATE cannot be applied to DATE"),
+    ("DEIDENTIFY DATE AS ABBREVIATE;",
+     "ABBREVIATE cannot be applied to DATE"),
+    ("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 'ABBREVIATE')]);",
+     "ABBREVIATE cannot be applied to DATE"),
+    ("DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000, 'type' = 'other');",
+     "OPTIONS cannot set 'type' on a generator. Set it with TYPE."),
+    ("DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS ('type' = 'ollama', prompt = 'A: {{token}}', timeoutMs = 1000);",
+     "OPTIONS cannot set 'type' on a generator. Set it with TYPE."),
+])
+def test_strategy_or_generator_type_the_schema_refuses_is_rejected(source, message):
+    assert _error(source) == message
+
+
+@pytest.mark.parametrize("source", [
+    "REDACT ZIP_CODE, SURNAME WITH ABBREVIATE;",
+    "REDACT ZIP_CODE, SURNAME WITH MAP_REPLACE(mappings=('a'='b'));",
+    "REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 'OTHER')]);",
+    "DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000, extra = ('type' = 'x'));",
+])
+def test_strategy_and_generator_checks_accept(source):
+    Compiler().compile(source)
+
+
+def test_every_strategy_compiles_only_where_the_schema_allows_it():
+    catalog = Catalog.load_default()
+    defs = PolicySchema.get_schema_dict()["$defs"]
+    checked = 0
+    for entity in catalog._entities_by_name.values():
+        definition = _FIELD_STRATEGY_DEFS.get(entity.phileas_field, _BASE_STRATEGY_DEF)
+        allowed = defs[definition]["properties"]["strategy"]["enum"]
+        for strategy in catalog._strategies_by_name.values():
+            args = "(value='x')" if strategy.name == "STATIC_REPLACE" else ""  # value is required
+            try:
+                Compiler().compile(f"REDACT {entity.name} WITH {strategy.name}{args};")
+                compiled = True
+            except CompileException:
+                compiled = False
+            assert compiled == (strategy.phileas_enum in allowed), f"{strategy.name} on {entity.name}"
+            checked += 1
+    assert checked > 400
 
 
 def test_the_first_unknown_argument_is_reported():

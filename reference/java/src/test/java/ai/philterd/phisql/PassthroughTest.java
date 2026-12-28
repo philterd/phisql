@@ -51,8 +51,6 @@ class PassthroughTest {
             // Base strategy properties that a date strategy does not have.
             "REDACT DATE WITH MASK(caseSensitive=true);|caseSensitive|dateFilterStrategy",
             "REDACT DATE WITH MASK(mappings=('a'='b'));|mappings|dateFilterStrategy",
-            // The same when the catalog maps the argument.
-            "REDACT DATE WITH MAP_REPLACE(generator='g');|generator|dateFilterStrategy",
             // A date strategy property that a base strategy does not have.
             "REDACT SSN WITH MASK(shiftDays=3);|shiftDays|baseFilterStrategy",
             // Each entity is checked against its own filter.
@@ -214,6 +212,56 @@ class PassthroughTest {
         assertEquals("{\"filter\":\"ssn\",\"key\":\"env:K\",\"minDays\":1,\"maxDays\":30}",
                 new ObjectMapper().readTree(json).path("identifiers").path("date").path("dateFilterStrategies").get(0)
                         .path("shiftKey").toString());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '~', value = {
+            "REDACT DATE WITH ABBREVIATE;"
+                    + "|ABBREVIATE cannot be applied to DATE",
+            "REDACT DATE WITH MAP_REPLACE(generator='g');"
+                    + "|MAP_REPLACE cannot be applied to DATE",
+            "REDACT SSN, DATE WITH ABBREVIATE;"
+                    + "|ABBREVIATE cannot be applied to DATE",
+            "DEIDENTIFY DATE AS ABBREVIATE;"
+                    + "|ABBREVIATE cannot be applied to DATE",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 'ABBREVIATE')]);"
+                    + "|ABBREVIATE cannot be applied to DATE",
+            "DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000, 'type' = 'other');"
+                    + "|OPTIONS cannot set 'type' on a generator. Set it with TYPE.",
+            "DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS ('type' = 'ollama', prompt = 'A: {{token}}', timeoutMs = 1000);"
+                    + "|OPTIONS cannot set 'type' on a generator. Set it with TYPE.",
+    })
+    void strategyOrGeneratorTypeTheSchemaRefusesIsRejected(String source, String message) {
+        assertEquals(message, error(source));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "REDACT ZIP_CODE, SURNAME WITH ABBREVIATE;",
+            "REDACT ZIP_CODE, SURNAME WITH MAP_REPLACE(mappings=('a'='b'));",
+            "REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 'OTHER')]);",
+            "DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000, extra = ('type' = 'x'));",
+    })
+    void strategyAndGeneratorChecksAccept(String source) {
+        new Compiler().compile(source);
+    }
+
+    @Test
+    void everyStrategyCompilesOnlyWhereTheSchemaAllowsIt() {
+        for (List<String> filter : List.of(List.of("DATE", "date", "dateFilterStrategy"),
+                List.of("ZIP_CODE", "zipCode", "zipCodeFilterStrategy"), List.of("SSN", "ssn", "baseFilterStrategy"))) {
+            String allowed = new ObjectMapper().readTree(PolicySchema.getSchema()).path("$defs").path(filter.get(2))
+                    .path("properties").path("strategy").path("enum").toString();
+            for (String strategy : Catalog.loadDefault().strategyEnums()) {
+                String source = "REDACT %s OPTIONS (%sFilterStrategies = [(strategy = '%s')]);"
+                        .formatted(filter.get(0), filter.get(1), strategy);
+                if (allowed.contains("\"" + strategy + "\"")) {
+                    new Compiler().compile(source);
+                } else {
+                    assertTrue(error(source).endsWith("cannot be applied to " + filter.get(0)), source);
+                }
+            }
+        }
     }
 
     @Test

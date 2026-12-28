@@ -130,7 +130,7 @@ Build the reference CLI once, then run:
 
 ```sh
 # from the repository root
-(cd reference && mvn -Pcli -DskipTests package)   # builds reference/target/phisql-<version>-cli.jar
+(cd reference/java && mvn -Pcli -DskipTests package)   # builds reference/java/target/phisql-<version>-cli.jar
 python3 compliance/run.py
 ```
 

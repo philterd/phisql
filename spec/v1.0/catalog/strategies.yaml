@@ -17,7 +17,10 @@
 #                   Defaults to baseFilterStrategy. dateFilterStrategy marks a
 #                   date-only strategy (such as SHIFT or TRUNCATE_TO_YEAR), and
 #                   zipCodeFilterStrategy a ZIP code-only one (ZERO_LEADING,
-#                   SAFE_HARBOR).
+#                   SAFE_HARBOR). A strategy of this catalog on DATE or
+#                   ZIP_CODE, including one written in OPTIONS, must be in
+#                   the strategy enum of that filter's $def, or it is a compile
+#                   error: ABBREVIATE and MAP_REPLACE do not apply to DATE.
 #     args        : list of catalogued named arguments, which a compiler
 #                   validates and maps to their Phileas fields. Any other
 #                   argument passes through to the strategy object under its
@@ -233,7 +236,7 @@ strategies:
 
   - name: ABBREVIATE
     phileas_enum: ABBREVIATE
-    description: Reduce the detected value to its initials.
+    description: Reduce the detected value to its initials. Not for DATE entities.
 
   - name: MAP_REPLACE
     phileas_enum: MAP_REPLACE
@@ -245,7 +248,8 @@ strategies:
       paths). For a value not in the table, an optional "generator" (the name of
       a top-level DEFINE GENERATOR) produces a replacement; if it is unset or
       fails, "fallbackStrategy" (default REDACT) applies. The mappings and
-      mappingFiles arguments pass through by name as object/array values.
+      mappingFiles arguments pass through by name as object/array values. Not
+      for DATE entities.
     args:
       - name: caseSensitive
         phileas_field: caseSensitive

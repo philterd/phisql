@@ -203,9 +203,18 @@ and every other filter uses `baseFilterStrategy`. For example, `caseSensitive` c
 an `SSN` strategy but not on a `DATE` strategy. The strategies of a column rule in
 `CONFIGURE TABULAR` are checked in the same way.
 
-The compilers do not check the names set in `OPTIONS`, including those of a strategy written
-there, such as `OPTIONS (ssnFilterStrategies = [(...)])`. Validate the compiled policy
-against the schema to find a mistake in one. It is a compile error when `OPTIONS` sets a
+The definitions also say which strategies a filter can have. `ABBREVIATE` and `MAP_REPLACE`
+cannot be used on `DATE`:
+
+```text
+ABBREVIATE cannot be applied to DATE
+```
+
+The compilers do not check most names set in `OPTIONS`, including the settings of a strategy
+written there, such as `OPTIONS (ssnFilterStrategies = [(...)])`. Validate the compiled policy
+against the schema to find a mistake in one. They do refuse a strategy there that the filter
+cannot have, such as `ABBREVIATE` on `DATE`, and a `'type'` in the `OPTIONS` of
+`DEFINE GENERATOR`, which `TYPE` sets. It is a compile error when `OPTIONS` sets a
 filter's strategies, `ignored`, or `ignoredPatterns` to a value that is not a list and a
 later statement adds to it.
 
