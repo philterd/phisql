@@ -21,7 +21,7 @@
       "removeTrailingPeriods": false
     },
     "analysis": {
-      "identification": false
+      "spanDisambiguation": false
     }
   }
 }

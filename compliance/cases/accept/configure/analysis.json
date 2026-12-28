@@ -10,7 +10,7 @@
   },
   "config": {
     "analysis": {
-      "identification": false
+      "spanDisambiguation": false
     }
   }
 }
