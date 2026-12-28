@@ -499,7 +499,7 @@ class CompileErrorTest {
                 "REDACT SSN WITH MASK OPTIONS (windowSize = %s);",
                 "CONFIGURE SPLITTING (threshold = %s);",
                 "CONFIGURE GRAPHICAL BOX (x = %s, y = 1, w = 1, h = 1);",
-                "REDACT SSN WITH MASK(anonymizationCandidates = [%s]);",
+                "REDACT SSN WITH MASK(maskLength = %s);",
         };
         for (String statement : statements) {
             for (String number : new String[] {"2147483647", "-2147483648"}) {

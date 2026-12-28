@@ -32,6 +32,9 @@
 #                   the schema gives the filter being redacted:
 #                   dateFilterStrategy for DATE, zipCodeFilterStrategy for
 #                   ZIP_CODE, and baseFilterStrategy for every other filter.
+#                   A value the definition does not allow for the property
+#                   (its type, enum, minimum, maximum, or maxLength) is a
+#                   compile error too, for a catalogued argument as well.
 #                   An argument named strategy is also a compile error, since
 #                   the statement already names the strategy.
 #       name       : PhiSQL argument name (case-insensitive).

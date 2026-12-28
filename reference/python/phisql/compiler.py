@@ -108,11 +108,11 @@ _FIELD_STRATEGY_DEFS = {"date": "dateFilterStrategy", "zipCode": "zipCodeFilterS
 class Compiler:
     def __init__(self, catalog: Optional[Catalog] = None):
         self._catalog = catalog if catalog is not None else Catalog.load_default()
-        # Property names of each strategy definition in the bundled schema, for
-        # checking the names of a strategy's arguments.
+        # Properties of each strategy definition in the bundled schema, for checking
+        # the names and values of a strategy's arguments.
         schema_defs = PolicySchema.get_schema_dict().get("$defs", {})
         self._strategy_properties = {
-            name: frozenset(schema_defs.get(name, {}).get("properties", {}))
+            name: schema_defs.get(name, {}).get("properties", {})
             for name in (_BASE_STRATEGY_DEF, *_FIELD_STRATEGY_DEFS.values())
         }
         # Strategy enums the bundled schema allows for each filter with its own definition.
@@ -714,8 +714,8 @@ class Compiler:
 
     def _check_strategy_arguments(self, document: ast.Document) -> None:
         """Rejects a strategy argument that sets a property the strategy definition
-        of the filter being redacted does not have, in source order. The schema
-        refuses such a property and Phileas ignores it (RFC #131)."""
+        of the filter being redacted does not have (RFC #131), or sets one to a value
+        the definition does not allow (RFC #142), in source order."""
         for stmt in document.statements:
             if isinstance(stmt, ast.RedactStmt):
                 for entity in stmt.entities if stmt.strategy is not None else ():
@@ -747,6 +747,16 @@ class Compiler:
                 raise CompileException(
                     f"{strategy.name} argument '{arg.arg_name}'{at_line} is not a property of "
                     f"{definition} in the redaction policy schema")
+            if mapped:
+                placed = {}
+                self._place_arg_value(placed, cat_arg, arg.value.literal)
+                value = placed[name]
+            else:
+                value = self._build_value(arg.value)
+            expected = _expected_value(name, value, self._strategy_properties[definition][name])
+            if expected is not None:
+                at_line = f" at line {arg.line}" if arg.line is not None else ""
+                raise CompileException(f"{strategy.name} argument '{arg.arg_name}'{at_line} must be {expected}")
 
     def _place_arg_value(self, strategy_obj: dict, arg, literal: ast.Literal):
         text = literal.text
@@ -1261,6 +1271,50 @@ _COLUMN_FILTER_TYPES = frozenset({
 })
 
 
+# Strategy properties with their own checks, _validate_hmac_fields and _validate_shift_keys.
+_SEPARATELY_CHECKED = {"hmacLength", "hmacFormat", "shiftKey"}
+
+
+def _expected_value(name: str, value, schema: dict) -> Optional[str]:
+    """What a strategy property's schema allows, when it does not allow ``value``;
+    None when it does (RFC #142)."""
+    if name in _SEPARATELY_CHECKED:
+        return None
+    if "enum" in schema:
+        return None if isinstance(value, str) and value in schema["enum"] else "one of " + ", ".join(schema["enum"])
+    types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
+    if any(_value_matches(value, t, schema) for t in types):
+        return None
+    return " or ".join(_describe_type(t, schema) for t in types)
+
+
+def _value_matches(value, kind: str, schema: dict) -> bool:
+    if kind == "string":
+        return isinstance(value, str) and len(value) <= schema.get("maxLength", len(value))
+    if kind == "integer":
+        whole = (isinstance(value, int) and not isinstance(value, bool)
+                 or isinstance(value, float) and value.is_integer())
+        return whole and schema.get("minimum", value) <= value <= schema.get("maximum", value)
+    if kind == "boolean":
+        return isinstance(value, bool)
+    if kind == "array":
+        return isinstance(value, list) and all(isinstance(v, str) for v in value)
+    if kind == "object":
+        return isinstance(value, dict) and all(isinstance(v, str) for v in value.values())
+    raise ValueError("Unsupported schema type: " + kind)
+
+
+def _describe_type(kind: str, schema: dict) -> str:
+    if kind == "string":
+        limit = schema.get("maxLength")
+        return "a string" if limit is None else f"a string of at most {limit} character{'' if limit == 1 else 's'}"
+    if kind == "integer":
+        low = f" of at least {schema['minimum']}" if "minimum" in schema else ""
+        return "a whole number" + low + (f" of at most {schema['maximum']}" if "maximum" in schema else "")
+    return {"boolean": "TRUE or FALSE", "array": "a list of strings",
+            "object": "a setting list with string values"}[kind]
+
+
 def _is_whole_number(value, minimum: int) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= minimum
 
@@ -1418,7 +1472,7 @@ def _validate_hmac_fields(node) -> None:
 
 
 def _validate_tabular(policy_json: dict, column_strategies: set, restricted: dict,
-                      properties: frozenset) -> None:
+                      properties: dict) -> None:
     """Checks the tabular sheets here rather than leaving it to schema validation,
     so a mistake in a column rule fails at compile time instead of leaving a column
     unredacted. Runs after every statement, once identifiers is complete."""
@@ -1477,7 +1531,7 @@ def _validate_tabular(policy_json: dict, column_strategies: set, restricted: dic
 
 
 def _validate_column(column, header_rows: int, identifiers: dict,
-                     column_strategies: set, restricted: dict, properties: frozenset) -> None:
+                     column_strategies: set, restricted: dict, properties: dict) -> None:
     if not isinstance(column, dict):
         raise CompileException(f"A tabular column rule must be a setting list: {json.dumps(column)}")
     for key in column:
@@ -1532,7 +1586,7 @@ def _validate_column(column, header_rows: int, identifiers: dict,
 
 
 def _validate_column_strategies(where: str, strategies, column_strategies: set, restricted: dict,
-                                properties: frozenset) -> None:
+                                properties: dict) -> None:
     if (not isinstance(strategies, list) or not strategies
             or not all(isinstance(s, dict) for s in strategies)):
         raise CompileException(f"{where} must be a non-empty list of strategies: {json.dumps(strategies)}")
@@ -1549,3 +1603,6 @@ def _validate_column_strategies(where: str, strategies, column_strategies: set, 
         for key in strategy:
             if key not in properties:
                 raise CompileException(f"Unknown setting in {where}: {key}")
+            expected = _expected_value(key, strategy[key], properties[key])
+            if expected is not None:
+                raise CompileException(f"Setting '{key}' in {where} must be {expected}")

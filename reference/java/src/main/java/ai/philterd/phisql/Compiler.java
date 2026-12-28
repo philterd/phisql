@@ -63,8 +63,8 @@ public final class Compiler {
     private static final List<String> SPLIT_METHODS = List.of("newline", "width", "characters", "character");
 
     private final Catalog catalog;
-    /** Property names of each strategy $def in the bundled schema, for checking passed-through arguments. */
-    private final Map<String, Set<String>> strategyProperties;
+    /** Properties of each strategy $def in the bundled schema, for checking the names and values of arguments. */
+    private final Map<String, JsonNode> strategyProperties;
     /** Strategy enums the bundled schema allows for each filter with its own strategy $def. */
     private final Map<String, Set<String>> fieldStrategyEnums;
     /** Generator types the bundled schema allows. */
@@ -92,9 +92,9 @@ public final class Compiler {
     public Compiler(Catalog catalog) {
         this.catalog = catalog;
         JsonNode defs = SchemaDefs.DEFS;
-        Map<String, Set<String>> properties = new java.util.HashMap<>();
+        Map<String, JsonNode> properties = new java.util.HashMap<>();
         for (String def : STRATEGY_DEFS) {
-            properties.put(def, Set.copyOf(defs.path(def).path("properties").propertyNames()));
+            properties.put(def, defs.path(def).path("properties"));
         }
         this.strategyProperties = Map.copyOf(properties);
         Map<String, Set<String>> enums = new java.util.HashMap<>();
@@ -722,7 +722,7 @@ public final class Compiler {
      * {@code identifiers} is complete.
      */
     private static void validateTabular(ObjectNode policyJson, Set<String> columnStrategies,
-                                        Map<String, String> restricted, Set<String> properties) {
+                                        Map<String, String> restricted, JsonNode properties) {
         JsonNode tabular = policyJson.get("tabular");
         if (tabular == null) return;
         JsonNode identifiers = policyJson.path("identifiers");
@@ -788,7 +788,7 @@ public final class Compiler {
     }
 
     private static void validateColumn(JsonNode column, long headerRows, JsonNode identifiers,
-                                       Set<String> columnStrategies, Map<String, String> restricted, Set<String> properties) {
+                                       Set<String> columnStrategies, Map<String, String> restricted, JsonNode properties) {
         if (!column.isObject()) {
             throw new CompileException("A tabular column rule must be a setting list: " + column);
         }
@@ -869,7 +869,7 @@ public final class Compiler {
     }
 
     private static void validateColumnStrategies(String where, JsonNode strategies,
-                                                 Set<String> columnStrategies, Map<String, String> restricted, Set<String> properties) {
+                                                 Set<String> columnStrategies, Map<String, String> restricted, JsonNode properties) {
         boolean valid = strategies.isArray() && !strategies.isEmpty();
         if (valid) {
             for (JsonNode s : strategies) {
@@ -903,10 +903,14 @@ public final class Compiler {
         }
     }
 
-    private static void checkColumnStrategyKeys(String where, JsonNode strategy, Set<String> properties) {
+    private static void checkColumnStrategyKeys(String where, JsonNode strategy, JsonNode properties) {
         for (String key : strategy.propertyNames()) {
-            if (!properties.contains(key)) {
+            if (!properties.has(key)) {
                 throw new CompileException("Unknown setting in " + where + ": " + key);
+            }
+            String expected = expectedValue(key, strategy.get(key), properties.get(key));
+            if (expected != null) {
+                throw new CompileException("Setting '" + key + "' in " + where + " must be " + expected);
             }
         }
     }
@@ -1952,8 +1956,8 @@ public final class Compiler {
 
     /**
      * Rejects a strategy argument that sets a property the strategy definition of the
-     * filter being redacted does not have, in source order. The schema refuses such a
-     * property and Phileas ignores it (RFC #131).
+     * filter being redacted does not have (RFC #131), or sets one to a value the
+     * definition does not allow (RFC #142), in source order.
      */
     private void checkStrategyArguments(org.antlr.v4.runtime.tree.ParseTree node) {
         if (node instanceof PhiSQLParser.RedactStmtContext redact) {
@@ -1970,6 +1974,63 @@ public final class Compiler {
                 checkStrategyArguments(node.getChild(i));
             }
         }
+    }
+
+    /** Strategy properties with their own checks, validateHmacFields and validateShiftKeys. */
+    private static final Set<String> SEPARATELY_CHECKED = Set.of("hmacLength", "hmacFormat", "shiftKey");
+
+    /**
+     * What a strategy property's schema allows, when it does not allow {@code value};
+     * null when it does (RFC #142).
+     */
+    private static String expectedValue(String name, JsonNode value, JsonNode schema) {
+        if (SEPARATELY_CHECKED.contains(name)) return null;
+        if (schema.has("enum")) {
+            List<String> allowed = new java.util.ArrayList<>();
+            schema.get("enum").forEach(e -> allowed.add(e.asString()));
+            return value.isString() && allowed.contains(value.asString()) ? null : "one of " + String.join(", ", allowed);
+        }
+        List<String> types = new java.util.ArrayList<>();
+        if (schema.path("type").isArray()) schema.get("type").forEach(t -> types.add(t.asString()));
+        else types.add(schema.path("type").asString());
+        if (types.stream().anyMatch(t -> valueMatches(value, t, schema))) return null;
+        return String.join(" or ", types.stream().map(t -> describeType(t, schema)).toList());
+    }
+
+    private static boolean valueMatches(JsonNode value, String type, JsonNode schema) {
+        return switch (type) {
+            case "string" -> {
+                if (!value.isString()) yield false;
+                String text = value.asString();
+                yield !schema.has("maxLength") || text.codePointCount(0, text.length()) <= schema.get("maxLength").asInt();
+            }
+            case "integer" -> value.isNumber() && Double.isFinite(value.asDouble())
+                    && value.asDouble() == Math.rint(value.asDouble())
+                    && (!schema.has("minimum") || value.asDouble() >= schema.get("minimum").asInt())
+                    && (!schema.has("maximum") || value.asDouble() <= schema.get("maximum").asInt());
+            case "boolean" -> value.isBoolean();
+            case "array", "object" -> {
+                boolean strings = type.equals("array") ? value.isArray() : value.isObject();
+                for (JsonNode item : value) strings &= item.isString();
+                yield strings;
+            }
+            default -> throw new IllegalStateException("Unsupported schema type: " + type);
+        };
+    }
+
+    private static String describeType(String type, JsonNode schema) {
+        return switch (type) {
+            case "string" -> {
+                int limit = schema.path("maxLength").asInt(-1);
+                yield limit < 0 ? "a string" : "a string of at most " + limit + (limit == 1 ? " character" : " characters");
+            }
+            case "integer" -> "a whole number"
+                    + (schema.has("minimum") ? " of at least " + schema.get("minimum") : "")
+                    + (schema.has("maximum") ? " of at most " + schema.get("maximum") : "");
+            case "boolean" -> "TRUE or FALSE";
+            case "array" -> "a list of strings";
+            default -> "a setting list with string values";
+        };
     }
 
     /** The schema definition of the strategies on an entity's filter. */
@@ -1991,10 +2052,23 @@ public final class Compiler {
             // (placeArgValue); anything else passes through under its own name.
             boolean mapped = arg != null && argCtx.settingValue().literal() != null;
             String property = mapped ? arg.phileasField().split("\\.")[0] : argName;
-            if (!strategyProperties.get(def).contains(property)) {
+            if (!strategyProperties.get(def).has(property)) {
                 throw new CompileException(strategy.name() + " argument '" + argName + "' at line "
                         + argCtx.argName.getLine() + " is not a property of " + def
                         + " in the redaction policy schema");
+            }
+            JsonNode value;
+            if (mapped) {
+                ObjectNode placed = MAPPER.createObjectNode();
+                placeArgValue(placed, arg, argCtx.settingValue().literal());
+                value = placed.get(property);
+            } else {
+                value = buildValue(argCtx.settingValue());
+            }
+            String expected = expectedValue(property, value, strategyProperties.get(def).get(property));
+            if (expected != null) {
+                throw new CompileException(strategy.name() + " argument '" + argName + "' at line "
+                        + argCtx.argName.getLine() + " must be " + expected);
             }
         }
     }
