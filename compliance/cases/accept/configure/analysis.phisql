@@ -1,2 +1,2 @@
 REDACT SSN WITH MASK;
-CONFIGURE ANALYSIS (identification = FALSE);
+CONFIGURE ANALYSIS (spanDisambiguation = FALSE);

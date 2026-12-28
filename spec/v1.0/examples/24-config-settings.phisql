@@ -9,4 +9,4 @@ REDACT SSN WITH MASK;
 CONFIGURE SPLITTING (enabled = TRUE, threshold = 5000, method = 'newline');
 CONFIGURE PDF (redactionColor = 'red', dpi = 300, showReplacement = TRUE);
 CONFIGURE POSTFILTERS (removeTrailingPeriods = FALSE);
-CONFIGURE ANALYSIS (identification = FALSE);
+CONFIGURE ANALYSIS (spanDisambiguation = FALSE);
