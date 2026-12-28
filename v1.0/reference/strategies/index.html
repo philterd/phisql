@@ -3509,11 +3509,11 @@
 <p>Compiles to Phileas strategy <code>SAFE_HARBOR</code>.</p>
 <p><em>No arguments.</em></p>
 <h2 id="abbreviate">ABBREVIATE<a class="headerlink" href="#abbreviate" title="Permanent link">&para;</a></h2>
-<p>Reduce the detected value to its initials.</p>
+<p>Reduce the detected value to its initials. Not for DATE entities.</p>
 <p>Compiles to Phileas strategy <code>ABBREVIATE</code>.</p>
 <p><em>No arguments.</em></p>
 <h2 id="map_replace">MAP_REPLACE<a class="headerlink" href="#map_replace" title="Permanent link">&para;</a></h2>
-<p>Replace a detected value with a caller-supplied value from a lookup table. The table is carried inline with the "mappings" argument (an object of value = replacement pairs, e.g. mappings = ('John Smith' = 'Bob Jones')) and/or loaded from local files listed in "mappingFiles" (an array of paths). For a value not in the table, an optional "generator" (the name of a top-level DEFINE GENERATOR) produces a replacement; if it is unset or fails, "fallbackStrategy" (default REDACT) applies. The mappings and mappingFiles arguments pass through by name as object/array values.</p>
+<p>Replace a detected value with a caller-supplied value from a lookup table. The table is carried inline with the "mappings" argument (an object of value = replacement pairs, e.g. mappings = ('John Smith' = 'Bob Jones')) and/or loaded from local files listed in "mappingFiles" (an array of paths). For a value not in the table, an optional "generator" (the name of a top-level DEFINE GENERATOR) produces a replacement; if it is unset or fails, "fallbackStrategy" (default REDACT) applies. The mappings and mappingFiles arguments pass through by name as object/array values. Not for DATE entities.</p>
 <p>Compiles to Phileas strategy <code>MAP_REPLACE</code>.</p>
 <table>
 <thead>

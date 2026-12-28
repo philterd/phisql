@@ -3306,27 +3306,33 @@ have their own definitions in the schema, <code>dateFilterStrategy</code> and <c
 and every other filter uses <code>baseFilterStrategy</code>. For example, <code>caseSensitive</code> can be set on
 an <code>SSN</code> strategy but not on a <code>DATE</code> strategy. The strategies of a column rule in
 <code>CONFIGURE TABULAR</code> are checked in the same way.</p>
-<p>The compilers do not check the names set in <code>OPTIONS</code>, including those of a strategy written
-there, such as <code>OPTIONS (ssnFilterStrategies = [(...)])</code>. Validate the compiled policy
-against the schema to find a mistake in one. It is a compile error when <code>OPTIONS</code> sets a
+<p>The definitions also say which strategies a filter can have. <code>ABBREVIATE</code> and <code>MAP_REPLACE</code>
+cannot be used on <code>DATE</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>ABBREVIATE cannot be applied to DATE
+</code></pre></div>
+<p>The compilers do not check most names set in <code>OPTIONS</code>, including the settings of a strategy
+written there, such as <code>OPTIONS (ssnFilterStrategies = [(...)])</code>. Validate the compiled policy
+against the schema to find a mistake in one. They do refuse a strategy there that the filter
+cannot have, such as <code>ABBREVIATE</code> on <code>DATE</code>, and a <code>'type'</code> in the <code>OPTIONS</code> of
+<code>DEFINE GENERATOR</code>, which <code>TYPE</code> sets. It is a compile error when <code>OPTIONS</code> sets a
 filter's strategies, <code>ignored</code>, or <code>ignoredPatterns</code> to a value that is not a list and a
 later statement adds to it.</p>
 <p><code>SHIFT</code> has no default offset. With no arguments, or with offsets that are all 0, it moves
 each date by zero days, so the dates stay in the text. The compilers warn:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">;</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>warning: SHIFT has no offset, so the dates it applies to are left unchanged; give it days, months, or years, random=TRUE, or a key with filter or classification.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>warning: SHIFT has no offset, so the dates it applies to are left unchanged; give it days, months, or years, random=TRUE, or a key with filter or classification.
 </code></pre></div>
 <p>The key of a keyed date shift is a secret: with it and a subject's identifier, anyone can
 compute how far that subject's dates moved. The compilers warn when <code>SHIFT</code>'s <code>key</code> is
 written into the policy instead of read from an environment variable with <code>env:</code>, and when
 it is the same as the <code>CONFIGURE HMAC KEY</code> key, since the shift is computed from the first
 8 bytes of the HMAC that <code>HMAC_SHA256</code> writes as its token.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">CONFIGURE</span><span class="w"> </span><span class="n">HMAC</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">ENV</span><span class="w"> </span><span class="s1">'PHI_KEY'</span><span class="p">;</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">HMAC_SHA256</span><span class="p">(</span><span class="k">length</span><span class="o">=</span><span class="mi">16</span><span class="p">);</span>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">(</span><span class="k">key</span><span class="o">=</span><span class="s1">'env:PHI_KEY'</span><span class="p">,</span><span class="w"> </span><span class="n">filter</span><span class="o">=</span><span class="n">SSN</span><span class="p">,</span><span class="w"> </span><span class="n">min_days</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="n">max_days</span><span class="o">=</span><span class="mi">365</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="n">CONFIGURE</span><span class="w"> </span><span class="n">HMAC</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">ENV</span><span class="w"> </span><span class="s1">'PHI_KEY'</span><span class="p">;</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">HMAC_SHA256</span><span class="p">(</span><span class="k">length</span><span class="o">=</span><span class="mi">16</span><span class="p">);</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">(</span><span class="k">key</span><span class="o">=</span><span class="s1">'env:PHI_KEY'</span><span class="p">,</span><span class="w"> </span><span class="n">filter</span><span class="o">=</span><span class="n">SSN</span><span class="p">,</span><span class="w"> </span><span class="n">min_days</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="n">max_days</span><span class="o">=</span><span class="mi">365</span><span class="p">);</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>warning: SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 token made with it can reveal the date offset of the identifier it replaces.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>warning: SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 token made with it can reveal the date offset of the identifier it replaces.
 </code></pre></div>
 <h2 id="matching-tokens-across-documents">Matching tokens across documents<a class="headerlink" href="#matching-tokens-across-documents" title="Permanent link">&para;</a></h2>
 <p><code>HMAC_SHA256</code> gives the same value the same token in every document. Policy schema <code>1.5.0</code> says
