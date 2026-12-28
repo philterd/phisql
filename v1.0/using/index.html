@@ -425,6 +425,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#using-your-own-word-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using your own word list
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#text-that-came-from-ocr" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2421,6 +2432,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../examples/dictionary-filter-terms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    dictionary-filter-terms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../examples/email-release/" class="md-nav__link">
         
   
@@ -3060,6 +3099,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#using-your-own-word-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using your own word list
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#text-that-came-from-ocr" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3233,13 +3283,28 @@ window can also redact other values near the label. Cue words are matched as who
 ignoring case, and are not redacted. A blank cue word is a compile error.</p>
 <p>Only Phileas Java 4.7.0 and later supports <code>cueWords</code> on a custom identifier, so the compilers
 warn when one has them. Another runtime may redact every match of the pattern.</p>
+<h2 id="using-your-own-word-list">Using your own word list<a class="headerlink" href="#using-your-own-word-list" title="Permanent link">&para;</a></h2>
+<p>The <code>CITY</code>, <code>COUNTY</code>, <code>STATE</code>, <code>HOSPITAL</code>, <code>FIRST_NAME</code>, and <code>SURNAME</code> filters match a word list
+that comes with Phileas. <code>terms</code> replaces it with your own:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">HOSPITAL</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">REDACT</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="k">OPTIONS</span><span class="w"> </span><span class="p">(</span><span class="s1">'terms'</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'Kelbourne Regional Medical Center'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Vexbridge Clinic'</span><span class="p">]);</span>
+</code></pre></div>
+<p>Only these terms are then matched, so a hospital in the bundled list that is not one of them is
+left in the text. Terms are plain text, not regular expressions, and are matched as whole words,
+ignoring case. Words are separated by whitespace, and punctuation around them is ignored, so
+<code>Vexbridge Clinic,</code> is matched but <code>Vexbridge Clinic's</code> is not; add that form as a term if you
+need it. An empty list has no effect: the bundled list is used. <code>TERMS</code> is a keyword, so
+the name must be in quotes.</p>
+<p>To match your terms as well as the bundled list, put them in a <code>DEFINE DICTIONARY</code> instead.</p>
+<p>Only Phileas Java 4.4.0 and later supports <code>terms</code> on these filters, so the compilers warn when one
+has them. Another runtime may leave your terms in the text.</p>
 <h2 id="text-that-came-from-ocr">Text that came from OCR<a class="headerlink" href="#text-that-came-from-ocr" title="Permanent link">&para;</a></h2>
 <p>OCR often reads every digit of a number written one digit to a box, but puts a space in only
 some of the gaps, such as <code>51248732 9</code>. By default that is not detected as an SSN or ITIN.
 When a policy is for documents whose text came from OCR, such as searchable scans, say so:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">POLICY</span><span class="w"> </span><span class="n">scanned_forms</span><span class="p">;</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">CONFIGURE</span><span class="w"> </span><span class="n">OCR</span><span class="w"> </span><span class="p">(</span><span class="n">textSource</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'ocr'</span><span class="p">);</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="p">,</span><span class="w"> </span><span class="n">ITIN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">REDACT</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">POLICY</span><span class="w"> </span><span class="n">scanned_forms</span><span class="p">;</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">CONFIGURE</span><span class="w"> </span><span class="n">OCR</span><span class="w"> </span><span class="p">(</span><span class="n">textSource</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'ocr'</span><span class="p">);</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="p">,</span><span class="w"> </span><span class="n">ITIN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">REDACT</span><span class="p">;</span>
 </code></pre></div>
 <table>
 <thead>
@@ -3275,9 +3340,9 @@ Only Phileas Java 4.7.0 and later supports it, so the compilers warn when <code>
 compilers report these cases as warnings without failing. For example, a <code>WHERE</code> clause
 that uses <code>OR</code> or parentheses: only phileas-python evaluates them, and the Java and .NET
 runtimes do not support them yet (RFC #15).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">LAST_4</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">CONFIDENCE</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">9</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="n">CONFIDENCE</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">2</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">LAST_4</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">CONFIDENCE</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">9</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="n">CONFIDENCE</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">.</span><span class="mi">2</span><span class="p">;</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>warning: WHERE uses OR, which only phileas-python evaluates today; the Java and .NET Phileas runtimes do not support it yet (RFC #15).
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>warning: WHERE uses OR, which only phileas-python evaluates today; the Java and .NET Phileas runtimes do not support it yet (RFC #15).
 </code></pre></div>
 <p>On the command line, warnings are printed to stderr as <code>warning: ...</code> lines, so they do not
 mix with the policy on stdout. A warning does not change the compiled policy or the exit
@@ -3296,9 +3361,9 @@ set, such as <code>MAP_REPLACE(mappings = (...))</code>. An argument that sets a
 does not have is a compile error, because the schema refuses it and Phileas ignores it.
 Names are matched case-sensitively. An argument named <code>strategy</code> is also a compile error,
 because the statement already names the strategy.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">MASK</span><span class="p">(</span><span class="n">mask_character</span><span class="o">=</span><span class="s1">'#'</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">MASK</span><span class="p">(</span><span class="n">mask_character</span><span class="o">=</span><span class="s1">'#'</span><span class="p">);</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>MASK argument 'mask_character' at line 1 is not a property of baseFilterStrategy in the redaction policy schema
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>MASK argument 'mask_character' at line 1 is not a property of baseFilterStrategy in the redaction policy schema
 </code></pre></div>
 <p>Here the argument is <code>mask_char</code>, which compiles to the schema property <code>maskCharacter</code>: <code>MASK(mask_char='#')</code>.</p>
 <p>The properties depend on the filter being redacted. The strategies of <code>DATE</code> and <code>ZIP_CODE</code>
@@ -3308,13 +3373,13 @@ an <code>SSN</code> strategy but not on a <code>DATE</code> strategy. The strate
 <code>CONFIGURE TABULAR</code> are checked in the same way.</p>
 <p>The definitions also say which strategies a filter can have. <code>ABBREVIATE</code> and <code>MAP_REPLACE</code>
 cannot be used on <code>DATE</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>ABBREVIATE cannot be applied to DATE
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>ABBREVIATE cannot be applied to DATE
 </code></pre></div>
 <p>The value of an argument must be one the schema allows for its property. This covers its
 type, its allowed values, its minimum and maximum, and its maximum length:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="k">TRUNCATE</span><span class="p">(</span><span class="n">truncateDirection</span><span class="o">=</span><span class="s1">'NOPE'</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="k">TRUNCATE</span><span class="p">(</span><span class="n">truncateDirection</span><span class="o">=</span><span class="s1">'NOPE'</span><span class="p">);</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>TRUNCATE argument 'truncateDirection' at line 1 must be one of LEADING, TRAILING
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>TRUNCATE argument 'truncateDirection' at line 1 must be one of LEADING, TRAILING
 </code></pre></div>
 <p>An argument written under its schema name, such as <code>truncateDirection</code>, is matched with
 regard to case, so <code>'leading'</code> is refused. The <code>fallbackStrategy</code> of <code>MAP_REPLACE</code> takes
@@ -3322,7 +3387,7 @@ the schema's names, such as <code>CRYPTO_REPLACE</code> rather than <code>ENCRYP
 <code>scope</code>, it is matched without regard to case and written in upper case. The <code>TYPE</code> of
 <code>DEFINE GENERATOR</code> must be <code>ollama</code>, the only type in the schema.</p>
 <p>The settings inside <code>shiftKey</code> are checked too, both their names and their values:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>SHIFT whenMissing must be one of REDACT
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>SHIFT whenMissing must be one of REDACT
 </code></pre></div>
 <p>The compilers do not check most names and values set in <code>OPTIONS</code>, including the
 settings of a strategy written there, such as <code>OPTIONS (ssnFilterStrategies = [(...)])</code>.
@@ -3334,20 +3399,20 @@ which <code>TYPE</code> sets. It is a compile error when <code>OPTIONS</code> se
 to it.</p>
 <p><code>SHIFT</code> has no default offset. With no arguments, or with offsets that are all 0, it moves
 each date by zero days, so the dates stay in the text. The compilers warn:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">;</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>warning: SHIFT has no offset, so the dates it applies to are left unchanged; give it days, months, or years, random=TRUE, or a key with filter or classification.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>warning: SHIFT has no offset, so the dates it applies to are left unchanged; give it days, months, or years, random=TRUE, or a key with filter or classification.
 </code></pre></div>
 <p>The key of a keyed date shift is a secret: with it and a subject's identifier, anyone can
 compute how far that subject's dates moved. The compilers warn when <code>SHIFT</code>'s <code>key</code> is
 written into the policy instead of read from an environment variable with <code>env:</code>, and when
 it is the same as the <code>CONFIGURE HMAC KEY</code> key, since the shift is computed from the first
 8 bytes of the HMAC that <code>HMAC_SHA256</code> writes as its token.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">CONFIGURE</span><span class="w"> </span><span class="n">HMAC</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">ENV</span><span class="w"> </span><span class="s1">'PHI_KEY'</span><span class="p">;</span>
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">HMAC_SHA256</span><span class="p">(</span><span class="k">length</span><span class="o">=</span><span class="mi">16</span><span class="p">);</span>
-<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">(</span><span class="k">key</span><span class="o">=</span><span class="s1">'env:PHI_KEY'</span><span class="p">,</span><span class="w"> </span><span class="n">filter</span><span class="o">=</span><span class="n">SSN</span><span class="p">,</span><span class="w"> </span><span class="n">min_days</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="n">max_days</span><span class="o">=</span><span class="mi">365</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="n">CONFIGURE</span><span class="w"> </span><span class="n">HMAC</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">ENV</span><span class="w"> </span><span class="s1">'PHI_KEY'</span><span class="p">;</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="n">REDACT</span><span class="w"> </span><span class="n">SSN</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">HMAC_SHA256</span><span class="p">(</span><span class="k">length</span><span class="o">=</span><span class="mi">16</span><span class="p">);</span>
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="n">REDACT</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="n">SHIFT</span><span class="p">(</span><span class="k">key</span><span class="o">=</span><span class="s1">'env:PHI_KEY'</span><span class="p">,</span><span class="w"> </span><span class="n">filter</span><span class="o">=</span><span class="n">SSN</span><span class="p">,</span><span class="w"> </span><span class="n">min_days</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="n">max_days</span><span class="o">=</span><span class="mi">365</span><span class="p">);</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>warning: SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 token made with it can reveal the date offset of the identifier it replaces.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>warning: SHIFT key env:PHI_KEY is also the HMAC key; give SHIFT its own key, since an HMAC_SHA256 token made with it can reveal the date offset of the identifier it replaces.
 </code></pre></div>
 <h2 id="matching-tokens-across-documents">Matching tokens across documents<a class="headerlink" href="#matching-tokens-across-documents" title="Permanent link">&para;</a></h2>
 <p><code>HMAC_SHA256</code> gives the same value the same token in every document. Policy schema <code>1.5.0</code> says
