@@ -230,6 +230,12 @@ class PassthroughTest {
                     + "|OPTIONS cannot set 'type' on a generator. Set it with TYPE.",
             "DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS ('type' = 'ollama', prompt = 'A: {{token}}', timeoutMs = 1000);"
                     + "|OPTIONS cannot set 'type' on a generator. Set it with TYPE.",
+            "DEFINE GENERATOR 'g' TYPE 'other' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000);"
+                    + "|Generator type must be one of ollama; got 'other'",
+            "DEFINE GENERATOR 'g' TYPE 'OLLAMA' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000);"
+                    + "|Generator type must be one of ollama; got 'OLLAMA'",
+            "DEFINE GENERATOR 'g' TYPE '' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000);"
+                    + "|Generator type must be one of ollama; got ''",
     })
     void strategyOrGeneratorTypeTheSchemaRefusesIsRejected(String source, String message) {
         assertEquals(message, error(source));
@@ -244,6 +250,32 @@ class PassthroughTest {
     })
     void strategyAndGeneratorChecksAccept(String source) {
         new Compiler().compile(source);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"'NOPE'", "'SHIFT'", "'MAP_REPLACE'", "'ENCRYPT'", "'abbrev\u0131ate'", "'la\ufb06_4'", "'ma\u017fk'",
+            "7", "TRUE"})
+    void fallbackStrategyTheSchemaRefusesIsRejected(String value) {
+        for (String entity : List.of("SURNAME", "ZIP_CODE")) {
+            String message = error("REDACT " + entity + " WITH MAP_REPLACE(fallbackStrategy=" + value + ");");
+            assertTrue(message.startsWith("Argument 'fallbackStrategy' must be one of "), message);
+        }
+    }
+
+    @Test
+    void fallbackStrategyTakesExactlyTheSchemaValues() {
+        List<String> values = Catalog.loadDefault().getStrategy("MAP_REPLACE").findArg("fallbackStrategy").enumValues();
+        for (String definition : List.of("baseFilterStrategy", "zipCodeFilterStrategy")) {
+            List<String> allowed = new java.util.ArrayList<>();
+            new ObjectMapper().readTree(PolicySchema.getSchema()).path("$defs").path(definition).path("properties")
+                    .path("fallbackStrategy").path("enum").forEach(e -> allowed.add(e.asString()));
+            assertEquals(allowed, values);
+        }
+        for (String value : values) {
+            String json = new Compiler().compile("REDACT SURNAME WITH MAP_REPLACE(fallbackStrategy='"
+                    + value.toLowerCase(java.util.Locale.ROOT) + "');").toJsonString();
+            assertTrue(json.replace(" ", "").contains("\"fallbackStrategy\":\"" + value + "\""), json);
+        }
     }
 
     @Test

@@ -98,6 +98,9 @@ public sealed class Compiler
     /// <summary>Strategy enums the bundled schema allows for each filter with its own strategy $def.</summary>
     private readonly Dictionary<string, HashSet<string>> _fieldStrategyEnums = new(StringComparer.Ordinal);
 
+    /// <summary>Generator types the bundled schema allows.</summary>
+    private readonly List<string> _generatorTypes;
+
     /// <summary>The bundled schema's $defs, parsed once: the schema is a fixed resource.</summary>
     private static readonly Lazy<JsonObject?> SchemaDefs =
         new(() => PolicySchema.GetSchemaJson()["$defs"] as JsonObject);
@@ -129,6 +132,8 @@ public sealed class Compiler
             var allowed = defs?[def]?["properties"]?["strategy"]?["enum"] as JsonArray;
             _fieldStrategyEnums[field] = (allowed ?? []).Select(e => e!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
         }
+        var types = defs?["generator"]?["properties"]?["type"]?["enum"] as JsonArray;
+        _generatorTypes = (types ?? []).Select(e => e!.GetValue<string>()).ToList();
     }
 
     // --- Public entry points -------------------------------------------------
@@ -1387,7 +1392,10 @@ public sealed class Compiler
             throw new CompileException($"Duplicate generator name: '{name}'");
         if ((ctx.Options ?? []).Any(s => SettingKeyText(s.Key) == "type"))
             throw new CompileException("OPTIONS cannot set 'type' on a generator. Set it with TYPE.");
-        var generator = new JsonObject { ["type"] = Unquote(ctx.TypeRaw) };
+        string generatorType = Unquote(ctx.TypeRaw);
+        if (!_generatorTypes.Contains(generatorType))
+            throw new CompileException($"Generator type must be one of {string.Join(", ", _generatorTypes)}; got '{generatorType}'");
+        var generator = new JsonObject { ["type"] = generatorType };
         generators[name] = generator;
         ApplyOptions(generator, ctx.Options);
     }
@@ -1484,7 +1492,9 @@ public sealed class Compiler
                 break;
             case "enum":
             case "entity":
-                string val = StripQuotesIfPresent(text).ToUpperInvariant();
+                string val = StripQuotesIfPresent(text);
+                // Only ASCII is folded: Unicode upper-casing can turn other letters into ASCII ones.
+                if (val.All(char.IsAscii)) val = val.ToUpperInvariant();
                 if (!arg.EnumValues.Contains(val))
                 {
                     throw new CompileException(

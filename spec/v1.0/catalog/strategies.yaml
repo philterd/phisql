@@ -259,4 +259,17 @@ strategies:
         type: string
       - name: fallbackStrategy
         phileas_field: fallbackStrategy
-        type: string
+        type: enum
+        # The fallbackStrategy enum of the strategy definitions in the schema.
+        enum_values:
+          - REDACT
+          - RANDOM_REPLACE
+          - STATIC_REPLACE
+          - CRYPTO_REPLACE
+          - FPE_ENCRYPT_REPLACE
+          - HASH_SHA256_REPLACE
+          - HMAC_SHA256_REPLACE
+          - LAST_4
+          - MASK
+          - TRUNCATE
+          - ABBREVIATE

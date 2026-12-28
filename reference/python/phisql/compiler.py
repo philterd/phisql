@@ -120,6 +120,8 @@ class Compiler:
             field: frozenset(schema_defs.get(name, {}).get("properties", {}).get("strategy", {}).get("enum", []))
             for field, name in _FIELD_STRATEGY_DEFS.items()
         }
+        self._generator_types = (schema_defs.get("generator", {}).get("properties", {})
+                                 .get("type", {}).get("enum", []))
 
     # --- Public entry points -------------------------------------------------
 
@@ -639,7 +641,11 @@ class Compiler:
             raise CompileException("Duplicate generator name: '" + name + "'")
         if any(_setting_key_text(s.key) == "type" for s in ctx.options or []):
             raise CompileException("OPTIONS cannot set 'type' on a generator. Set it with TYPE.")
-        generator = {"type": _unquote_string(ctx.type_raw)}
+        generator_type = _unquote_string(ctx.type_raw)
+        if generator_type not in self._generator_types:
+            raise CompileException(f"Generator type must be one of {', '.join(self._generator_types)}; "
+                                   f"got '{generator_type}'")
+        generator = {"type": generator_type}
         self._apply_options(generator, ctx.options)
         generators[name] = generator
 
@@ -759,7 +765,9 @@ class Compiler:
         elif arg_type == "boolean":
             target[field] = text.lower() == "true"
         elif arg_type in ("enum", "entity"):
-            value = _strip_quotes_if_present(text).upper()
+            value = _strip_quotes_if_present(text)
+            # Only ASCII is folded: Unicode upper-casing can turn other letters into ASCII ones.
+            value = value.upper() if value.isascii() else value
             if value not in arg.enum_values:
                 raise CompileException(
                     f"Argument '{arg.name}' must be one of "

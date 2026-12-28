@@ -210,6 +210,12 @@ cannot be used on `DATE`:
 ABBREVIATE cannot be applied to DATE
 ```
 
+A single value for the `fallbackStrategy` of `MAP_REPLACE` must be one of the strategies the
+schema allows there. It takes the schema's names, such as `CRYPTO_REPLACE` rather than
+`ENCRYPT`, matched without regard to case and written in upper case. The
+`TYPE` of `DEFINE GENERATOR` must be `ollama`, the only type in the schema. The compilers do
+not check most other argument values against the schema.
+
 The compilers do not check most names set in `OPTIONS`, including the settings of a strategy
 written there, such as `OPTIONS (ssnFilterStrategies = [(...)])`. Validate the compiled policy
 against the schema to find a mistake in one. They do refuse a strategy there that the filter
