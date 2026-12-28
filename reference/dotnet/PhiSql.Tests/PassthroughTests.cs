@@ -29,8 +29,6 @@ public class PassthroughTests
     // Base strategy properties that a date strategy does not have.
     [InlineData("REDACT DATE WITH MASK(caseSensitive=true);", "caseSensitive", "dateFilterStrategy")]
     [InlineData("REDACT DATE WITH MASK(mappings=('a'='b'));", "mappings", "dateFilterStrategy")]
-    // The same when the catalog maps the argument.
-    [InlineData("REDACT DATE WITH MAP_REPLACE(generator='g');", "generator", "dateFilterStrategy")]
     // A date strategy property that a base strategy does not have.
     [InlineData("REDACT SSN WITH MASK(shiftDays=3);", "shiftDays", "baseFilterStrategy")]
     // Each entity is checked against its own filter.
@@ -182,6 +180,52 @@ public class PassthroughTests
             "REDACT SSN; REDACT DATE WITH SHIFT(shiftKey=(filter='ssn'), key='env:K', min_days=1, max_days=30);");
         Assert.Equal("{\"filter\":\"ssn\",\"key\":\"env:K\",\"minDays\":1,\"maxDays\":30}",
             r.PolicyJson["identifiers"]!["date"]!["dateFilterStrategies"]![0]!["shiftKey"]!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("REDACT DATE WITH ABBREVIATE;",
+        "ABBREVIATE cannot be applied to DATE")]
+    [InlineData("REDACT DATE WITH MAP_REPLACE(generator='g');",
+        "MAP_REPLACE cannot be applied to DATE")]
+    [InlineData("REDACT SSN, DATE WITH ABBREVIATE;",
+        "ABBREVIATE cannot be applied to DATE")]
+    [InlineData("DEIDENTIFY DATE AS ABBREVIATE;",
+        "ABBREVIATE cannot be applied to DATE")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 'ABBREVIATE')]);",
+        "ABBREVIATE cannot be applied to DATE")]
+    [InlineData("DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000, 'type' = 'other');",
+        "OPTIONS cannot set 'type' on a generator. Set it with TYPE.")]
+    [InlineData("DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS ('type' = 'ollama', prompt = 'A: {{token}}', timeoutMs = 1000);",
+        "OPTIONS cannot set 'type' on a generator. Set it with TYPE.")]
+    public void StrategyOrGeneratorTypeTheSchemaRefusesIsRejected(string source, string message)
+    {
+        Assert.Equal(message, Error(source));
+    }
+
+    [Theory]
+    [InlineData("REDACT ZIP_CODE, SURNAME WITH ABBREVIATE;")]
+    [InlineData("REDACT ZIP_CODE, SURNAME WITH MAP_REPLACE(mappings=('a'='b'));")]
+    [InlineData("REDACT DATE OPTIONS (dateFilterStrategies = [(strategy = 'OTHER')]);")]
+    [InlineData("DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000, extra = ('type' = 'x'));")]
+    public void StrategyAndGeneratorChecksAccept(string source)
+    {
+        new Compiler().Compile(source);
+    }
+
+    [Theory]
+    [InlineData("DATE", "date", "dateFilterStrategy")]
+    [InlineData("ZIP_CODE", "zipCode", "zipCodeFilterStrategy")]
+    [InlineData("SSN", "ssn", "baseFilterStrategy")]
+    public void EveryStrategyCompilesOnlyWhereTheSchemaAllowsIt(string entity, string field, string definition)
+    {
+        string[] allowed = PolicySchema.GetSchemaJson()["$defs"]![definition]!["properties"]!["strategy"]!["enum"]!
+            .AsArray().Select(e => e!.GetValue<string>()).ToArray();
+        foreach (string strategy in Catalog.LoadDefault().StrategyEnums())
+        {
+            string source = $"REDACT {entity} OPTIONS ({field}FilterStrategies = [(strategy = '{strategy}')]);";
+            if (allowed.Contains(strategy)) new Compiler().Compile(source);
+            else Assert.EndsWith($"cannot be applied to {entity}", Error(source));
+        }
     }
 
     [Fact]

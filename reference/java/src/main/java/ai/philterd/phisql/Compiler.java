@@ -65,6 +65,8 @@ public final class Compiler {
     private final Catalog catalog;
     /** Property names of each strategy $def in the bundled schema, for checking passed-through arguments. */
     private final Map<String, Set<String>> strategyProperties;
+    /** Strategy enums the bundled schema allows for each filter with its own strategy $def. */
+    private final Map<String, Set<String>> fieldStrategyEnums;
 
     public Compiler() {
         this(Catalog.loadDefault());
@@ -93,6 +95,13 @@ public final class Compiler {
             properties.put(def, Set.copyOf(defs.path(def).path("properties").propertyNames()));
         }
         this.strategyProperties = Map.copyOf(properties);
+        Map<String, Set<String>> enums = new java.util.HashMap<>();
+        FIELD_STRATEGY_DEFS.forEach((field, def) -> {
+            Set<String> allowed = new HashSet<>();
+            defs.path(def).path("properties").path("strategy").path("enum").forEach(e -> allowed.add(e.asString()));
+            enums.put(field, allowed);
+        });
+        this.fieldStrategyEnums = Map.copyOf(enums);
     }
 
     /**
@@ -179,6 +188,7 @@ public final class Compiler {
         Set<String> zipCodeOnly = catalog.zipCodeOnlyStrategyEnums();
         enforceEntityOnlyStrategies(policyJson, dateOnly, "DATE", "date", "date-only");
         enforceEntityOnlyStrategies(policyJson, zipCodeOnly, "ZIP_CODE", "zipCode", "ZIP code-only");
+        enforceFieldStrategies(policyJson);
         checkStrategyArguments(document);
         // Strategy enum -> kind, for the strategies a whole-column rule cannot use.
         Map<String, String> restricted = new java.util.HashMap<>();
@@ -219,6 +229,27 @@ public final class Compiler {
         }
         warnings.addAll(shiftKeyWarnings(policyJson));
         return new CompileResult(policyName, description, policyJson, warnings);
+    }
+
+    /**
+     * Rejects a catalogued strategy that the schema does not allow for a filter with
+     * its own strategy definition, such as ABBREVIATE on DATE (#139).
+     */
+    private void enforceFieldStrategies(ObjectNode policyJson) {
+        for (String field : List.of("date", "zipCode")) {
+            Set<String> refused = new HashSet<>(catalog.strategyEnums());
+            refused.removeAll(fieldStrategyEnums.get(field));
+            for (Map.Entry<String, JsonNode> entry : policyJson.path("identifiers").path(field).properties()) {
+                if (!(entry.getKey().endsWith("FilterStrategies") && entry.getValue().isArray())) continue;
+                for (JsonNode strategy : entry.getValue()) {
+                    String name = strategy.path("strategy").asString(null);
+                    if (name != null && refused.contains(name)) {
+                        String target = catalog.entityNameForField(field);
+                        throw new CompileException(name + " cannot be applied to " + (target == null ? field : target));
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -1413,6 +1444,10 @@ public final class Compiler {
         String name = unquoteString(ctx.generatorName.getText());
         if (generators.has(name)) {
             throw new CompileException("Duplicate generator name: '" + name + "'");
+        }
+        if (ctx.optionsClause() != null && ctx.optionsClause().settingList().setting().stream()
+                .anyMatch(s -> settingKeyText(s.settingKey()).equals("type"))) {
+            throw new CompileException("OPTIONS cannot set 'type' on a generator. Set it with TYPE.");
         }
         ObjectNode generator = generators.putObject(name);
         generator.put("type", unquoteString(ctx.generatorType.getText()));
