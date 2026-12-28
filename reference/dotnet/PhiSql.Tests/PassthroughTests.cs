@@ -197,6 +197,12 @@ public class PassthroughTests
         "OPTIONS cannot set 'type' on a generator. Set it with TYPE.")]
     [InlineData("DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS ('type' = 'ollama', prompt = 'A: {{token}}', timeoutMs = 1000);",
         "OPTIONS cannot set 'type' on a generator. Set it with TYPE.")]
+    [InlineData("DEFINE GENERATOR 'g' TYPE 'other' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000);",
+        "Generator type must be one of ollama; got 'other'")]
+    [InlineData("DEFINE GENERATOR 'g' TYPE 'OLLAMA' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000);",
+        "Generator type must be one of ollama; got 'OLLAMA'")]
+    [InlineData("DEFINE GENERATOR 'g' TYPE '' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000);",
+        "Generator type must be one of ollama; got ''")]
     public void StrategyOrGeneratorTypeTheSchemaRefusesIsRejected(string source, string message)
     {
         Assert.Equal(message, Error(source));
@@ -210,6 +216,41 @@ public class PassthroughTests
     public void StrategyAndGeneratorChecksAccept(string source)
     {
         new Compiler().Compile(source);
+    }
+
+    [Theory]
+    [InlineData("'NOPE'")]
+    [InlineData("'SHIFT'")]
+    [InlineData("'MAP_REPLACE'")]
+    [InlineData("'ENCRYPT'")]
+    [InlineData("'abbrev\u0131ate'")]
+    [InlineData("'la\ufb06_4'")]
+    [InlineData("'ma\u017fk'")]
+    [InlineData("7")]
+    [InlineData("TRUE")]
+    public void FallbackStrategyTheSchemaRefusesIsRejected(string value)
+    {
+        foreach (string entity in new[] { "SURNAME", "ZIP_CODE" })
+            Assert.StartsWith("Argument 'fallbackStrategy' must be one of ",
+                Error($"REDACT {entity} WITH MAP_REPLACE(fallbackStrategy={value});"));
+    }
+
+    [Fact]
+    public void FallbackStrategyTakesExactlyTheSchemaValues()
+    {
+        var values = Catalog.LoadDefault().GetStrategy("MAP_REPLACE")!.FindArg("fallbackStrategy")!.EnumValues.ToList();
+        foreach (string definition in new[] { "baseFilterStrategy", "zipCodeFilterStrategy" })
+        {
+            Assert.Equal(PolicySchema.GetSchemaJson()["$defs"]![definition]!["properties"]!["fallbackStrategy"]!["enum"]!
+                .AsArray().Select(e => e!.GetValue<string>()), values);
+        }
+        foreach (string value in values)
+        {
+            CompileResult r = new Compiler().Compile(
+                $"REDACT SURNAME WITH MAP_REPLACE(fallbackStrategy='{value.ToLowerInvariant()}');");
+            Assert.Equal(value, r.PolicyJson["identifiers"]!["surname"]!["surnameFilterStrategies"]![0]!["fallbackStrategy"]!
+                .GetValue<string>());
+        }
     }
 
     [Theory]

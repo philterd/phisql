@@ -67,6 +67,8 @@ public final class Compiler {
     private final Map<String, Set<String>> strategyProperties;
     /** Strategy enums the bundled schema allows for each filter with its own strategy $def. */
     private final Map<String, Set<String>> fieldStrategyEnums;
+    /** Generator types the bundled schema allows. */
+    private final List<String> generatorTypes;
 
     public Compiler() {
         this(Catalog.loadDefault());
@@ -102,6 +104,9 @@ public final class Compiler {
             enums.put(field, allowed);
         });
         this.fieldStrategyEnums = Map.copyOf(enums);
+        List<String> types = new java.util.ArrayList<>();
+        defs.path("generator").path("properties").path("type").path("enum").forEach(e -> types.add(e.asString()));
+        this.generatorTypes = List.copyOf(types);
     }
 
     /**
@@ -1449,8 +1454,13 @@ public final class Compiler {
                 .anyMatch(s -> settingKeyText(s.settingKey()).equals("type"))) {
             throw new CompileException("OPTIONS cannot set 'type' on a generator. Set it with TYPE.");
         }
+        String generatorType = unquoteString(ctx.generatorType.getText());
+        if (!generatorTypes.contains(generatorType)) {
+            throw new CompileException("Generator type must be one of " + String.join(", ", generatorTypes)
+                    + "; got '" + generatorType + "'");
+        }
         ObjectNode generator = generators.putObject(name);
-        generator.put("type", unquoteString(ctx.generatorType.getText()));
+        generator.put("type", generatorType);
         applyOptions(generator, ctx.optionsClause());
     }
 
@@ -1740,7 +1750,9 @@ public final class Compiler {
             case "integer" -> target.put(field, wholeNumber("Argument '" + arg.name() + "'", text));
             case "boolean" -> target.put(field, Boolean.parseBoolean(text));
             case "enum", "entity" -> {
-                String value = stripQuotesIfPresent(text).toUpperCase(Locale.ROOT);
+                String raw = stripQuotesIfPresent(text);
+                // Only ASCII is folded: Unicode upper-casing can turn other letters into ASCII ones.
+                String value = raw.chars().allMatch(c -> c < 128) ? raw.toUpperCase(Locale.ROOT) : raw;
                 if (!arg.enumValues().contains(value)) {
                     throw new CompileException(
                             "Argument '" + arg.name() + "' must be one of "

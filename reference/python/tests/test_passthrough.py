@@ -201,6 +201,12 @@ def test_shift_key_as_a_setting_list_is_accepted():
      "OPTIONS cannot set 'type' on a generator. Set it with TYPE."),
     ("DEFINE GENERATOR 'g' TYPE 'ollama' OPTIONS ('type' = 'ollama', prompt = 'A: {{token}}', timeoutMs = 1000);",
      "OPTIONS cannot set 'type' on a generator. Set it with TYPE."),
+    ("DEFINE GENERATOR 'g' TYPE 'other' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000);",
+     "Generator type must be one of ollama; got 'other'"),
+    ("DEFINE GENERATOR 'g' TYPE 'OLLAMA' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000);",
+     "Generator type must be one of ollama; got 'OLLAMA'"),
+    ("DEFINE GENERATOR 'g' TYPE '' OPTIONS (prompt = 'A: {{token}}', timeoutMs = 1000);",
+     "Generator type must be one of ollama; got ''"),
 ])
 def test_strategy_or_generator_type_the_schema_refuses_is_rejected(source, message):
     assert _error(source) == message
@@ -214,6 +220,23 @@ def test_strategy_or_generator_type_the_schema_refuses_is_rejected(source, messa
 ])
 def test_strategy_and_generator_checks_accept(source):
     Compiler().compile(source)
+
+
+@pytest.mark.parametrize("value", ["'NOPE'", "'SHIFT'", "'MAP_REPLACE'", "'ENCRYPT'", "'abbrev\u0131ate'", "'la\ufb06_4'", "'ma\u017fk'", "7", "TRUE"])
+@pytest.mark.parametrize("entity", ["SURNAME", "ZIP_CODE"])
+def test_fallback_strategy_the_schema_refuses_is_rejected(entity, value):
+    assert _error(f"REDACT {entity} WITH MAP_REPLACE(fallbackStrategy={value});").startswith(
+        "Argument 'fallbackStrategy' must be one of ")
+
+
+def test_fallback_strategy_takes_exactly_the_schema_values():
+    defs = PolicySchema.get_schema_dict()["$defs"]
+    arg = Catalog.load_default().get_strategy("MAP_REPLACE").find_arg("fallbackStrategy")
+    for definition in ("baseFilterStrategy", "zipCodeFilterStrategy"):
+        assert list(arg.enum_values) == defs[definition]["properties"]["fallbackStrategy"]["enum"]
+    for value in arg.enum_values:
+        r = Compiler().compile(f"REDACT SURNAME WITH MAP_REPLACE(fallbackStrategy='{value.lower()}');")
+        assert r.policy_json()["identifiers"]["surname"]["surnameFilterStrategies"][0]["fallbackStrategy"] == value
 
 
 def test_every_strategy_compiles_only_where_the_schema_allows_it():

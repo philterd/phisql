@@ -8,7 +8,7 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 ## Unreleased
 
-**This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#113](https://github.com/philterd/phisql/issues/113), [#128](https://github.com/philterd/phisql/issues/128), [#131](https://github.com/philterd/phisql/issues/131), [#134](https://github.com/philterd/phisql/issues/134), [#136](https://github.com/philterd/phisql/issues/136), [#114](https://github.com/philterd/phisql/issues/114), [#139](https://github.com/philterd/phisql/issues/139)):
+**This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#113](https://github.com/philterd/phisql/issues/113), [#128](https://github.com/philterd/phisql/issues/128), [#131](https://github.com/philterd/phisql/issues/131), [#134](https://github.com/philterd/phisql/issues/134), [#136](https://github.com/philterd/phisql/issues/136), [#114](https://github.com/philterd/phisql/issues/114), [#139](https://github.com/philterd/phisql/issues/139), [#141](https://github.com/philterd/phisql/issues/141)):
 
 - A second `DEFINE IDENTIFIER` for a classification no longer compiles when its pattern, `GROUP`, or `CASE` is different. Before, it replaced the first pattern without any warning, so the values only that pattern matched were left in the text. **To migrate:** combine the patterns into one with an alternation, such as `'\b(?:[0-9]{6}|[A-Z]{2}[0-9]{6})\b'`, or use one classification per pattern.
 - `OPTIONS` on a custom identifier can no longer set `classification`, `pattern`, `groupNumber`, or `caseSensitive`. **To migrate:** set them in `DEFINE IDENTIFIER`, with the classification, `MATCHING`, `GROUP`, and `CASE`.
@@ -19,8 +19,9 @@ The implementation version is independent of the PhiSQL policy schema version it
 - A value of the wrong type no longer compiles in `OPTIONS` or `shiftKey` ([#136](https://github.com/philterd/phisql/issues/136)). `OPTIONS` can no longer set a filter's strategies, `ignored`, or `ignoredPatterns` to a value that is not a list when a later statement adds to it, and a `shiftKey` argument of `SHIFT` must be a setting list, whose `filter` and `classification` are strings. **To migrate:** write a list or a setting list, or remove the value. Before, a value that was not a list or a setting list was dropped, and a `filter` that was a list or a setting list ended with an uncaught exception. The other cases were already compile errors with another message.
 - `ABBREVIATE` and `MAP_REPLACE` on `DATE` no longer compile ([#139](https://github.com/philterd/phisql/issues/139)). The schema does not allow either for a date, so their policy was never valid. Phileas Java redacted the date instead. **To migrate:** use `REDACT`, or `TRUNCATE_TO_YEAR` to keep the year.
 - `OPTIONS` on `DEFINE GENERATOR` can no longer set `'type'` ([#114](https://github.com/philterd/phisql/issues/114)). It replaced the generator's `TYPE` without any warning. **To migrate:** set it with `TYPE`.
+- The `TYPE` of `DEFINE GENERATOR` must be a type the schema allows, which is only `ollama`, and the `fallbackStrategy` of `MAP_REPLACE` must be a strategy the schema allows there ([#141](https://github.com/philterd/phisql/issues/141)). Before, any other value compiled to a policy the schema refuses. A `fallbackStrategy` in lower case, such as `'redact'`, now compiles to upper case. **To migrate:** use an allowed value.
 
-No compiled output changes for a script that still compiles.
+No compiled output changes for a script that still compiles, except a `fallbackStrategy` that was not in upper case, whose policy the schema refused.
 
 ### Added
 
