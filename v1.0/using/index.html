@@ -3310,6 +3310,11 @@ an <code>SSN</code> strategy but not on a <code>DATE</code> strategy. The strate
 cannot be used on <code>DATE</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>ABBREVIATE cannot be applied to DATE
 </code></pre></div>
+<p>A single value for the <code>fallbackStrategy</code> of <code>MAP_REPLACE</code> must be one of the strategies the
+schema allows there. It takes the schema's names, such as <code>CRYPTO_REPLACE</code> rather than
+<code>ENCRYPT</code>, matched without regard to case and written in upper case. The
+<code>TYPE</code> of <code>DEFINE GENERATOR</code> must be <code>ollama</code>, the only type in the schema. The compilers do
+not check most other argument values against the schema.</p>
 <p>The compilers do not check most names set in <code>OPTIONS</code>, including the settings of a strategy
 written there, such as <code>OPTIONS (ssnFilterStrategies = [(...)])</code>. Validate the compiled policy
 against the schema to find a mistake in one. They do refuse a strategy there that the filter
