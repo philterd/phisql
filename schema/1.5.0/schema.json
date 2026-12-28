@@ -2142,7 +2142,7 @@
         "sensitivity": {
           "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
           "$ref": "#/$defs/sensitivityLevel",
-          "default": "medium"
+          "default": "auto"
         },
         "capitalized": {
           "description": "Only match capitalized variants of city names.",
@@ -2181,7 +2181,7 @@
         "sensitivity": {
           "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
           "$ref": "#/$defs/sensitivityLevel",
-          "default": "medium"
+          "default": "auto"
         },
         "capitalized": {
           "description": "Only match capitalized variants of county names.",
@@ -2545,7 +2545,7 @@
         "sensitivity": {
           "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
           "$ref": "#/$defs/sensitivityLevel",
-          "default": "medium"
+          "default": "auto"
         },
         "capitalized": {
           "description": "Only match capitalized variants of first names.",
@@ -2612,7 +2612,7 @@
         "sensitivity": {
           "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
           "$ref": "#/$defs/sensitivityLevel",
-          "default": "medium"
+          "default": "auto"
         },
         "capitalized": {
           "description": "Only match capitalized variants of hospital names.",
@@ -3140,7 +3140,7 @@
         "sensitivity": {
           "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
           "$ref": "#/$defs/sensitivityLevel",
-          "default": "medium"
+          "default": "auto"
         },
         "capitalized": {
           "description": "Only match capitalized variants of state names.",
@@ -3221,7 +3221,7 @@
         "sensitivity": {
           "description": "Sensitivity level controlling match strictness when fuzzy matching is enabled.",
           "$ref": "#/$defs/sensitivityLevel",
-          "default": "medium"
+          "default": "auto"
         },
         "capitalized": {
           "description": "Only match capitalized variants of surnames.",
@@ -3371,7 +3371,7 @@
       "additionalProperties": false
     },
     "sensitivityLevel": {
-      "description": "Controls how strictly fuzzy matching is applied. Higher sensitivity means more matches.",
+      "description": "How close a word must be to a term when fuzzy matching is enabled, counted in edits (a character inserted, removed, or changed). 'high' and 'off' report only exact matches, 'medium' allows one edit, and 'low' allows up to two. 'auto' allows no edits for a word under five characters, one for a word under nine, and two for a longer word. It counts two swapped neighboring letters as one edit, and reports a fuzzy match only when the word begins with a capital letter.",
       "type": "string",
       "enum": ["auto", "off", "low", "medium", "high"]
     }
