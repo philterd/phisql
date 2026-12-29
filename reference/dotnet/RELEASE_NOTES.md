@@ -4,7 +4,9 @@ All notable changes to the PhiSQL .NET reference implementation (the `Philterd.P
 
 The implementation version is independent of the PhiSQL policy schema version it implements (exposed through the `PolicySchema` API). The .NET reference implementation was introduced alongside the PhiSQL 1.1.0 cycle, so its release history starts at 1.1.0 (there is no 1.0.0 .NET release). Specification-level changes (grammar, schema, catalog, examples) are recorded in the repository [release notes](../../RELEASE_NOTES.md). The current development version is `1.8.0-preview`.
 
-## Unreleased
+## 1.8.0 - 2026-12-29
+
+Implements PhiSQL 1.8.0. Targets policy schema 1.5.0, a new schema version with new normalization rules for keyed tokens. See the repository [release notes](../../RELEASE_NOTES.md).
 
 **This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#113](https://github.com/philterd/phisql/issues/113), [#128](https://github.com/philterd/phisql/issues/128), [#131](https://github.com/philterd/phisql/issues/131), [#134](https://github.com/philterd/phisql/issues/134), [#136](https://github.com/philterd/phisql/issues/136), [#114](https://github.com/philterd/phisql/issues/114), [#139](https://github.com/philterd/phisql/issues/139), [#141](https://github.com/philterd/phisql/issues/141), [#142](https://github.com/philterd/phisql/issues/142), [#42](https://github.com/philterd/phisql/issues/42)):
 
@@ -38,6 +40,7 @@ No compiled output changes for a script that still compiles, except a `fallbackS
 ### Changed
 
 - **The bundled schema is `1.5.0`** ([#119](https://github.com/philterd/phisql/issues/119)). It has every addition to `1.4.0` listed above, and new rules for normalizing a value before `HMAC_SHA256_REPLACE` hashes it. The compiled output does not change, and a policy valid against `1.4.0` is valid against `1.5.0`, unless it sets `config.analysis.identification` ([#42](https://github.com/philterd/phisql/issues/42)) or a filter strategy has a key the schema does not define ([#131](https://github.com/philterd/phisql/issues/131)). See the repository [release notes](../../RELEASE_NOTES.md) for the rules and which tokens can change.
+- **YamlDotNet is updated from 15.1.2 to 18.1.2.** An application that also uses YamlDotNet gets the newer major version.
 
 ### Fixed
 

@@ -6,7 +6,9 @@ The implementation version is independent of the PhiSQL policy schema version it
 
 1.2.0 is the initial release.
 
-## Unreleased
+## 1.8.0 - 2026-12-29
+
+Implements PhiSQL 1.8.0. Targets policy schema 1.5.0, a new schema version with new normalization rules for keyed tokens. See the repository [release notes](../../RELEASE_NOTES.md).
 
 **This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#113](https://github.com/philterd/phisql/issues/113), [#128](https://github.com/philterd/phisql/issues/128), [#131](https://github.com/philterd/phisql/issues/131), [#134](https://github.com/philterd/phisql/issues/134), [#136](https://github.com/philterd/phisql/issues/136), [#114](https://github.com/philterd/phisql/issues/114), [#139](https://github.com/philterd/phisql/issues/139), [#141](https://github.com/philterd/phisql/issues/141), [#142](https://github.com/philterd/phisql/issues/142), [#42](https://github.com/philterd/phisql/issues/42)):
 

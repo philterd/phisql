@@ -4,7 +4,9 @@ All notable changes to the PhiSQL specification are documented here: the languag
 
 Minor versions can include breaking changes, listed at the top of that version's notes. See the [versioning policy](CONTRIBUTING.md#versioning-policy).
 
-## [Unreleased]
+## [1.8.0] - 2026-12-29
+
+New entity type `FINANCIAL_ACCOUNT`, more `WHERE` conditions (`POPULATION`, `TOKEN`, `CONTEXT`, and address classes), decision-model classifiers for addresses, cue words on custom identifiers, `CONFIGURE OCR` to say that the text came from OCR, and custom `terms` for the filters with a bundled word list. The redaction policy schema advances to `1.5.0`, which has new rules for normalizing a value before it is hashed into a keyed token. The compilers now reject many settings that they used to pass through to a policy Phileas ignored or refused.
 
 **This release breaks existing input** ([#92](https://github.com/philterd/phisql/issues/92), [#113](https://github.com/philterd/phisql/issues/113), [#128](https://github.com/philterd/phisql/issues/128), [#131](https://github.com/philterd/phisql/issues/131), [#134](https://github.com/philterd/phisql/issues/134), [#136](https://github.com/philterd/phisql/issues/136), [#114](https://github.com/philterd/phisql/issues/114), [#139](https://github.com/philterd/phisql/issues/139), [#141](https://github.com/philterd/phisql/issues/141), [#142](https://github.com/philterd/phisql/issues/142), [#42](https://github.com/philterd/phisql/issues/42)):
 
