@@ -4,6 +4,8 @@ All notable changes to the PhiSQL Java reference implementation (the `ai.philter
 
 The implementation version is independent of the PhiSQL policy schema version it implements (exposed through `PolicySchema.getSupportedSchemaVersion()`). Specification-level changes (grammar, schema, catalog, examples) are recorded in the repository [release notes](../../RELEASE_NOTES.md).
 
+## Unreleased
+
 ## 1.9.0 - 2026-12-29
 
 Implements PhiSQL 1.8.0. Targets policy schema 1.5.0, a new schema version with new normalization rules for keyed tokens. See the repository [release notes](../../RELEASE_NOTES.md).
